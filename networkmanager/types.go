@@ -115,6 +115,7 @@ type FeatherProxySnapshot struct {
 	Revision uint64 `json:"revision,omitempty"`
 	Capabilities map[string]bool `json:"capabilities,omitempty"`
 	Networks json.RawMessage `json:"networks,omitempty"`
+	Topology json.RawMessage `json:"topology,omitempty"`
 	Peers json.RawMessage `json:"peers,omitempty"`
 	Error string `json:"error,omitempty"`
 }
