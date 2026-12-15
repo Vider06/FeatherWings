@@ -52,6 +52,8 @@ func (s *FileContractStore) Load(ctx context.Context) (Contract,error) {
 	var document contractDocument
 	decoder:=json.NewDecoder(strings.NewReader(string(data)));decoder.DisallowUnknownFields()
 	if err:=decoder.Decode(&document);err!=nil{return Contract{},fmt.Errorf("decode network contract: %w",err)}
+	var trailing interface{}
+	if err:=decoder.Decode(&trailing);err!=io.EOF{return Contract{},fmt.Errorf("network contract contains trailing data")}
 	if document.Version!=contractSchemaVersion{return Contract{},fmt.Errorf("unsupported network contract schema version %d",document.Version)}
 	if err:=ValidateContract(document.Contract);err!=nil{return Contract{},fmt.Errorf("stored network contract is invalid: %w",err)}
 	return cloneContract(document.Contract),nil
