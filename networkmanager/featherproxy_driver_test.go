@@ -20,6 +20,7 @@ type fakeTopologyAgent struct {
 	mu sync.Mutex
 	raw []byte
 	puts int
+	putStatus int
 	systemCalls int
 	failSystemCall int
 }
@@ -42,7 +43,7 @@ func (f *fakeTopologyAgent) Do(_ context.Context, method, path string, _ url.Val
 	case method == http.MethodGet && path == "/api/v1/topology": responseBody = string(f.raw)
 	case method == http.MethodPut && path == "/api/v1/topology":
 		data, err := io.ReadAll(body); if err != nil { return nil, err }
-		f.raw = append([]byte(nil), data...); f.puts++
+		if f.putStatus != 0 && f.putStatus != http.StatusOK { status = f.putStatus; responseBody = `{"error":"rejected"}` } else { f.raw = append([]byte(nil), data...); f.puts++ }
 	default: status = http.StatusNotFound; responseBody = `{"error":"not found"}`
 	}
 	return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader(responseBody)), Header: http.Header{"Content-Type": []string{"application/json"}}}, nil
@@ -136,4 +137,16 @@ func TestFeatherProxyTopologyRulesMatchPanelRuleSubjects(t *testing.T) {
 	if _, err := decodeFeatherProxyTopology(valid); err != nil { t.Fatalf("Panel-compatible alias and wildcard rule should be valid: %v", err) }
 	invalid := strings.Replace(string(valid), `"from":"*"`, `"from":"10.0.0.0/8"`, 1)
 	if _, err := decodeFeatherProxyTopology([]byte(invalid)); err == nil { t.Fatal("IP CIDRs must not be accepted as rule subjects; Panel accepts aliases and server UUIDs") }
+}
+
+func TestFeatherProxyFailedPutWithoutMutationRecoversLiveBaseline(t *testing.T) {
+	initial := topologyFixture(1, "100.96.0.1", "node-key", "203.0.113.10:25565", "10.20.0.10:25565")
+	desired := topologyFixture(2, "100.96.0.2", "node-key", "203.0.113.10:25565", "10.20.0.11:25565")
+	agent := &fakeTopologyAgent{raw: initial, putStatus: http.StatusConflict}
+	store, err := NewFileContractStore(filepath.Join(t.TempDir(), "contract.json")); if err != nil { t.Fatal(err) }
+	manager, err := New(Options{Store: store, Drivers: []Driver{NewFeatherProxyTopologyDriver(agent)}}); if err != nil { t.Fatal(err) }
+	if _, err := manager.ApplyFeatherProxyTopology(context.Background(), desired); err == nil { t.Fatal("expected agent PUT rejection") }
+	current, err := decodeFeatherProxyTopology(manager.CurrentContract().FeatherProxyTopology); if err != nil { t.Fatal(err) }
+	if current.Revision != 1 { t.Fatalf("failed no-op apply should persist live baseline revision 1, got %d", current.Revision) }
+	if agent.puts != 0 { t.Fatalf("rejected PUT must not be counted as applied, got %d", agent.puts) }
 }
