@@ -87,7 +87,7 @@ func (d *featherProxyTopologyDriver) Preflight(ctx context.Context, plan DriverP
 
 func (d *featherProxyTopologyDriver) Apply(ctx context.Context, plan DriverPlan) (RollbackToken,error) {
 	prepared,err:=decodeFeatherProxyDriverPlan(plan);if err!=nil{return nil,err};if prepared.Noop{return nil,nil}
-	client,err:=d.getClient();if err!=nil{return RollbackToken(prepared.Before),fmt.Errorf("FeatherProxy agent is unavailable: %w",err)}
+	client,err:=d.getClient();if err!=nil{return nil,fmt.Errorf("FeatherProxy agent is unavailable: %w",err)}
 	if err:=writeFeatherProxyTopology(ctx,client,prepared.After);err!=nil{return RollbackToken(prepared.Before),fmt.Errorf("apply FeatherProxy topology: %w",err)}
 	return RollbackToken(append([]byte(nil),prepared.Before...)),nil
 }
@@ -109,15 +109,23 @@ func (d *featherProxyTopologyDriver) Rollback(ctx context.Context, plan DriverPl
 	prepared, err := decodeFeatherProxyDriverPlan(plan)
 	if err != nil { return err }
 	if prepared.Noop { return nil }
-	if prepared.BeforeRevision == ^uint64(0) || prepared.AfterRevision == ^uint64(0) { return fmt.Errorf("FeatherProxy topology revision cannot be incremented for rollback") }
-	previous, err := decodeFeatherProxyTopology(prepared.Before)
-	if err != nil { return fmt.Errorf("decode previous FeatherProxy topology for rollback: %w", err) }
-	// The agent treats revisions as monotonic. Restore previous content using a new revision.
-	previous.Revision = prepared.AfterRevision + 1
-	rollbackDocument, err := json.Marshal(previous)
-	if err != nil { return fmt.Errorf("encode FeatherProxy rollback topology: %w", err) }
 	client, err := d.getClient()
 	if err != nil { return fmt.Errorf("FeatherProxy agent unavailable during rollback: %w", err) }
+	currentRaw, err := readFeatherProxyTopology(ctx, client)
+	if err != nil { return err }
+	current, err := decodeFeatherProxyTopology(currentRaw)
+	if err != nil { return fmt.Errorf("decode current FeatherProxy topology during rollback: %w", err) }
+	previous, err := decodeFeatherProxyTopology(prepared.Before)
+	if err != nil { return fmt.Errorf("decode previous FeatherProxy topology for rollback: %w", err) }
+	desired, err := decodeFeatherProxyTopology(prepared.After)
+	if err != nil { return fmt.Errorf("decode desired FeatherProxy topology for rollback: %w", err) }
+	if sameFeatherProxyTopologyContent(current, previous) { return nil }
+	if !sameFeatherProxyTopologyContent(current, desired) { return fmt.Errorf("FeatherProxy topology changed unexpectedly during transaction; refusing to overwrite unknown state") }
+	if current.Revision == ^uint64(0) { return fmt.Errorf("FeatherProxy topology revision cannot be incremented for rollback") }
+	// The agent treats revisions as monotonic. Restore previous content using the live revision + 1.
+	previous.Revision = current.Revision + 1
+	rollbackDocument, err := json.Marshal(previous)
+	if err != nil { return fmt.Errorf("encode FeatherProxy rollback topology: %w", err) }
 	if err := writeFeatherProxyTopology(ctx, client, rollbackDocument); err != nil { return fmt.Errorf("restore previous FeatherProxy topology: %w", err) }
 	system, err := client.System(ctx)
 	if err != nil { return fmt.Errorf("verify FeatherProxy rollback: %w", err) }
