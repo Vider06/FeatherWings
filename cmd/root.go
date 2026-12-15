@@ -314,7 +314,7 @@ func rootCmdRun(cmd *cobra.Command, _ []string) {
 			servers := manager.All()
 			out := make([]networkmanager.AllocationBinding, 0)
 			for _, serv := range servers {
-				allocation := serv.Config().Allocations
+				allocation := serv.Config().AllocationsSnapshot()
 				seen := make(map[string]struct{})
 				add := func(address string, port int) {
 					for _, protocol := range []networkmanager.Protocol{networkmanager.ProtocolTCP, networkmanager.ProtocolUDP} {
