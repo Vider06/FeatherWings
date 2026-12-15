@@ -1,0 +1,215 @@
+package networkmanager
+
+import (
+	"fmt"
+	"net/netip"
+	"strings"
+)
+
+// ValidateContract rejects invalid, duplicate, or conflicting network entries.
+func ValidateContract(contract Contract) error {
+	reservationNames := make(map[string]struct{}, len(contract.Reservations))
+	for i, reservation := range contract.Reservations {
+		if err := validateReservation(reservation); err != nil {
+			return err
+		}
+		name := strings.TrimSpace(reservation.Name)
+		if _, exists := reservationNames[name]; exists {
+			return fmt.Errorf("duplicate protected port name %q", name)
+		}
+		reservationNames[name] = struct{}{}
+		for _, existing := range contract.Reservations[:i] {
+			if portsOverlap(existing.Address, existing.Port, existing.Protocol, reservation.Address, reservation.Port, reservation.Protocol) {
+				return fmt.Errorf("protected ports %q and %q overlap", existing.Name, reservation.Name)
+			}
+		}
+	}
+
+	endpointIDs := make(map[string]struct{}, len(contract.Endpoints))
+	for i, endpoint := range contract.Endpoints {
+		if err := validateEndpoint(endpoint); err != nil {
+			return err
+		}
+		if _, exists := endpointIDs[endpoint.ID]; exists {
+			return fmt.Errorf("duplicate endpoint ID %q", endpoint.ID)
+		}
+		endpointIDs[endpoint.ID] = struct{}{}
+		for _, reservation := range contract.Reservations {
+			if portsOverlap(reservation.Address, reservation.Port, reservation.Protocol, endpoint.Public.Address, endpoint.Public.Port, endpoint.Public.Protocol) {
+				return fmt.Errorf("endpoint %q conflicts with protected port %q", endpoint.ID, reservation.Name)
+			}
+		}
+		for _, existing := range contract.Endpoints[:i] {
+			if portsOverlap(existing.Public.Address, existing.Public.Port, existing.Public.Protocol, endpoint.Public.Address, endpoint.Public.Port, endpoint.Public.Protocol) {
+				return fmt.Errorf("public endpoints %q and %q overlap", existing.ID, endpoint.ID)
+			}
+		}
+	}
+	return nil
+}
+
+// ValidateTransition allows internal target changes while preserving public identity.
+// Endpoint removal requires an explicit entry in allowedRemovals.
+func ValidateTransition(previous, desired Contract, allowedRemovals []string) error {
+	if err := ValidateContract(previous); err != nil {
+		return fmt.Errorf("previous contract is invalid: %w", err)
+	}
+	if err := ValidateContract(desired); err != nil {
+		return fmt.Errorf("desired contract is invalid: %w", err)
+	}
+
+	desiredReservations := make(map[string]Reservation, len(desired.Reservations))
+	for _, reservation := range desired.Reservations {
+		desiredReservations[reservation.Name] = reservation
+	}
+	for _, reservation := range previous.Reservations {
+		next, exists := desiredReservations[reservation.Name]
+		if !exists {
+			return fmt.Errorf("protected port %q cannot be removed implicitly", reservation.Name)
+		}
+		if !sameReservation(reservation, next) {
+			return fmt.Errorf("protected port %q cannot be reassigned", reservation.Name)
+		}
+	}
+
+	allowed := make(map[string]struct{}, len(allowedRemovals))
+	for _, id := range allowedRemovals {
+		allowed[strings.TrimSpace(id)] = struct{}{}
+	}
+	desiredEndpoints := make(map[string]Endpoint, len(desired.Endpoints))
+	for _, endpoint := range desired.Endpoints {
+		desiredEndpoints[endpoint.ID] = endpoint
+	}
+	for _, endpoint := range previous.Endpoints {
+		next, exists := desiredEndpoints[endpoint.ID]
+		if !exists {
+			if _, approved := allowed[endpoint.ID]; !approved {
+				return fmt.Errorf("endpoint %q cannot be removed without explicit approval", endpoint.ID)
+			}
+			continue
+		}
+		if !sameIdentity(endpoint.Public, next.Public) {
+			return fmt.Errorf("public identity for endpoint %q is immutable", endpoint.ID)
+		}
+	}
+	return nil
+}
+
+func validateReservation(reservation Reservation) error {
+	if strings.TrimSpace(reservation.Name) == "" {
+		return fmt.Errorf("protected port name is required")
+	}
+	if err := validateAddress(reservation.Address); err != nil {
+		return fmt.Errorf("protected port %q: %w", reservation.Name, err)
+	}
+	if err := validatePort(reservation.Port); err != nil {
+		return fmt.Errorf("protected port %q: %w", reservation.Name, err)
+	}
+	if err := validateProtocol(reservation.Protocol); err != nil {
+		return fmt.Errorf("protected port %q: %w", reservation.Name, err)
+	}
+	return nil
+}
+
+func validateEndpoint(endpoint Endpoint) error {
+	if strings.TrimSpace(endpoint.ID) == "" {
+		return fmt.Errorf("endpoint ID is required")
+	}
+	if err := validateAddress(endpoint.Public.Address); err != nil {
+		return fmt.Errorf("endpoint %q public address: %w", endpoint.ID, err)
+	}
+	if err := validatePort(endpoint.Public.Port); err != nil {
+		return fmt.Errorf("endpoint %q public port: %w", endpoint.ID, err)
+	}
+	if err := validateProtocol(endpoint.Public.Protocol); err != nil {
+		return fmt.Errorf("endpoint %q public protocol: %w", endpoint.ID, err)
+	}
+	if err := validateAddress(endpoint.TargetAddress); err != nil {
+		return fmt.Errorf("endpoint %q target address: %w", endpoint.ID, err)
+	}
+	if err := validatePort(endpoint.TargetPort); err != nil {
+		return fmt.Errorf("endpoint %q target port: %w", endpoint.ID, err)
+	}
+	return nil
+}
+
+func validateAddress(value string) error {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return fmt.Errorf("address is required")
+	}
+	if _, err := netip.ParseAddr(strings.Trim(value, "[]")); err == nil {
+		return nil
+	}
+	if len(value) > 253 {
+		return fmt.Errorf("address is too long")
+	}
+	host := strings.TrimSuffix(strings.ToLower(value), ".")
+	if host == "" {
+		return fmt.Errorf("address is invalid")
+	}
+	for _, label := range strings.Split(host, ".") {
+		if label == "" || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
+			return fmt.Errorf("address %q is not a valid IP address or hostname", value)
+		}
+		for _, char := range label {
+			if (char < 'a' || char > 'z') && (char < '0' || char > '9') && char != '-' {
+				return fmt.Errorf("address %q is not a valid IP address or hostname", value)
+			}
+		}
+	}
+	return nil
+}
+
+func validatePort(port int) error {
+	if port < 1 || port > 65535 {
+		return fmt.Errorf("port %d is outside the valid range 1-65535", port)
+	}
+	return nil
+}
+
+func validateProtocol(protocol Protocol) error {
+	if protocol != ProtocolTCP && protocol != ProtocolUDP {
+		return fmt.Errorf("protocol %q must be tcp or udp", protocol)
+	}
+	return nil
+}
+
+func sameReservation(left, right Reservation) bool {
+	return strings.TrimSpace(left.Name) == strings.TrimSpace(right.Name) &&
+		normalizeAddress(left.Address) == normalizeAddress(right.Address) &&
+		left.Port == right.Port && left.Protocol == right.Protocol
+}
+
+func sameIdentity(left, right EndpointIdentity) bool {
+	return normalizeAddress(left.Address) == normalizeAddress(right.Address) &&
+		left.Port == right.Port && left.Protocol == right.Protocol
+}
+
+func normalizeAddress(value string) string {
+	value = strings.TrimSpace(value)
+	if address, err := netip.ParseAddr(strings.Trim(value, "[]")); err == nil {
+		return address.String()
+	}
+	return strings.TrimSuffix(strings.ToLower(value), ".")
+}
+
+func portsOverlap(leftAddress string, leftPort int, leftProtocol Protocol, rightAddress string, rightPort int, rightProtocol Protocol) bool {
+	if leftPort != rightPort || leftProtocol != rightProtocol {
+		return false
+	}
+	left := normalizeAddress(leftAddress)
+	right := normalizeAddress(rightAddress)
+	if left == right {
+		return true
+	}
+	return isWildcard(left) || isWildcard(right)
+}
+
+func isWildcard(address string) bool {
+	if address == "*" {
+		return true
+	}
+	parsed, err := netip.ParseAddr(address)
+	return err == nil && parsed.IsUnspecified()
+}
