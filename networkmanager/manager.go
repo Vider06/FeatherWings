@@ -2,6 +2,7 @@ package networkmanager
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"sync/atomic"
@@ -12,6 +13,10 @@ import (
 type FeatherProxyTopologyValidationError struct { Err error }
 func (e *FeatherProxyTopologyValidationError) Error() string { return fmt.Sprintf("invalid FeatherProxy topology: %v", e.Err) }
 func (e *FeatherProxyTopologyValidationError) Unwrap() error { return e.Err }
+
+type FeatherProxyAgentError struct { Err error }
+func (e *FeatherProxyAgentError) Error() string { return fmt.Sprintf("FeatherProxy agent request failed: %v", e.Err) }
+func (e *FeatherProxyAgentError) Unwrap() error { return e.Err }
 
 type FeatherProxyTopologyApplyError struct { Err error }
 func (e *FeatherProxyTopologyApplyError) Error() string { return fmt.Sprintf("FeatherProxy topology transaction failed: %v", e.Err) }
@@ -154,7 +159,8 @@ func (m *Manager) ApplyFeatherProxyTopology(ctx context.Context, topology []byte
 	desired := m.CurrentContract()
 	desired.FeatherProxyTopology = append([]byte(nil), topology...)
 	result, err := m.ApplyContract(ctx, nil, desired, nil)
-	if err != nil && len(result.AppliedDrivers) > 0 { return result, &FeatherProxyTopologyApplyError{Err: err} }
+	var agentErr *FeatherProxyAgentError
+	if err != nil && (len(result.AppliedDrivers) > 0 || errors.As(err, &agentErr)) { return result, &FeatherProxyTopologyApplyError{Err: err} }
 	return result, err
 }
 
