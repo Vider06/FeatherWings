@@ -262,6 +262,7 @@ func (h hostInspector) inspectFeatherProxy(ctx context.Context, snapshot *HostSn
 	status.Revision = system.Revision
 	for key, value := range system.Capabilities { status.Capabilities[key] = value }
 	resources := []struct{ path string; target *json.RawMessage }{
+		{path:"/api/v1/topology", target:&status.Topology},
 		{path:"/api/v1/networks", target:&status.Networks},
 		{path:"/api/v1/peers", target:&status.Peers},
 	}
