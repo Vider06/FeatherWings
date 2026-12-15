@@ -309,16 +309,6 @@ func postCreateServer(c *gin.Context) {
 		return
 	}
 
-	// Plop that server instance onto the request so that it can be referenced in
-	// requests from here-on out.
-	if !manager.AddIfMissing(install.Server()) {
-		install.Server().CleanupForDestroy()
-		c.AbortWithStatusJSON(http.StatusConflict, gin.H{
-			"error": "A server with this identifier already exists on this instance.",
-		})
-		return
-	}
-
 	// Reject new server allocations that would claim a reserved FeatherWings infrastructure listener.
 	// Existing servers are not retroactively blocked; this preflight only runs for a new registration.
 	if network := networkmanager.Default(); network != nil {
@@ -332,6 +322,18 @@ func postCreateServer(c *gin.Context) {
 			return
 		}
 	}
+
+	// Plop that server instance onto the request so that it can be referenced in
+	// requests from here-on out.
+	if !manager.AddIfMissing(install.Server()) {
+		install.Server().CleanupForDestroy()
+		c.AbortWithStatusJSON(http.StatusConflict, gin.H{
+			"error": "A server with this identifier already exists on this instance.",
+		})
+		return
+	}
+
+
 	// Begin the installation process in the background to not block the request
 	// cycle. If there are any errors they will be logged and communicated back
 	// to the Panel where a reinstall may take place.
