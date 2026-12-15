@@ -72,6 +72,15 @@ func (m *Manager) CheckAllocationBindings(bindings []AllocationBinding) []PortCo
 	return FindAllocationConflicts(protected, bindings)
 }
 
+// CheckAllocationChanges blocks only conflicts newly introduced by an allocation update.
+func (m *Manager) CheckAllocationChanges(current, proposed []AllocationBinding) []PortConflict {
+	if m == nil { return []PortConflict{} }
+	m.mu.RLock()
+	protected := append([]Reservation(nil), m.protected...)
+	m.mu.RUnlock()
+	return FindNewAllocationConflicts(protected, current, proposed)
+}
+
 func (m *Manager) CheckAllocationConflicts()[]PortConflict{
 	if m==nil||m.allocations==nil{return []PortConflict{}}
 	m.mu.RLock();protected:=append([]Reservation(nil),m.protected...);m.mu.RUnlock()
