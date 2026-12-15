@@ -80,6 +80,7 @@ func decodeFeatherProxyTopology(raw []byte) (featherProxyTopology, error) {
 	if meshPrefix != expectedMesh { return featherProxyTopology{}, fmt.Errorf("FeatherProxy mesh subnet must remain %s", expectedMesh) }
 
 	peerIDs := make(map[string]featherProxyPeer, len(topology.Peers))
+	meshIPs := make(map[string]string, len(topology.Peers))
 	for _, peer := range topology.Peers {
 		if strings.TrimSpace(peer.ID) == "" || strings.TrimSpace(peer.PublicKey) == "" || strings.TrimSpace(peer.MeshIP) == "" {
 			return featherProxyTopology{}, fmt.Errorf("every FeatherProxy peer requires id, public_key, and mesh_ip")
@@ -90,6 +91,8 @@ func decodeFeatherProxyTopology(raw []byte) (featherProxyTopology, error) {
 		if err != nil || !peerIP.Is4() || !meshPrefix.Contains(peerIP) { return featherProxyTopology{}, fmt.Errorf("peer %q has an invalid or out-of-subnet mesh IP", peer.ID) }
 		if peer.Endpoint != "" { if err := validateHostPort(peer.Endpoint); err != nil { return featherProxyTopology{}, fmt.Errorf("peer %q endpoint: %w", peer.ID, err) } }
 		if peer.Keepalive < 0 || peer.Keepalive > 3600 { return featherProxyTopology{}, fmt.Errorf("peer %q keepalive must be between 0 and 3600", peer.ID) }
+		if previous, exists := meshIPs[peer.MeshIP]; exists { return featherProxyTopology{}, fmt.Errorf("peers %q and %q share a mesh IP", previous, peer.ID) }
+		meshIPs[peer.MeshIP] = peer.ID
 		peerIDs[peer.ID] = peer
 	}
 	for _, peer := range topology.Peers {
@@ -123,6 +126,7 @@ func decodeFeatherProxyTopology(raw []byte) (featherProxyTopology, error) {
 			}
 		}
 		members := make(map[string]struct{}, len(network.Members))
+		memberIPs := make(map[string]string, len(network.Members))
 		for _, member := range network.Members {
 			if member.ServerUUID == "" || member.NodeID == "" || member.IP == "" { return featherProxyTopology{}, fmt.Errorf("network %q contains a member with incomplete identity", network.ID) }
 			if _, exists := members[member.ServerUUID]; exists { return featherProxyTopology{}, fmt.Errorf("network %q contains duplicate member %q", network.ID, member.ServerUUID) }
@@ -132,12 +136,24 @@ func decodeFeatherProxyTopology(raw []byte) (featherProxyTopology, error) {
 			ip, err := netip.ParseAddr(member.IP)
 			if err != nil || !prefix.Contains(ip) || !slice.Contains(ip) { return featherProxyTopology{}, fmt.Errorf("network %q member %q IP is outside its assigned slice", network.ID, member.ServerUUID) }
 			if !ip.Is4() || isReservedSliceAddress(slice, ip) { return featherProxyTopology{}, fmt.Errorf("network %q member %q uses a reserved slice address", network.ID, member.ServerUUID) }
+			if previous, exists := memberIPs[member.IP]; exists { return featherProxyTopology{}, fmt.Errorf("network %q members %q and %q share an IP", network.ID, previous, member.ServerUUID) }
+			memberIPs[member.IP] = member.ServerUUID
 		}
 		for _, rule := range network.Rules {
-			protocol := strings.ToLower(rule.Protocol)
-			if protocol != "any" && protocol != "all" && protocol != "tcp" && protocol != "udp" && protocol != "icmp" && protocol != "icmpv6" { return featherProxyTopology{}, fmt.Errorf("network %q has unsupported rule protocol %q", network.ID, rule.Protocol) }
-			if _, err := netip.ParsePrefix(rule.From); err != nil { if _, addrErr := netip.ParseAddr(rule.From); addrErr != nil { return featherProxyTopology{}, fmt.Errorf("network %q rule has invalid from address", network.ID) } }
-			if _, err := netip.ParsePrefix(rule.To); err != nil { if _, addrErr := netip.ParseAddr(rule.To); addrErr != nil { return featherProxyTopology{}, fmt.Errorf("network %q rule has invalid to address", network.ID) } }
+			for _, side := range []string{strings.ToLower(strings.TrimSpace(rule.From)), strings.ToLower(strings.TrimSpace(rule.To))} {
+				if side != "*" && !validRuleSubject(side) { return featherProxyTopology{}, fmt.Errorf("network %q rule from/to must be *, an alias, or a server UUID", network.ID) }
+			}
+			protocol := strings.ToLower(strings.TrimSpace(rule.Protocol))
+			if protocol != "tcp" && protocol != "udp" && protocol != "any" { return featherProxyTopology{}, fmt.Errorf("network %q has unsupported rule protocol %q", network.ID, rule.Protocol) }
+			if rule.Ports != "" {
+				parts := strings.Split(rule.Ports, "-")
+				if len(parts) > 2 { return featherProxyTopology{}, fmt.Errorf("network %q rule has invalid port range", network.ID) }
+				low, lowErr := strconv.Atoi(parts[0])
+				high := low
+				highErr := lowErr
+				if len(parts) == 2 { high, highErr = strconv.Atoi(parts[1]) }
+				if lowErr != nil || highErr != nil || low < 1 || high > 65535 || low > high { return featherProxyTopology{}, fmt.Errorf("network %q rule ports must be between 1 and 65535", network.ID) }
+			}
 		}
 	}
 
@@ -158,8 +174,8 @@ func decodeFeatherProxyTopology(raw []byte) (featherProxyTopology, error) {
 		if _, exists := peerIDs[proxy.NodeID]; !exists { return featherProxyTopology{}, fmt.Errorf("proxy %q references unknown node %q", proxy.ID, proxy.NodeID) }
 		protocol := strings.ToLower(proxy.Protocol)
 		if protocol != "tcp" && protocol != "udp" { return featherProxyTopology{}, fmt.Errorf("proxy %q protocol must be tcp or udp", proxy.ID) }
-		if err := validateHostPort(proxy.Listen); err != nil { return featherProxyTopology{}, fmt.Errorf("proxy %q listen endpoint: %w", proxy.ID, err) }
-		if err := validateHostPort(proxy.Target); err != nil { return featherProxyTopology{}, fmt.Errorf("proxy %q target endpoint: %w", proxy.ID, err) }
+		if err := validateIPv4HostPort(proxy.Listen); err != nil { return featherProxyTopology{}, fmt.Errorf("proxy %q listen endpoint: %w", proxy.ID, err) }
+		if err := validateIPv4HostPort(proxy.Target); err != nil { return featherProxyTopology{}, fmt.Errorf("proxy %q target endpoint: %w", proxy.ID, err) }
 		for _, existing := range proxyListeners {
 			existingHost, existingPortText, _ := net.SplitHostPort(existing.Listen)
 			host, portText, _ := net.SplitHostPort(proxy.Listen)
@@ -317,4 +333,25 @@ func isReservedSliceAddress(prefix netip.Prefix, address netip.Addr) bool {
 	valueInt := uint32(value[0])<<24 | uint32(value[1])<<16 | uint32(value[2])<<8 | uint32(value[3])
 	size := uint32(1) << uint(32-prefix.Bits())
 	return valueInt == baseInt || valueInt == baseInt+1 || valueInt == baseInt+size-1
+}
+
+func validRuleSubject(value string) bool {
+	if len(value) == 0 { return false }
+	if len(value) <= 63 {
+		valid := true
+		for i, ch := range value { if (ch < 'a' || ch > 'z') && (ch < '0' || ch > '9') && ch != '-' { valid = false; break }; if (i == 0 || i == len(value)-1) && ch == '-' { valid = false; break } }
+		if valid { return true }
+	}
+	if len(value) < 8 || len(value) > 36 { return false }
+	for _, ch := range value { if (ch < '0' || ch > '9') && (ch < 'a' || ch > 'f') && ch != '-' { return false } }
+	return true
+}
+
+func validateIPv4HostPort(value string) error {
+	host, port, err := net.SplitHostPort(value)
+	if err != nil { return err }
+	address, err := netip.ParseAddr(host)
+	if err != nil || !address.Is4() { return fmt.Errorf("host must be an IPv4 address") }
+	if _, err := strconv.Atoi(port); err != nil { return fmt.Errorf("invalid port") }
+	return validateHostPort(value)
 }
