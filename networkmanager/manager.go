@@ -40,7 +40,7 @@ func New(options Options) (*Manager, error) {
 		current=Contract{Reservations:merged,Endpoints:append([]Endpoint(nil),stored.Endpoints...)}
 		if err:=ValidateContract(current);err!=nil{return nil,fmt.Errorf("stored network contract conflicts with current configuration: %w",err)}
 		if err:=ValidateTransition(stored,current,nil);err!=nil{return nil,fmt.Errorf("network contract migration is required: %w",err)}
-		if err:=options.Store.Save(context.Background(),current);err!=nil{return nil,fmt.Errorf("persist protected network listeners: %w",err)}
+		if len(merged)>len(stored.Reservations) { if err:=options.Store.Save(context.Background(),current);err!=nil{return nil,fmt.Errorf("persist protected network listeners: %w",err)} }
 	}
 	return &Manager{inspector:inspector,protected:append([]Reservation(nil),current.Reservations...),allocationFirewall:options.AllocationFirewall,allocations:options.Allocations,store:options.Store,contract:cloneContract(current)},nil
 }
