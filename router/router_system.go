@@ -312,7 +312,7 @@ func postCreateServer(c *gin.Context) {
 	// Reject new server allocations that would claim a reserved FeatherWings infrastructure listener.
 	// Existing servers are not retroactively blocked; this preflight only runs for a new registration.
 	if network := networkmanager.Default(); network != nil {
-		bindings := networkmanager.BindingsFromAllocations(install.Server().ID(), install.Server().Config().Allocations)
+		bindings := networkmanager.BindingsFromAllocations(install.Server().ID(), install.Server().Config().AllocationsSnapshot())
 		if conflicts := network.CheckAllocationBindings(bindings); len(conflicts) > 0 {
 			install.Server().CleanupForDestroy()
 			c.AbortWithStatusJSON(http.StatusConflict, gin.H{
