@@ -77,7 +77,7 @@ func featherProxyTopology(revision uint64, publicKey string) []byte {
 	key := make([]byte, 32)
 	for i := range key { key[i] = byte(len(publicKey)) }
 	publicKey = base64.StdEncoding.EncodeToString(key)
-	return []byte(`{"revision":` + strconv.FormatUint(revision, 10) + `,"mesh":{"subnet":"100.96.0.0/16"},"peers":[{"id":"node-a","public_key":"` + publicKey + `","mesh_ip":"10.250.0.1"}],"networks":[],"proxies":[]}`)
+	return []byte(`{"revision":` + strconv.FormatUint(revision, 10) + `,"mesh":{"subnet":"100.96.0.0/16"},"peers":[{"id":"node-a","public_key":"` + publicKey + `","mesh_ip":"100.96.0.1"}],"networks":[],"proxies":[]}`)
 }
 
 func installFeatherProxyTestManager(t *testing.T, client *fakeFeatherProxyClient) {
