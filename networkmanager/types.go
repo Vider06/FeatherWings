@@ -56,13 +56,51 @@ type Tool struct {
 }
 
 // HostSnapshot is a read-only inventory of host networking capabilities.
+type Route struct {
+	Family string `json:"family"`
+	Destination string `json:"destination"`
+	Gateway string `json:"gateway,omitempty"`
+	Device string `json:"device,omitempty"`
+	Table string `json:"table,omitempty"`
+	Protocol string `json:"protocol,omitempty"`
+	Scope string `json:"scope,omitempty"`
+	Type string `json:"type,omitempty"`
+	Metric int `json:"metric,omitempty"`
+}
+
+type RoutingRule struct {
+	Family string `json:"family"`
+	Priority string `json:"priority,omitempty"`
+	Source string `json:"source,omitempty"`
+	Destination string `json:"destination,omitempty"`
+	Table string `json:"table,omitempty"`
+	FirewallMark string `json:"firewall_mark,omitempty"`
+	InputInterface string `json:"input_interface,omitempty"`
+	OutputInterface string `json:"output_interface,omitempty"`
+}
+
+type DockerNetwork struct {
+	ID string `json:"id"`
+	Name string `json:"name"`
+	Driver string `json:"driver"`
+	Scope string `json:"scope,omitempty"`
+	Internal bool `json:"internal"`
+	Attachable bool `json:"attachable"`
+	Subnets []string `json:"subnets,omitempty"`
+	Gateways []string `json:"gateways,omitempty"`
+}
+
 type HostSnapshot struct {
 	Hostname string `json:"hostname,omitempty"`
 	OS string `json:"os"`
 	Arch string `json:"arch"`
 	CapturedAt time.Time `json:"captured_at"`
 	Interfaces []Interface `json:"interfaces"`
+	Routes []Route `json:"routes"`
+	Rules []RoutingRule `json:"rules"`
+	DockerNetworks []DockerNetwork `json:"docker_networks"`
 	Tools []Tool `json:"tools"`
+	Warnings []string `json:"warnings,omitempty"`
 }
 
 type Status struct {
