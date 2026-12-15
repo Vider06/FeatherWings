@@ -62,6 +62,7 @@ func cloneHostSnapshot(snapshot HostSnapshot) HostSnapshot {
 		proxy.Capabilities = make(map[string]bool, len(snapshot.FeatherProxy.Capabilities))
 		for key, value := range snapshot.FeatherProxy.Capabilities { proxy.Capabilities[key] = value }
 		proxy.Networks = append([]byte(nil), snapshot.FeatherProxy.Networks...)
+		proxy.Topology = append([]byte(nil), snapshot.FeatherProxy.Topology...)
 		proxy.Peers = append([]byte(nil), snapshot.FeatherProxy.Peers...)
 		clone.FeatherProxy = &proxy
 	}
