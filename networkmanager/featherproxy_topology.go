@@ -76,6 +76,8 @@ func decodeFeatherProxyTopology(raw []byte) (featherProxyTopology, error) {
 	}
 	meshPrefix, err := netip.ParsePrefix(topology.Mesh.Subnet)
 	if err != nil { return featherProxyTopology{}, fmt.Errorf("invalid FeatherProxy mesh subnet: %w", err) }
+	expectedMesh, _ := netip.ParsePrefix("100.96.0.0/16")
+	if meshPrefix != expectedMesh { return featherProxyTopology{}, fmt.Errorf("FeatherProxy mesh subnet must remain %s", expectedMesh) }
 
 	peerIDs := make(map[string]featherProxyPeer, len(topology.Peers))
 	for _, peer := range topology.Peers {
