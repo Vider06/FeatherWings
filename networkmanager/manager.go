@@ -107,6 +107,21 @@ func (m *Manager) ApplyContract(ctx context.Context,coordinator *Coordinator,des
 		if m.store!=nil{if err:=m.store.Save(commitCtx,desired);err!=nil{return fmt.Errorf("persist committed network contract: %w",err)}}
 		m.contract=cloneContract(desired);m.protected=append([]Reservation(nil),desired.Reservations...);return nil
 	})
+	if err != nil && len(result.RollbackErrors) == 0 && len(result.AppliedDrivers) > 0 {
+		recovered := cloneContract(previous)
+		for _, driver := range coordinator.drivers {
+			if recovery, ok := driver.(ContractRecovery); ok {
+				var recoveryErr error
+				recovered, recoveryErr = recovery.RecoverContract(context.WithoutCancel(ctx), recovered, transaction.DriverPlans)
+				if recoveryErr != nil { err = fmt.Errorf("%w; reconcile persisted state after rollback: %v", err, recoveryErr); break }
+			}
+		}
+		if len(result.RollbackErrors) == 0 {
+			if m.store != nil { if saveErr := m.store.Save(context.WithoutCancel(ctx), recovered); saveErr != nil { err = fmt.Errorf("%w; persist restored contract: %v", err, saveErr) } }
+			m.contract = cloneContract(recovered)
+			m.protected = append([]Reservation(nil), recovered.Reservations...)
+		}
+	}
 	return result,err
 }
 
