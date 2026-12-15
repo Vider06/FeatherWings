@@ -48,6 +48,9 @@ type Interface struct {
 	MTU int `json:"mtu"`
 	Flags []string `json:"flags,omitempty"`
 	Addresses []string `json:"addresses,omitempty"`
+	OperState string `json:"oper_state,omitempty"`
+	Master string `json:"master,omitempty"`
+	LinkType string `json:"link_type,omitempty"`
 }
 
 type Tool struct {
