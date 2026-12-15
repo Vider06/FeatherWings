@@ -341,7 +341,7 @@ func postServerSync(c *gin.Context) {
 	}
 
 	// Clean up firewall rules for ports that are no longer allocated to this server
-	allocations := s.Config().Allocations
+	allocations := s.Config().AllocationsSnapshot()
 	validPorts := make(map[int]bool)
 
 	// Add default mapping port
