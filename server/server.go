@@ -300,9 +300,7 @@ func (s *Server) Sync() error {
 		if err := json.Unmarshal(cfg.Settings, &incoming); err != nil {
 			return errors.WithStackIf(err)
 		}
-		s.cfg.mu.RLock()
-		currentAllocations := s.cfg.AllocationsSnapshot()
-		s.cfg.mu.RUnlock()
+		currentAllocations := s.Config().AllocationsSnapshot()
 		current := networkmanager.BindingsFromAllocations(s.ID(), currentAllocations)
 		proposed := networkmanager.BindingsFromAllocations(s.ID(), incoming.Allocations)
 		if conflicts := network.CheckAllocationChanges(current, proposed); len(conflicts) > 0 {
