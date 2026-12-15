@@ -71,5 +71,6 @@ type Status struct {
 	ProtectedPorts []Reservation `json:"protected_ports"`
 	Host HostSnapshot `json:"host"`
 	Warnings []string `json:"warnings,omitempty"`
+	AllocationConflicts []PortConflict `json:"allocation_conflicts,omitempty"`
 	AllocationFirewall *allocfw.Status `json:"allocation_firewall,omitempty"`
 }
