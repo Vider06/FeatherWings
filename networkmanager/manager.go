@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sync/atomic"
 
-	"github.com/mythicalltd/featherwings/firewall/allocfw"
+	"github.com/mythicalltd/featherwings/firewall/allocfw
 )
 
 type Options struct {
@@ -24,22 +24,44 @@ type Manager struct {
 
 func New(options Options) (*Manager, error) {
 	inspector := options.Inspector
-	if inspector == nil { inspector = HostInspector() }
+	if inspector == nil {
+		inspector = HostInspector()
+	}
+
 	protected := append([]Reservation(nil), options.ProtectedPorts...)
 	if err := ValidateContract(Contract{Reservations: protected}); err != nil {
 		return nil, fmt.Errorf("invalid protected port configuration: %w", err)
 	}
-	return &Manager{inspector: inspector, protected: protected, allocationFirewall: options.AllocationFirewall}, nil
+
+	return &Manager{
+		inspector: inspector,
+		protected: protected,
+		allocationFirewall: options.AllocationFirewall,
+	}, nil
 }
 
 func (m *Manager) Status(ctx context.Context) (Status, error) {
-	if m == nil || m.inspector == nil { return Status{}, fmt.Errorf("network manager is not initialized") }
+	if m == nil || m.inspector == nil {
+		return Status{}, fmt.Errorf("network manager is not initialized")
+	}
+
 	host, err := m.inspector.Inspect(ctx)
-	if err != nil { return Status{}, err }
+	if err != nil {
+		return Status{}, err
+	}
+
 	protected := append([]Reservation(nil), m.protected...)
-	status := Status{Ready: true, ReadOnly: true, ProtectedPorts: protected, Host: host, Warnings: []string{}}
-	if len(host.Interfaces) == 0 { status.Warnings = append(status.Warnings, "no network interfaces were discovered") }
-if m.allocationFirewall != nil {
+	status := Status{
+		Ready: true,
+		DiscoveryReadOnly: true,
+		ProtectedPorts: protected,
+		Host: host,
+		Warnings: []string{},
+	}
+	if len(host.Interfaces) == 0 {
+		status.Warnings = append(status.Warnings, "no network interfaces were discovered")
+	}
+	if m.allocationFirewall != nil {
 		firewallStatus := m.allocationFirewall.Status(ctx)
 		status.AllocationFirewall = &firewallStatus
 	}
@@ -57,5 +79,10 @@ func (m *Manager) ReconcileAllocationFirewall(ctx context.Context, dryRun bool) 
 
 var defaultManager atomic.Pointer[Manager]
 
-func SetDefault(manager *Manager) { defaultManager.Store(manager) }
-func Default() *Manager { return defaultManager.Load() }
+func SetDefault(manager *Manager) {
+	defaultManager.Store(manager)
+}
+
+func Default() *Manager {
+	return defaultManager.Load()
+}

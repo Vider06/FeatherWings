@@ -3,7 +3,7 @@ package networkmanager
 import (
 	"time"
 
-	"github.com/mythicalltd/featherwings/firewall/allocfw"
+	"github.com/mythicalltd/featherwings/firewall/allocfw
 )
 
 type Protocol string
@@ -67,7 +67,7 @@ type HostSnapshot struct {
 
 type Status struct {
 	Ready bool `json:"ready"`
-	ReadOnly bool `json:"read_only"`
+	DiscoveryReadOnly bool `json:"discovery_read_only"`
 	ProtectedPorts []Reservation `json:"protected_ports"`
 	Host HostSnapshot `json:"host"`
 	Warnings []string `json:"warnings,omitempty"`
