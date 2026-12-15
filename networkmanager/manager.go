@@ -3,9 +3,10 @@ package networkmanager
 import (
 	"context"
 	"fmt"
+	"sync"
 	"sync/atomic"
 
-	"github.com/mythicalltd/featherwings/firewall/allocfw
+	"github.com/mythicalltd/featherwings/firewall/allocfw"
 )
 
 type Options struct {
@@ -13,89 +14,79 @@ type Options struct {
 	ProtectedPorts []Reservation
 	AllocationFirewall *allocfw.Reconciler
 	Allocations func() []AllocationBinding
+	Store ContractStore
 }
 
-// Manager coordinates host discovery and immutable infrastructure reservations.
-// Host mutation is deliberately not available until transactional drivers are implemented.
+// Manager coordinates host discovery, protected listener reservations and endpoint contracts.
+// Host mutation is only possible through a fully transactional driver coordinator.
 type Manager struct {
 	inspector Inspector
 	protected []Reservation
 	allocationFirewall *allocfw.Reconciler
 	allocations func() []AllocationBinding
+	store ContractStore
+	mu sync.RWMutex
+	contract Contract
 }
 
 func New(options Options) (*Manager, error) {
-	inspector := options.Inspector
-	if inspector == nil {
-		inspector = HostInspector()
+	inspector:=options.Inspector;if inspector==nil{inspector=HostInspector()}
+	protected:=append([]Reservation(nil),options.ProtectedPorts...)
+	if err:=ValidateContract(Contract{Reservations:protected});err!=nil{return nil,fmt.Errorf("invalid protected port configuration: %w",err)}
+	current:=Contract{Reservations:protected}
+	if options.Store!=nil {
+		stored,err:=options.Store.Load(context.Background());if err!=nil{return nil,fmt.Errorf("load network contract: %w",err)}
+		merged,err:=mergeProtectedReservations(stored.Reservations,protected);if err!=nil{return nil,err}
+		current=Contract{Reservations:merged,Endpoints:append([]Endpoint(nil),stored.Endpoints...)}
+		if err:=ValidateContract(current);err!=nil{return nil,fmt.Errorf("stored network contract conflicts with current configuration: %w",err)}
+		if err:=ValidateTransition(stored,current,nil);err!=nil{return nil,fmt.Errorf("network contract migration is required: %w",err)}
+		if err:=options.Store.Save(context.Background(),current);err!=nil{return nil,fmt.Errorf("persist protected network listeners: %w",err)}
 	}
-
-	protected := append([]Reservation(nil), options.ProtectedPorts...)
-	if err := ValidateContract(Contract{Reservations: protected}); err != nil {
-		return nil, fmt.Errorf("invalid protected port configuration: %w", err)
-	}
-
-	return &Manager{
-		inspector: inspector,
-		protected: protected,
-		allocationFirewall: options.AllocationFirewall,
-		allocations: options.Allocations,
-	}, nil
+	return &Manager{inspector:inspector,protected:append([]Reservation(nil),current.Reservations...),allocationFirewall:options.AllocationFirewall,allocations:options.Allocations,store:options.Store,contract:cloneContract(current)},nil
 }
 
-func (m *Manager) Status(ctx context.Context) (Status, error) {
-	if m == nil || m.inspector == nil {
-		return Status{}, fmt.Errorf("network manager is not initialized")
-	}
-
-	host, err := m.inspector.Inspect(ctx)
-	if err != nil {
-		return Status{}, err
-	}
-
-	protected := append([]Reservation(nil), m.protected...)
-	status := Status{
-		Ready: true,
-		DiscoveryReadOnly: true,
-		ProtectedPorts: protected,
-		Host: host,
-		Warnings: []string{},
-	}
-	if len(host.Interfaces) == 0 {
-		status.Warnings = append(status.Warnings, "no network interfaces were discovered")
-	}
-	status.AllocationConflicts = m.CheckAllocationConflicts()
-	if len(status.AllocationConflicts) > 0 {
-		status.Warnings = append(status.Warnings, fmt.Sprintf("%d server allocation(s) conflict with protected infrastructure ports", len(status.AllocationConflicts)))
-	}
-	if m.allocationFirewall != nil {
-		firewallStatus := m.allocationFirewall.Status(ctx)
-		status.AllocationFirewall = &firewallStatus
-	}
-	return status, nil
+func (m *Manager) Status(ctx context.Context)(Status,error){
+	if m==nil||m.inspector==nil{return Status{},fmt.Errorf("network manager is not initialized")}
+	host,err:=m.inspector.Inspect(ctx);if err!=nil{return Status{},err}
+	m.mu.RLock();contract:=cloneContract(m.contract);protected:=append([]Reservation(nil),m.protected...);m.mu.RUnlock()
+	status:=Status{Ready:true,DiscoveryReadOnly:true,ProtectedPorts:protected,Host:host,Contract:contract,Warnings:[]string{}}
+	if len(host.Interfaces)==0{status.Warnings=append(status.Warnings,"no network interfaces were discovered")}
+	status.AllocationConflicts=m.CheckAllocationConflicts()
+	if len(status.AllocationConflicts)>0{status.Warnings=append(status.Warnings,fmt.Sprintf("%d server allocation(s) conflict with protected infrastructure ports",len(status.AllocationConflicts)))}
+	if m.allocationFirewall!=nil{firewallStatus:=m.allocationFirewall.Status(ctx);status.AllocationFirewall=&firewallStatus}
+	if err:=ctx.Err();err!=nil{return Status{},err}
+	return status,nil
 }
 
-// CheckAllocationConflicts compares current server host bindings with protected listeners.
-func (m *Manager) CheckAllocationConflicts() []PortConflict {
-	if m == nil || m.allocations == nil { return []PortConflict{} }
-	return FindAllocationConflicts(m.protected, m.allocations())
+func (m *Manager) CurrentContract() Contract {
+	if m==nil{return Contract{}}
+	m.mu.RLock();defer m.mu.RUnlock();return cloneContract(m.contract)
 }
 
-// ReconcileAllocationFirewall delegates to the existing allocation firewall reconciler.
-// The Network Manager does not maintain a second firewall implementation.
-func (m *Manager) ReconcileAllocationFirewall(ctx context.Context, dryRun bool) (allocfw.Plan, error) {
-	if m == nil || m.allocationFirewall == nil {
-		return allocfw.Plan{}, fmt.Errorf("allocation firewall is not initialized")
-	}
-	return m.allocationFirewall.Reconcile(ctx, dryRun)
+func (m *Manager) CheckAllocationConflicts()[]PortConflict{
+	if m==nil||m.allocations==nil{return []PortConflict{}}
+	m.mu.RLock();protected:=append([]Reservation(nil),m.protected...);m.mu.RUnlock()
+	return FindAllocationConflicts(protected,m.allocations())
+}
+
+// ApplyContract requires transactional drivers; contract persistence happens only after every driver passes health checks.
+func (m *Manager) ApplyContract(ctx context.Context,coordinator *Coordinator,desired Contract,allowedRemovals []string)(TransactionResult,error){
+	if m==nil||coordinator==nil||len(coordinator.drivers)==0{return TransactionResult{},fmt.Errorf("a configured transactional network driver is required")}
+	m.mu.Lock();defer m.mu.Unlock()
+	previous:=cloneContract(m.contract)
+	transaction,err:=coordinator.Prepare(ctx,previous,desired,allowedRemovals);if err!=nil{return TransactionResult{},err}
+	result,err:=coordinator.ExecuteAndCommit(ctx,transaction,func(commitCtx context.Context)error{
+		if m.store!=nil{if err:=m.store.Save(commitCtx,desired);err!=nil{return fmt.Errorf("persist committed network contract: %w",err)}}
+		m.contract=cloneContract(desired);m.protected=append([]Reservation(nil),desired.Reservations...);return nil
+	})
+	return result,err
+}
+
+func (m *Manager) ReconcileAllocationFirewall(ctx context.Context,dryRun bool)(allocfw.Plan,error){
+	if m==nil||m.allocationFirewall==nil{return allocfw.Plan{},fmt.Errorf("allocation firewall is not initialized")}
+	return m.allocationFirewall.Reconcile(ctx,dryRun)
 }
 
 var defaultManager atomic.Pointer[Manager]
-
-func SetDefault(manager *Manager) {
-	defaultManager.Store(manager)
-}
-
-func Default() *Manager {
-	return defaultManager.Load()
-}
+func SetDefault(manager *Manager){defaultManager.Store(manager)}
+func Default()*Manager{return defaultManager.Load()}
