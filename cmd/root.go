@@ -259,25 +259,6 @@ func rootCmdRun(cmd *cobra.Command, _ []string) {
 	// Keep the host firewall in step with the allocations of the servers on this
 	// node when system.allocation_firewall.enabled is set. When it is off, rules
 	// left from an earlier run are removed and nothing else is done.
-	// Protect FeatherWings infrastructure listeners from server allocation and
-	// future network reconciliation. Values are read from the active config.
-	protectedPorts := []networkmanager.Reservation{
-		{Name: "wings-api", Address: config.Get().Api.Host, Port: config.Get().Api.Port, Protocol: networkmanager.ProtocolTCP, Owner: "featherwings"},
-		{Name: "wings-sftp", Address: config.Get().System.Sftp.Address, Port: config.Get().System.Sftp.Port, Protocol: networkmanager.ProtocolTCP, Owner: "featherwings"},
-	}
-	if config.Get().System.FastDL.Enabled {
-		protectedPorts = append(protectedPorts, networkmanager.Reservation{
-			Name: "wings-fastdl", Address: "0.0.0.0", Port: config.Get().System.FastDL.Port, Protocol: networkmanager.ProtocolTCP, Owner: "featherwings",
-		})
-	}
-	networkManager, err := networkmanager.New(networkmanager.Options{ProtectedPorts: protectedPorts})
-	if err != nil {
-		log.WithError(err).Fatal("failed to initialize network manager")
-		return
-	}
-	networkmanager.SetDefault(networkManager)
-	log.WithField("protected_ports", len(protectedPorts)).Info("network manager initialized in read-only mode")
-
 	allocReconciler := allocfw.New(allocfw.Options{
 		Allocations: func() []environment.Allocations {
 			servers := manager.All()
@@ -298,6 +279,28 @@ func rootCmdRun(cmd *cobra.Command, _ []string) {
 	})
 	allocfw.SetDefault(allocReconciler)
 	server.OnAllocationsChanged(allocfw.Trigger)
+	// Initialize the Network Manager after the existing allocation firewall is ready.
+	// The manager delegates firewall operations to this reconciler rather than
+	// creating a competing firewall implementation.
+	// Protect FeatherWings infrastructure listeners from server allocation and
+	// future network reconciliation. Values are read from the active config.
+	protectedPorts := []networkmanager.Reservation{
+		{Name: "wings-api", Address: config.Get().Api.Host, Port: config.Get().Api.Port, Protocol: networkmanager.ProtocolTCP, Owner: "featherwings"},
+		{Name: "wings-sftp", Address: config.Get().System.Sftp.Address, Port: config.Get().System.Sftp.Port, Protocol: networkmanager.ProtocolTCP, Owner: "featherwings"},
+	}
+	if config.Get().System.FastDL.Enabled {
+		protectedPorts = append(protectedPorts, networkmanager.Reservation{
+			Name: "wings-fastdl", Address: "0.0.0.0", Port: config.Get().System.FastDL.Port, Protocol: networkmanager.ProtocolTCP, Owner: "featherwings",
+		})
+	}
+	networkManager, err := networkmanager.New(networkmanager.Options{ProtectedPorts: protectedPorts, AllocationFirewall: allocReconciler})
+	if err != nil {
+		log.WithError(err).Fatal("failed to initialize network manager")
+		return
+	}
+	networkmanager.SetDefault(networkManager)
+	log.WithField("protected_ports", len(protectedPorts)).Info("network manager initialized")
+
 	go allocReconciler.Run(cmd.Context())
 
 	states, err := manager.ReadStates()
