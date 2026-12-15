@@ -1,0 +1,30 @@
+package networkmanager
+
+import (
+	"context"
+	"sync"
+	"testing"
+	"time"
+)
+
+type countingInspector struct { mu sync.Mutex; count int; snapshot HostSnapshot }
+func (c *countingInspector) Inspect(context.Context)(HostSnapshot,error){c.mu.Lock();defer c.mu.Unlock();c.count++;return cloneHostSnapshot(c.snapshot),nil}
+
+func TestCachedInspectorAvoidsRepeatedHostScans(t *testing.T){
+	delegate:=&countingInspector{snapshot:HostSnapshot{OS:"linux",Interfaces:[]Interface{{Name:"eth0",Addresses:[]string{"192.0.2.1/24"}}}}}
+	cached:=NewCachedInspector(delegate,time.Minute)
+	first,err:=cached.Inspect(context.Background());if err!=nil{t.Fatal(err)}
+	second,err:=cached.Inspect(context.Background());if err!=nil{t.Fatal(err)}
+	if delegate.count!=1{t.Fatalf("expected one host scan, got %d",delegate.count)}
+	first.Interfaces[0].Addresses[0]="changed"
+	if second.Interfaces[0].Addresses[0]!="192.0.2.1/24"{t.Fatal("cached snapshots must be isolated from callers")}
+}
+
+func TestCachedInspectorCoalescesConcurrentScans(t *testing.T){
+	delegate:=&countingInspector{snapshot:HostSnapshot{OS:"linux"}}
+	cached:=NewCachedInspector(delegate,time.Minute)
+	var wg sync.WaitGroup
+	for i:=0;i<20;i++{wg.Add(1);go func(){defer wg.Done();if _,err:=cached.Inspect(context.Background());err!=nil{t.Error(err)}}()}
+	wg.Wait()
+	if delegate.count!=1{t.Fatalf("expected concurrent scans to coalesce, got %d",delegate.count)}
+}
