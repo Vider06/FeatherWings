@@ -38,8 +38,9 @@ func New(options Options) (*Manager, error) {
 	current:=Contract{Reservations:protected}
 	var coordinator *Coordinator
 	if len(options.Drivers)>0 {
-		coordinator,err=NewCoordinator(options.Drivers...)
+		configuredCoordinator,err:=NewCoordinator(options.Drivers...)
 		if err!=nil{return nil,fmt.Errorf("initialize network drivers: %w",err)}
+		coordinator=configuredCoordinator
 	}
 	if options.Store!=nil {
 		stored,err:=options.Store.Load(context.Background());if err!=nil{return nil,fmt.Errorf("load network contract: %w",err)}
@@ -111,6 +112,7 @@ func (m *Manager) ApplyContract(ctx context.Context,coordinator *Coordinator,des
 
 // ApplyFeatherProxyTopology applies the topology document produced by the Panel through the configured transactional driver.
 func (m *Manager) ApplyFeatherProxyTopology(ctx context.Context, topology []byte) (TransactionResult, error) {
+	if m == nil { return TransactionResult{}, fmt.Errorf("network manager is not initialized") }
 	if _, err := decodeFeatherProxyTopology(topology); err != nil { return TransactionResult{}, err }
 	desired := m.CurrentContract()
 	desired.FeatherProxyTopology = append([]byte(nil), topology...)
