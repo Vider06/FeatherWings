@@ -155,7 +155,8 @@ func (d *featherProxyTopologyDriver) RecoverContract(ctx context.Context, previo
 	before, err := decodeFeatherProxyTopology(prepared.Before)
 	if err != nil { return previous, err }
 	if !sameFeatherProxyTopologyContent(before, current) { return previous, fmt.Errorf("FeatherProxy rollback did not restore the previous topology content") }
-	if current.Revision <= prepared.AfterRevision { return previous, fmt.Errorf("FeatherProxy rollback revision %d is not newer than applied revision %d", current.Revision, prepared.AfterRevision) }
+	if current.Revision < prepared.BeforeRevision { return previous, fmt.Errorf("FeatherProxy rollback revision %d is older than baseline revision %d", current.Revision, prepared.BeforeRevision) }
+	if current.Revision != prepared.BeforeRevision && current.Revision <= prepared.AfterRevision { return previous, fmt.Errorf("FeatherProxy rollback revision %d is not newer than applied revision %d", current.Revision, prepared.AfterRevision) }
 	previous.FeatherProxyTopology = append([]byte(nil), currentRaw...)
 	return previous, nil
 }
