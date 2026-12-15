@@ -2,6 +2,8 @@ package networkmanager
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,7 +11,6 @@ import (
 	"time"
 )
 
-// Change describes a planned host-network mutation. It is descriptive only; drivers own execution.
 type Change struct {
 	Resource string `json:"resource"`
 	Action string `json:"action"`
@@ -74,7 +75,9 @@ func NewCoordinator(drivers ...Driver) (*Coordinator, error) {
 func (c *Coordinator) Prepare(ctx context.Context, previous, desired Contract, allowedRemovals []string) (PreparedTransaction, error) {
 	if c == nil { return PreparedTransaction{}, fmt.Errorf("network transaction coordinator is not initialized") }
 	if err := ValidateTransition(previous, desired, allowedRemovals); err != nil { return PreparedTransaction{}, err }
-	transaction := PreparedTransaction{Previous: previous, Desired: desired, DriverPlans: []DriverPlan{}, Changes: []Change{}, Warnings: []string{}}
+	id := make([]byte, 16)
+	if _, err := rand.Read(id); err != nil { return PreparedTransaction{}, fmt.Errorf("generate network transaction ID: %w", err) }
+	transaction := PreparedTransaction{ID: hex.EncodeToString(id), Previous: cloneContract(previous), Desired: cloneContract(desired), DriverPlans: []DriverPlan{}, Changes: []Change{}, Warnings: []string{}}
 	for _, driver := range c.drivers {
 		if err := ctx.Err(); err != nil { return PreparedTransaction{}, err }
 		plan, err := driver.Plan(ctx, previous, desired)
@@ -90,9 +93,21 @@ func (c *Coordinator) Prepare(ctx context.Context, previous, desired Contract, a
 
 // Execute applies a prepared transaction. All preflight steps complete before any mutation begins.
 func (c *Coordinator) Execute(ctx context.Context, transaction PreparedTransaction) (TransactionResult, error) {
+	return c.execute(ctx, transaction, nil)
+}
+
+// ExecuteAndCommit persists the new contract only after every driver passes health checks.
+// A commit failure triggers rollback of all already-applied drivers.
+func (c *Coordinator) ExecuteAndCommit(ctx context.Context, transaction PreparedTransaction, commit func(context.Context) error) (TransactionResult, error) {
+	if commit == nil { return TransactionResult{}, fmt.Errorf("network transaction commit callback is required") }
+	return c.execute(ctx, transaction, commit)
+}
+
+func (c *Coordinator) execute(ctx context.Context, transaction PreparedTransaction, commit func(context.Context) error) (TransactionResult, error) {
 	result := TransactionResult{TransactionID: transaction.ID, AppliedDrivers: []string{}, RolledBackDrivers: []string{}, RollbackErrors: []string{}}
 	if c == nil { return result, fmt.Errorf("network transaction coordinator is not initialized") }
 	if len(transaction.DriverPlans) != len(c.drivers) { return result, fmt.Errorf("prepared transaction driver set does not match coordinator") }
+	if transaction.ID == "" { return result, fmt.Errorf("prepared transaction ID is required") }
 	for i, driver := range c.drivers {
 		if transaction.DriverPlans[i].Driver != driver.Name() { return result, fmt.Errorf("prepared transaction driver order mismatch at %d", i) }
 		if err := ctx.Err(); err != nil { return result, err }
@@ -123,6 +138,10 @@ func (c *Coordinator) Execute(ctx context.Context, transaction PreparedTransacti
 	for _, driver := range c.drivers {
 		if err := ctx.Err(); err != nil { return result, rollback(err) }
 		if err := driver.HealthCheck(ctx, transaction.Desired); err != nil { return result, rollback(fmt.Errorf("health check %s: %w", driver.Name(), err)) }
+	}
+	if commit != nil {
+		if err := ctx.Err(); err != nil { return result, rollback(err) }
+		if err := commit(ctx); err != nil { return result, rollback(fmt.Errorf("commit network contract: %w", err)) }
 	}
 	result.Committed = true
 	return result, nil
