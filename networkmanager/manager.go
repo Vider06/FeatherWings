@@ -75,8 +75,10 @@ func (m *Manager) Status(ctx context.Context)(Status,error){
 			if status.Host.FeatherProxy.Revision > 0 { status.Warnings = append(status.Warnings, "FeatherProxy has a live topology but no persisted Network Manager baseline; the first managed update will validate against the live agent") }
 		} else if stored, decodeErr := decodeFeatherProxyTopology(contract.FeatherProxyTopology); decodeErr != nil {
 			status.Warnings = append(status.Warnings, "persisted FeatherProxy topology is invalid")
-		} else if stored.Revision != status.Host.FeatherProxy.Revision {
-			status.Warnings = append(status.Warnings, fmt.Sprintf("FeatherProxy topology drift detected: stored revision %d, live revision %d", stored.Revision, status.Host.FeatherProxy.Revision))
+		} else if live, liveErr := decodeFeatherProxyTopology(status.Host.FeatherProxy.Topology); liveErr != nil {
+			status.Warnings = append(status.Warnings, "live FeatherProxy topology could not be validated")
+		} else if !sameFeatherProxyTopology(stored, live) {
+			status.Warnings = append(status.Warnings, fmt.Sprintf("FeatherProxy topology drift detected: stored revision %d, live revision %d", stored.Revision, live.Revision))
 		}
 	}
 	if err:=ctx.Err();err!=nil{return Status{},err}
