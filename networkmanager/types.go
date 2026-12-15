@@ -111,6 +111,7 @@ type Status struct {
 	DiscoveryReadOnly bool `json:"discovery_read_only"`
 	ProtectedPorts []Reservation `json:"protected_ports"`
 	Host HostSnapshot `json:"host"`
+	Contract Contract `json:"contract"`
 	Warnings []string `json:"warnings,omitempty"`
 	AllocationConflicts []PortConflict `json:"allocation_conflicts,omitempty"`
 	AllocationFirewall *allocfw.Status `json:"allocation_firewall,omitempty"`
