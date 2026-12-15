@@ -49,7 +49,6 @@ func decodeFeatherProxyTopology(raw []byte) (featherProxyTopology, error) {
 	if len(raw)==0 || len(raw)>maxFeatherProxyTopologySize { return featherProxyTopology{},fmt.Errorf("FeatherProxy topology must be between 1 byte and %d bytes",maxFeatherProxyTopologySize) }
 	var topology featherProxyTopology
 	if err:=json.Unmarshal(raw,&topology);err!=nil{return featherProxyTopology{},fmt.Errorf("decode FeatherProxy topology: %w",err)}
-	if topology.Revision==0{return featherProxyTopology{},fmt.Errorf("FeatherProxy topology revision must be greater than zero")}
 	if topology.Mesh.Subnet!="" { if _,err:=netip.ParsePrefix(topology.Mesh.Subnet);err!=nil{return featherProxyTopology{},fmt.Errorf("invalid FeatherProxy mesh subnet: %w",err)} }
 	peerIDs:=make(map[string]struct{},len(topology.Peers))
 	for _,peer:=range topology.Peers {
