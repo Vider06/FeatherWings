@@ -63,6 +63,15 @@ func (m *Manager) CurrentContract() Contract {
 	m.mu.RLock();defer m.mu.RUnlock();return cloneContract(m.contract)
 }
 
+// CheckAllocationBindings checks one proposed server configuration before it is registered.
+func (m *Manager) CheckAllocationBindings(bindings []AllocationBinding) []PortConflict {
+	if m == nil { return []PortConflict{} }
+	m.mu.RLock()
+	protected := append([]Reservation(nil), m.protected...)
+	m.mu.RUnlock()
+	return FindAllocationConflicts(protected, bindings)
+}
+
 func (m *Manager) CheckAllocationConflicts()[]PortConflict{
 	if m==nil||m.allocations==nil{return []PortConflict{}}
 	m.mu.RLock();protected:=append([]Reservation(nil),m.protected...);m.mu.RUnlock()
