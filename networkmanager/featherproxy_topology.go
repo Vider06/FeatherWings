@@ -129,7 +129,7 @@ func decodeFeatherProxyTopology(raw []byte) (featherProxyTopology, error) {
 		}
 		for _, rule := range network.Rules {
 			protocol := strings.ToLower(rule.Protocol)
-			if protocol != "any" && protocol != "tcp" && protocol != "udp" && protocol != "icmp" && protocol != "icmpv6" { return featherProxyTopology{}, fmt.Errorf("network %q has unsupported rule protocol %q", network.ID, rule.Protocol) }
+			if protocol != "any" && protocol != "all" && protocol != "tcp" && protocol != "udp" && protocol != "icmp" && protocol != "icmpv6" { return featherProxyTopology{}, fmt.Errorf("network %q has unsupported rule protocol %q", network.ID, rule.Protocol) }
 			if _, err := netip.ParsePrefix(rule.From); err != nil { if _, addrErr := netip.ParseAddr(rule.From); addrErr != nil { return featherProxyTopology{}, fmt.Errorf("network %q rule has invalid from address", network.ID) } }
 			if _, err := netip.ParsePrefix(rule.To); err != nil { if _, addrErr := netip.ParseAddr(rule.To); addrErr != nil { return featherProxyTopology{}, fmt.Errorf("network %q rule has invalid to address", network.ID) } }
 		}
