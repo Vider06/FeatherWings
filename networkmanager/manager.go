@@ -4,11 +4,14 @@ import (
 	"context"
 	"fmt"
 	"sync/atomic"
+
+	"github.com/mythicalltd/featherwings/firewall/allocfw"
 )
 
 type Options struct {
 	Inspector Inspector
 	ProtectedPorts []Reservation
+	AllocationFirewall *allocfw.Reconciler
 }
 
 // Manager coordinates host discovery and immutable infrastructure reservations.
@@ -16,6 +19,7 @@ type Options struct {
 type Manager struct {
 	inspector Inspector
 	protected []Reservation
+	allocationFirewall *allocfw.Reconciler
 }
 
 func New(options Options) (*Manager, error) {
@@ -25,7 +29,7 @@ func New(options Options) (*Manager, error) {
 	if err := ValidateContract(Contract{Reservations: protected}); err != nil {
 		return nil, fmt.Errorf("invalid protected port configuration: %w", err)
 	}
-	return &Manager{inspector: inspector, protected: protected}, nil
+	return &Manager{inspector: inspector, protected: protected, allocationFirewall: options.AllocationFirewall}, nil
 }
 
 func (m *Manager) Status(ctx context.Context) (Status, error) {
@@ -35,7 +39,20 @@ func (m *Manager) Status(ctx context.Context) (Status, error) {
 	protected := append([]Reservation(nil), m.protected...)
 	status := Status{Ready: true, ReadOnly: true, ProtectedPorts: protected, Host: host, Warnings: []string{}}
 	if len(host.Interfaces) == 0 { status.Warnings = append(status.Warnings, "no network interfaces were discovered") }
+if m.allocationFirewall != nil {
+		firewallStatus := m.allocationFirewall.Status(ctx)
+		status.AllocationFirewall = &firewallStatus
+	}
 	return status, nil
+}
+
+// ReconcileAllocationFirewall delegates to the existing allocation firewall reconciler.
+// The Network Manager does not maintain a second firewall implementation.
+func (m *Manager) ReconcileAllocationFirewall(ctx context.Context, dryRun bool) (allocfw.Plan, error) {
+	if m == nil || m.allocationFirewall == nil {
+		return allocfw.Plan{}, fmt.Errorf("allocation firewall is not initialized")
+	}
+	return m.allocationFirewall.Reconcile(ctx, dryRun)
 }
 
 var defaultManager atomic.Pointer[Manager]
