@@ -2,6 +2,7 @@ package router
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -73,6 +74,9 @@ func (f *fakeFeatherProxyClient) Do(_ context.Context, method, path string, _ ur
 }
 
 func featherProxyTopology(revision uint64, publicKey string) []byte {
+	key := make([]byte, 32)
+	for i := range key { key[i] = byte(len(publicKey)) }
+	publicKey = base64.StdEncoding.EncodeToString(key)
 	return []byte(`{"revision":` + strconv.FormatUint(revision, 10) + `,"mesh":{"subnet":"10.250.0.0/16"},"peers":[{"id":"node-a","public_key":"` + publicKey + `","mesh_ip":"10.250.0.1"}],"networks":[],"proxies":[]}`)
 }
 
