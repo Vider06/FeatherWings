@@ -213,3 +213,23 @@ func isWildcard(address string) bool {
 	parsed, err := netip.ParseAddr(address)
 	return err == nil && parsed.IsUnspecified()
 }
+
+// mergeProtectedReservations preserves previously protected listeners and appends new configured ones.
+// Removing or changing an existing reservation is rejected rather than silently unprotecting a port.
+func mergeProtectedReservations(previous, configured []Reservation) ([]Reservation, error) {
+	merged := append([]Reservation(nil), previous...)
+	byName := make(map[string]Reservation, len(previous))
+	for _, reservation := range previous {
+		if _, exists := byName[reservation.Name]; exists { return nil, fmt.Errorf("duplicate stored protected port name %q", reservation.Name) }
+		byName[reservation.Name] = reservation
+	}
+	for _, reservation := range configured {
+		if existing, exists := byName[reservation.Name]; exists {
+			if !sameReservation(existing, reservation) { return nil, fmt.Errorf("protected port %q changed; an explicit migration is required", reservation.Name) }
+			continue
+		}
+		byName[reservation.Name] = reservation
+		merged = append(merged, reservation)
+	}
+	return merged, nil
+}
