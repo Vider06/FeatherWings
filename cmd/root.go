@@ -264,7 +264,7 @@ func rootCmdRun(cmd *cobra.Command, _ []string) {
 			servers := manager.All()
 			out := make([]environment.Allocations, 0, len(servers))
 			for _, s := range servers {
-				out = append(out, s.Config().Allocations)
+				out = append(out, s.Config().AllocationsSnapshot())
 			}
 			return out
 		},
