@@ -2,6 +2,7 @@ package networkmanager
 
 import (
 	"bytes"
+	"sort"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -24,16 +25,30 @@ type featherProxyPeer struct {
 	PublicKey string `json:"public_key"`
 	MeshIP string `json:"mesh_ip"`
 	Endpoint string `json:"endpoint,omitempty"`
+	Relay bool `json:"relay,omitempty"`
+	Via string `json:"via,omitempty"`
+	Keepalive int `json:"keepalive,omitempty"`
 }
 type featherProxyNetwork struct {
 	ID string `json:"id"`
+	Name string `json:"name"`
 	Subnet string `json:"subnet"`
+	Slices map[string]string `json:"slices"`
+	Policy string `json:"policy"`
 	Members []featherProxyMember `json:"members"`
+	Rules []featherProxyRule `json:"rules,omitempty"`
+}
+type featherProxyRule struct {
+	From string `json:"from"`
+	To string `json:"to"`
+	Protocol string `json:"protocol"`
+	Ports string `json:"ports,omitempty"`
 }
 type featherProxyMember struct {
 	ServerUUID string `json:"server_uuid"`
 	NodeID string `json:"node_id"`
 	IP string `json:"ip"`
+	Alias string `json:"alias,omitempty"`
 }
 type featherProxyProxy struct {
 	ID string `json:"id"`
@@ -49,12 +64,12 @@ func decodeFeatherProxyTopology(raw []byte) (featherProxyTopology, error) {
 	if len(raw)==0 || len(raw)>maxFeatherProxyTopologySize { return featherProxyTopology{},fmt.Errorf("FeatherProxy topology must be between 1 byte and %d bytes",maxFeatherProxyTopologySize) }
 	var topology featherProxyTopology
 	if err:=json.Unmarshal(raw,&topology);err!=nil{return featherProxyTopology{},fmt.Errorf("decode FeatherProxy topology: %w",err)}
-	if topology.Mesh.Subnet!="" { if _,err:=netip.ParsePrefix(topology.Mesh.Subnet);err!=nil{return featherProxyTopology{},fmt.Errorf("invalid FeatherProxy mesh subnet: %w",err)} }
+	meshPrefix,meshErr:=netip.ParsePrefix(topology.Mesh.Subnet);if meshErr!=nil{return featherProxyTopology{},fmt.Errorf("invalid FeatherProxy mesh subnet: %w",meshErr)}
 	peerIDs:=make(map[string]struct{},len(topology.Peers))
 	for _,peer:=range topology.Peers {
 		if strings.TrimSpace(peer.ID)=="" || strings.TrimSpace(peer.PublicKey)=="" || strings.TrimSpace(peer.MeshIP)=="" { return featherProxyTopology{},fmt.Errorf("every FeatherProxy peer requires id, public_key, and mesh_ip") }
 		if _,exists:=peerIDs[peer.ID];exists{return featherProxyTopology{},fmt.Errorf("duplicate FeatherProxy peer id %q",peer.ID)};peerIDs[peer.ID]=struct{}{}
-		if _,err:=netip.ParseAddr(peer.MeshIP);err!=nil{return featherProxyTopology{},fmt.Errorf("peer %q has an invalid mesh IP: %w",peer.ID,err)}
+		peerIP,err:=netip.ParseAddr(peer.MeshIP);if err!=nil{return featherProxyTopology{},fmt.Errorf("peer %q has an invalid mesh IP: %w",peer.ID,err)};if !meshPrefix.Contains(peerIP){return featherProxyTopology{},fmt.Errorf("peer %q mesh IP is outside the mesh subnet",peer.ID)}
 		if peer.Endpoint!="" { if err:=validateHostPort(peer.Endpoint);err!=nil{return featherProxyTopology{},fmt.Errorf("peer %q endpoint: %w",peer.ID,err)} }
 	}
 	networkIDs:=make(map[string]struct{},len(topology.Networks))
@@ -71,12 +86,22 @@ func decodeFeatherProxyTopology(raw []byte) (featherProxyTopology, error) {
 		}
 	}
 	proxyIDs:=make(map[string]struct{},len(topology.Proxies))
+	proxyListeners:=make([]featherProxyProxy,0,len(topology.Proxies))
 	for _,proxy:=range topology.Proxies {
 		if strings.TrimSpace(proxy.ID)=="" || strings.TrimSpace(proxy.NodeID)=="" {return featherProxyTopology{},fmt.Errorf("FeatherProxy proxy requires id and node_id")}
 		if _,exists:=proxyIDs[proxy.ID];exists{return featherProxyTopology{},fmt.Errorf("duplicate FeatherProxy proxy id %q",proxy.ID)};proxyIDs[proxy.ID]=struct{}{}
 		protocol:=strings.ToLower(proxy.Protocol);if protocol!="tcp" && protocol!="udp" {return featherProxyTopology{},fmt.Errorf("proxy %q protocol must be tcp or udp",proxy.ID)}
 		if err:=validateHostPort(proxy.Listen);err!=nil{return featherProxyTopology{},fmt.Errorf("proxy %q listen endpoint: %w",proxy.ID,err)}
 		if err:=validateHostPort(proxy.Target);err!=nil{return featherProxyTopology{},fmt.Errorf("proxy %q target endpoint: %w",proxy.ID,err)}
+		for _,existing:=range proxyListeners{existingHost,existingPort,_:=net.SplitHostPort(existing.Listen);host,portText,_:=net.SplitHostPort(proxy.Listen);port,_:=strconv.Atoi(portText);existingPortNumber,_:=strconv.Atoi(existingPort);protocolType:=Protocol(strings.ToLower(proxy.Protocol));if portsOverlap(existingHost,existingPortNumber,Protocol(strings.ToLower(existing.Protocol)),host,port,protocolType){return featherProxyTopology{},fmt.Errorf("FeatherProxy proxies %q and %q have overlapping listeners",existing.ID,proxy.ID)}}
+		proxyListeners=append(proxyListeners,proxy)
+	}
+		for i, left := range topology.Networks {
+		leftPrefix, _ := netip.ParsePrefix(left.Subnet)
+		for _, right := range topology.Networks[i+1:] {
+			rightPrefix, _ := netip.ParsePrefix(right.Subnet)
+			if leftPrefix.Contains(rightPrefix.Addr()) || rightPrefix.Contains(leftPrefix.Addr()) { return featherProxyTopology{}, fmt.Errorf("FeatherProxy networks %q and %q have overlapping subnets", left.ID, right.ID) }
+		}
 	}
 	return topology,nil
 }
@@ -114,3 +139,21 @@ func normalizeEndpoint(value string)string{
 }
 
 func compactJSON(raw []byte)([]byte,error){var output bytes.Buffer;if err:=json.Compact(&output,raw);err!=nil{return nil,err};return output.Bytes(),nil}
+
+func sameFeatherProxyTopology(left,right featherProxyTopology)bool{
+	leftBytes,err:=marshalCanonicalTopology(left);if err!=nil{return false}
+	rightBytes,err:=marshalCanonicalTopology(right);if err!=nil{return false}
+	return bytes.Equal(leftBytes,rightBytes)
+}
+
+func marshalCanonicalTopology(topology featherProxyTopology)([]byte,error){
+	copy:=topology
+	copy.Peers=append([]featherProxyPeer(nil),topology.Peers...)
+	sort.Slice(copy.Peers,func(i,j int)bool{return copy.Peers[i].ID<copy.Peers[j].ID})
+	copy.Networks=append([]featherProxyNetwork(nil),topology.Networks...)
+	sort.Slice(copy.Networks,func(i,j int)bool{return copy.Networks[i].ID<copy.Networks[j].ID})
+	for i:=range copy.Networks{copy.Networks[i].Members=append([]featherProxyMember(nil),copy.Networks[i].Members...);sort.Slice(copy.Networks[i].Members,func(a,b int)bool{return copy.Networks[i].Members[a].ServerUUID<copy.Networks[i].Members[b].ServerUUID})}
+	copy.Proxies=append([]featherProxyProxy(nil),topology.Proxies...)
+	sort.Slice(copy.Proxies,func(i,j int)bool{return copy.Proxies[i].ID<copy.Proxies[j].ID})
+	return json.Marshal(copy)
+}
