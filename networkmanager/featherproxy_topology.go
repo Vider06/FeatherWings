@@ -2,6 +2,7 @@ package networkmanager
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -82,8 +83,9 @@ func decodeFeatherProxyTopology(raw []byte) (featherProxyTopology, error) {
 			return featherProxyTopology{}, fmt.Errorf("every FeatherProxy peer requires id, public_key, and mesh_ip")
 		}
 		if _, exists := peerIDs[peer.ID]; exists { return featherProxyTopology{}, fmt.Errorf("duplicate FeatherProxy peer id %q", peer.ID) }
+		if !validWireGuardKey(peer.PublicKey) { return featherProxyTopology{}, fmt.Errorf("peer %q has an invalid WireGuard public key", peer.ID) }
 		peerIP, err := netip.ParseAddr(peer.MeshIP)
-		if err != nil || !meshPrefix.Contains(peerIP) { return featherProxyTopology{}, fmt.Errorf("peer %q has an invalid or out-of-subnet mesh IP", peer.ID) }
+		if err != nil || !peerIP.Is4() || !meshPrefix.Contains(peerIP) { return featherProxyTopology{}, fmt.Errorf("peer %q has an invalid or out-of-subnet mesh IP", peer.ID) }
 		if peer.Endpoint != "" { if err := validateHostPort(peer.Endpoint); err != nil { return featherProxyTopology{}, fmt.Errorf("peer %q endpoint: %w", peer.ID, err) } }
 		if peer.Keepalive < 0 || peer.Keepalive > 3600 { return featherProxyTopology{}, fmt.Errorf("peer %q keepalive must be between 0 and 3600", peer.ID) }
 		peerIDs[peer.ID] = peer
@@ -101,12 +103,13 @@ func decodeFeatherProxyTopology(raw []byte) (featherProxyTopology, error) {
 		networkIDs[network.ID] = struct{}{}
 		prefix, err := netip.ParsePrefix(network.Subnet)
 		if err != nil { return featherProxyTopology{}, fmt.Errorf("network %q subnet: %w", network.ID, err) }
+		if err := validatePrivateNetworkPrefix(prefix, meshPrefix); err != nil { return featherProxyTopology{}, fmt.Errorf("network %q subnet: %w", network.ID, err) }
 		if network.Policy != "allow" && network.Policy != "deny" { return featherProxyTopology{}, fmt.Errorf("network %q policy must be allow or deny", network.ID) }
 		slices := make(map[string]netip.Prefix, len(network.Slices))
 		for nodeID, rawSlice := range network.Slices {
 			if _, exists := peerIDs[nodeID]; !exists { return featherProxyTopology{}, fmt.Errorf("network %q slice references unknown node %q", network.ID, nodeID) }
 			slice, err := netip.ParsePrefix(rawSlice)
-			if err != nil || !prefix.Contains(slice.Addr()) || slice.Bits() < prefix.Bits() { return featherProxyTopology{}, fmt.Errorf("network %q has invalid slice for node %q", network.ID, nodeID) }
+			if err != nil || !slice.Addr().Is4() || !prefix.Contains(slice.Masked().Addr()) || slice.Bits() < prefix.Bits() || slice.Bits() > 29 || slice.Bits()-prefix.Bits() > 16 || slice != slice.Masked() { return featherProxyTopology{}, fmt.Errorf("network %q has invalid slice for node %q", network.ID, nodeID) }
 			slices[nodeID] = slice
 		}
 		for i, left := range network.Slices {
@@ -126,6 +129,7 @@ func decodeFeatherProxyTopology(raw []byte) (featherProxyTopology, error) {
 			if !exists { return featherProxyTopology{}, fmt.Errorf("network %q member %q has no node slice", network.ID, member.ServerUUID) }
 			ip, err := netip.ParseAddr(member.IP)
 			if err != nil || !prefix.Contains(ip) || !slice.Contains(ip) { return featherProxyTopology{}, fmt.Errorf("network %q member %q IP is outside its assigned slice", network.ID, member.ServerUUID) }
+			if !ip.Is4() || isReservedSliceAddress(slice, ip) { return featherProxyTopology{}, fmt.Errorf("network %q member %q uses a reserved slice address", network.ID, member.ServerUUID) }
 		}
 		for _, rule := range network.Rules {
 			protocol := strings.ToLower(rule.Protocol)
@@ -244,4 +248,35 @@ func marshalCanonicalTopology(topology featherProxyTopology) ([]byte, error) {
 	copy.Proxies = append([]featherProxyProxy(nil), topology.Proxies...)
 	sort.Slice(copy.Proxies, func(i, j int) bool { return copy.Proxies[i].ID < copy.Proxies[j].ID })
 	return json.Marshal(copy)
+}
+
+func validWireGuardKey(value string) bool {
+	if len(value) != 44 || !strings.HasSuffix(value, "=") { return false }
+	decoded, err := base64.StdEncoding.Strict().DecodeString(value)
+	return err == nil && len(decoded) == 32
+}
+
+func validatePrivateNetworkPrefix(prefix, mesh netip.Prefix) error {
+	if !prefix.Addr().Is4() || prefix != prefix.Masked() || prefix.Bits() < 8 || prefix.Bits() > 29 { return fmt.Errorf("subnet must be a canonical IPv4 prefix between /8 and /29") }
+	privateRanges := []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10"}
+	private := false
+	for _, raw := range privateRanges { allowed, _ := netip.ParsePrefix(raw); if allowed.Contains(prefix.Addr()) && prefix.Bits() >= allowed.Bits() { private = true; break } }
+	if !private { return fmt.Errorf("subnet must be inside an RFC1918 or shared CGNAT range") }
+	if prefixesOverlap(prefix, mesh) { return fmt.Errorf("subnet overlaps the node mesh %s", mesh) }
+	return nil
+}
+
+func prefixesOverlap(left, right netip.Prefix) bool {
+	if left.Addr().Is4() != right.Addr().Is4() { return false }
+	return left.Contains(right.Masked().Addr()) || right.Contains(left.Masked().Addr())
+}
+
+func isReservedSliceAddress(prefix netip.Prefix, address netip.Addr) bool {
+	if !prefix.Addr().Is4() || !address.Is4() { return true }
+	base := prefix.Masked().Addr().As4()
+	value := address.As4()
+	baseInt := uint32(base[0])<<24 | uint32(base[1])<<16 | uint32(base[2])<<8 | uint32(base[3])
+	valueInt := uint32(value[0])<<24 | uint32(value[1])<<16 | uint32(value[2])<<8 | uint32(value[3])
+	size := uint32(1) << uint(32-prefix.Bits())
+	return valueInt == baseInt || valueInt == baseInt+1 || valueInt == baseInt+size-1
 }
