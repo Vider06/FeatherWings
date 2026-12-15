@@ -63,7 +63,8 @@ func New(options Options) (*Manager, error) {
 		if err:=ValidateTransition(stored,current,nil);err!=nil{return nil,fmt.Errorf("network contract migration is required: %w",err)}
 		if len(merged)>len(stored.Reservations) { if err:=options.Store.Save(context.Background(),current);err!=nil{return nil,fmt.Errorf("persist protected network listeners: %w",err)} }
 	}
-	return &Manager{inspector:inspector,protected:append([]Reservation(nil),current.Reservations...),allocationFirewall:options.AllocationFirewall,allocations:options.Allocations,store:options.Store,contract:cloneContract(current),coordinator:coordinator},nil
+	effective,err:=EffectiveReservations(current);if err!=nil{return nil,fmt.Errorf("derive protected network listeners: %w",err)}
+	return &Manager{inspector:inspector,protected:effective,allocationFirewall:options.AllocationFirewall,allocations:options.Allocations,store:options.Store,contract:cloneContract(current),coordinator:coordinator},nil
 }
 
 func (m *Manager) Status(ctx context.Context)(Status,error){
@@ -127,9 +128,17 @@ func (m *Manager) ApplyContract(ctx context.Context,coordinator *Coordinator,des
 	m.mu.Lock();defer m.mu.Unlock()
 	previous:=cloneContract(m.contract)
 	transaction,err:=coordinator.Prepare(ctx,previous,desired,allowedRemovals);if err!=nil{return TransactionResult{},err}
+	effective,err:=EffectiveReservations(desired);if err!=nil{return TransactionResult{},err}
+	if m.allocations!=nil {
+		previousEffective,previousErr:=EffectiveReservations(previous);if previousErr!=nil{return TransactionResult{},previousErr}
+		previousNames:=make(map[string]struct{},len(previousEffective));for _,reservation:=range previousEffective{previousNames[reservation.Name]=struct{}{}}
+		newListeners:=make([]Reservation,0)
+		for _,reservation:=range effective{if _,exists:=previousNames[reservation.Name];!exists&&reservation.Owner=="featherproxy"{newListeners=append(newListeners,reservation)}}
+		if conflicts:=FindAllocationConflicts(newListeners,m.allocations());len(conflicts)>0{return TransactionResult{},fmt.Errorf("new FeatherProxy listeners conflict with existing server allocations: %v",conflicts)}
+	}
 	result,err:=coordinator.ExecuteAndCommit(ctx,transaction,func(commitCtx context.Context)error{
 		if m.store!=nil{if err:=m.store.Save(commitCtx,desired);err!=nil{return fmt.Errorf("persist committed network contract: %w",err)}}
-		m.contract=cloneContract(desired);m.protected=append([]Reservation(nil),desired.Reservations...);return nil
+		m.contract=cloneContract(desired);m.protected=append([]Reservation(nil),effective...);return nil
 	})
 	if err != nil && len(result.RollbackErrors) == 0 && len(result.AppliedDrivers) > 0 {
 		recovered := cloneContract(previous)
@@ -146,7 +155,7 @@ func (m *Manager) ApplyContract(ctx context.Context,coordinator *Coordinator,des
 		}
 		if recoveryOK {
 			m.contract = cloneContract(recovered)
-			m.protected = append([]Reservation(nil), recovered.Reservations...)
+			m.protected, _ = EffectiveReservations(recovered)
 		}
 	}
 	return result,err
