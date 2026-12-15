@@ -190,6 +190,42 @@ func validateHostPort(value string) error {
 }
 
 // validateFeatherProxyTopologyTransition protects public peer and proxy identities while allowing internal routes to change.
+func FeatherProxyReservations(raw []byte) ([]Reservation, error) {
+	if len(raw) == 0 { return []Reservation{}, nil }
+	topology, err := decodeFeatherProxyTopology(raw)
+	if err != nil { return nil, err }
+	reservations := make([]Reservation, 0, len(topology.Proxies))
+	for _, proxy := range topology.Proxies {
+		host, portText, err := net.SplitHostPort(proxy.Listen)
+		if err != nil { return nil, fmt.Errorf("proxy %q listener: %w", proxy.ID, err) }
+		port, err := strconv.Atoi(portText)
+		if err != nil { return nil, fmt.Errorf("proxy %q listener port: %w", proxy.ID, err) }
+		reservations = append(reservations, Reservation{
+			Name: "featherproxy:" + proxy.ID,
+			Address: host,
+			Port: port,
+			Protocol: Protocol(strings.ToLower(proxy.Protocol)),
+			Owner: "featherproxy",
+		})
+	}
+	return reservations, nil
+}
+
+func EffectiveReservations(contract Contract) ([]Reservation, error) {
+	reservations := append([]Reservation(nil), contract.Reservations...)
+	proxies, err := FeatherProxyReservations(contract.FeatherProxyTopology)
+	if err != nil { return nil, err }
+	for _, proxy := range proxies {
+		for _, existing := range reservations {
+			if portsOverlap(existing.Address, existing.Port, existing.Protocol, proxy.Address, proxy.Port, proxy.Protocol) {
+				return nil, fmt.Errorf("FeatherProxy listener %q conflicts with protected port %q", proxy.Name, existing.Name)
+			}
+		}
+		reservations = append(reservations, proxy)
+	}
+	return reservations, nil
+}
+
 func validateFeatherProxyTopologyTransition(previous, desired featherProxyTopology) error {
 	previousPeers := make(map[string]featherProxyPeer, len(previous.Peers))
 	for _, peer := range previous.Peers { previousPeers[peer.ID] = peer }
