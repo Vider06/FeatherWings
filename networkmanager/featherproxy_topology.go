@@ -219,6 +219,11 @@ func normalizeEndpoint(value string) string {
 	return normalizeAddress(host) + ":" + port
 }
 
+func sameFeatherProxyTopologyContent(left, right featherProxyTopology) bool {
+	left.Revision = 0
+	right.Revision = 0
+	return sameFeatherProxyTopology(left, right)
+}
 func sameFeatherProxyTopology(left, right featherProxyTopology) bool {
 	leftBytes, err := marshalCanonicalTopology(left); if err != nil { return false }
 	rightBytes, err := marshalCanonicalTopology(right); if err != nil { return false }
