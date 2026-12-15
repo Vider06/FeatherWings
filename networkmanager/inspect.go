@@ -7,7 +7,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"runtime"
@@ -15,6 +17,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/mythicalltd/featherwings/internal/featherproxy"
 )
 
 const maxCommandOutput = 2 << 20
@@ -129,6 +133,7 @@ func (h hostInspector) Inspect(ctx context.Context) (HostSnapshot, error) {
 		}
 		if _, ok := toolPath(snapshot.Tools, "docker"); ok { h.inspectDockerNetworks(ctx, &snapshot) } else { snapshot.Warnings = append(snapshot.Warnings, "Docker CLI is unavailable; Docker network inventory was skipped") }
 	}
+	h.inspectFeatherProxy(ctx, &snapshot)
 	if err := ctx.Err(); err != nil { return HostSnapshot{}, err }
 	return snapshot, nil
 }
@@ -228,6 +233,56 @@ func (h hostInspector) inspectDockerNetworks(ctx context.Context, snapshot *Host
 			sort.Strings(network.Gateways)
 		}
 	}
+}
+func (h hostInspector) inspectFeatherProxy(ctx context.Context, snapshot *HostSnapshot) {
+	client, err := featherproxy.Current()
+	if errors.Is(err, featherproxy.ErrDisabled) { return }
+	status := &FeatherProxySnapshot{Enabled:true, Capabilities:map[string]bool{}}
+	if err != nil {
+		status.Error = err.Error()
+		snapshot.FeatherProxy = status
+		snapshot.Warnings = append(snapshot.Warnings, "FeatherProxy is configured but its client could not be initialized")
+		return
+	}
+	requestCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	system, err := client.System(requestCtx)
+	cancel()
+	if err != nil {
+		status.Error = err.Error()
+		snapshot.FeatherProxy = status
+		snapshot.Warnings = append(snapshot.Warnings, "FeatherProxy agent is unavailable")
+		return
+	}
+	status.Available = system.Capabilities["private_networks"]
+	status.Version = system.Version
+	status.NodeID = system.NodeID
+	status.PublicKey = system.PublicKey
+	status.ListenPort = system.ListenPort
+	status.WireGuardMode = system.WireGuardMode
+	status.Revision = system.Revision
+	for key, value := range system.Capabilities { status.Capabilities[key] = value }
+	resources := []struct{ path string; target *json.RawMessage }{
+		{path:"/api/v1/networks", target:&status.Networks},
+		{path:"/api/v1/peers", target:&status.Peers},
+	}
+	for _, resource := range resources {
+		resourceCtx, resourceCancel := context.WithTimeout(ctx, 2*time.Second)
+		response, requestErr := client.Do(resourceCtx, http.MethodGet, resource.path, nil, nil)
+		if requestErr != nil {
+			resourceCancel()
+			snapshot.Warnings = append(snapshot.Warnings, "FeatherProxy "+strings.TrimPrefix(resource.path, "/api/v1/")+" inventory is unavailable")
+			continue
+		}
+		data, readErr := io.ReadAll(io.LimitReader(response.Body, 1<<20+1))
+		closeErr := response.Body.Close()
+		resourceCancel()
+		if readErr != nil || closeErr != nil || len(data) > 1<<20 || response.StatusCode < 200 || response.StatusCode > 299 || !json.Valid(data) {
+			snapshot.Warnings = append(snapshot.Warnings, "FeatherProxy "+strings.TrimPrefix(resource.path, "/api/v1/")+" inventory could not be decoded")
+			continue
+		}
+		*resource.target = append(json.RawMessage(nil), data...)
+	}
+	snapshot.FeatherProxy = status
 }
 func toolPath(tools []Tool,name string)(string,bool){for _,tool:=range tools{if tool.Name==name&&tool.Path!=""{return tool.Path,true}};return "",false}
 func rawString(value json.RawMessage)string{if len(value)==0||string(value)=="null"{return ""};var text string;if json.Unmarshal(value,&text)==nil{return text};return string(value)}
