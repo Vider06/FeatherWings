@@ -30,7 +30,7 @@ type Manager struct {
 }
 
 func New(options Options) (*Manager, error) {
-	inspector:=options.Inspector;if inspector==nil{inspector=HostInspector()}
+	inspector:=options.Inspector;if inspector==nil{inspector=NewCachedInspector(HostInspector(),defaultHostSnapshotCacheTTL)}
 	protected:=append([]Reservation(nil),options.ProtectedPorts...)
 	if err:=ValidateContract(Contract{Reservations:protected});err!=nil{return nil,fmt.Errorf("invalid protected port configuration: %w",err)}
 	current:=Contract{Reservations:protected}
