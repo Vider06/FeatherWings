@@ -72,3 +72,19 @@ func BindingsFromAllocations(serverID string, allocations environment.Allocation
 	if allocations.DefaultMapping != nil { add(allocations.DefaultMapping.Ip, allocations.DefaultMapping.Port) }
 	return out
 }
+
+// FindNewAllocationConflicts returns only collisions introduced by a proposed allocation change.
+// Existing conflicts are excluded so unrelated server configuration updates can still synchronize.
+func FindNewAllocationConflicts(reservations []Reservation, current, proposed []AllocationBinding) []PortConflict {
+	previous := FindAllocationConflicts(reservations, current)
+	known := make(map[string]struct{}, len(previous))
+	for _, conflict := range previous { known[allocationConflictKey(conflict)] = struct{}{} }
+	all := FindAllocationConflicts(reservations, proposed)
+	newConflicts := make([]PortConflict, 0, len(all))
+	for _, conflict := range all { if _, exists := known[allocationConflictKey(conflict)]; !exists { newConflicts = append(newConflicts, conflict) } }
+	return newConflicts
+}
+
+func allocationConflictKey(conflict PortConflict) string {
+	return conflict.ServerID + "|" + normalizeAddress(conflict.Address) + "|" + strconv.Itoa(conflict.Port) + "|" + string(conflict.Protocol) + "|" + conflict.ProtectedPort
+}
