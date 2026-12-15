@@ -2,6 +2,7 @@ package networkmanager
 
 import (
 	"sort"
+	"fmt"
 	"strconv"
 
 	"github.com/mythicalltd/featherwings/environment"
@@ -87,4 +88,12 @@ func FindNewAllocationConflicts(reservations []Reservation, current, proposed []
 
 func allocationConflictKey(conflict PortConflict) string {
 	return conflict.ServerID + "|" + normalizeAddress(conflict.Address) + "|" + strconv.Itoa(conflict.Port) + "|" + string(conflict.Protocol) + "|" + conflict.ProtectedPort
+}
+
+// AllocationConflictError reports a proposed allocation change that claims protected infrastructure ports.
+type AllocationConflictError struct { Conflicts []PortConflict }
+
+func (e *AllocationConflictError) Error() string {
+	if e == nil { return "server allocation conflicts with protected infrastructure ports" }
+	return fmt.Sprintf("%d new server allocation conflict(s) with protected infrastructure ports", len(e.Conflicts))
 }
