@@ -9,6 +9,14 @@ import (
 	"github.com/mythicalltd/featherwings/firewall/allocfw"
 )
 
+type FeatherProxyTopologyValidationError struct { Err error }
+func (e *FeatherProxyTopologyValidationError) Error() string { return fmt.Sprintf("invalid FeatherProxy topology: %v", e.Err) }
+func (e *FeatherProxyTopologyValidationError) Unwrap() error { return e.Err }
+
+type FeatherProxyTopologyApplyError struct { Err error }
+func (e *FeatherProxyTopologyApplyError) Error() string { return fmt.Sprintf("FeatherProxy topology transaction failed: %v", e.Err) }
+func (e *FeatherProxyTopologyApplyError) Unwrap() error { return e.Err }
+
 type Options struct {
 	Inspector Inspector
 	ProtectedPorts []Reservation
@@ -140,10 +148,12 @@ func (m *Manager) ApplyContract(ctx context.Context,coordinator *Coordinator,des
 // ApplyFeatherProxyTopology applies the topology document produced by the Panel through the configured transactional driver.
 func (m *Manager) ApplyFeatherProxyTopology(ctx context.Context, topology []byte) (TransactionResult, error) {
 	if m == nil { return TransactionResult{}, fmt.Errorf("network manager is not initialized") }
-	if _, err := decodeFeatherProxyTopology(topology); err != nil { return TransactionResult{}, err }
+	if _, err := decodeFeatherProxyTopology(topology); err != nil { return TransactionResult{}, &FeatherProxyTopologyValidationError{Err: err} }
 	desired := m.CurrentContract()
 	desired.FeatherProxyTopology = append([]byte(nil), topology...)
-	return m.ApplyContract(ctx, nil, desired, nil)
+	result, err := m.ApplyContract(ctx, nil, desired, nil)
+	if err != nil && len(result.AppliedDrivers) > 0 { return result, &FeatherProxyTopologyApplyError{Err: err} }
+	return result, err
 }
 
 func (m *Manager) ReconcileAllocationFirewall(ctx context.Context,dryRun bool)(allocfw.Plan,error){
