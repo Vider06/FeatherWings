@@ -278,7 +278,6 @@ func rootCmdRun(cmd *cobra.Command, _ []string) {
 		StatePath: filepath.Join(config.Get().System.RootDirectory, "allocation-firewall.json"),
 	})
 	allocfw.SetDefault(allocReconciler)
-	server.OnAllocationsChanged(allocfw.Trigger)
 	// Initialize the Network Manager after the existing allocation firewall is ready.
 	// The manager delegates firewall operations to this reconciler rather than
 	// creating a competing firewall implementation.
@@ -293,13 +292,51 @@ func rootCmdRun(cmd *cobra.Command, _ []string) {
 			Name: "wings-fastdl", Address: "0.0.0.0", Port: config.Get().System.FastDL.Port, Protocol: networkmanager.ProtocolTCP, Owner: "featherwings",
 		})
 	}
-	networkManager, err := networkmanager.New(networkmanager.Options{ProtectedPorts: protectedPorts, AllocationFirewall: allocReconciler})
+	for _, configured := range config.Get().System.NetworkManager.ProtectedPorts {
+		protocol := networkmanager.Protocol(strings.ToLower(strings.TrimSpace(configured.Protocol)))
+		if protocol == "" { protocol = networkmanager.ProtocolTCP }
+		protectedPorts = append(protectedPorts, networkmanager.Reservation{
+			Name: configured.Name, Address: configured.Address, Port: configured.Port, Protocol: protocol, Owner: configured.Owner,
+		})
+	}
+	networkManager, err := networkmanager.New(networkmanager.Options{
+		ProtectedPorts: protectedPorts,
+		AllocationFirewall: allocReconciler,
+		Allocations: func() []networkmanager.AllocationBinding {
+			servers := manager.All()
+			out := make([]networkmanager.AllocationBinding, 0)
+			for _, serv := range servers {
+				allocation := serv.Config().Allocations
+				seen := make(map[string]struct{})
+				add := func(address string, port int) {
+					for _, protocol := range []networkmanager.Protocol{networkmanager.ProtocolTCP, networkmanager.ProtocolUDP} {
+						key := address + "|" + strconv.Itoa(port) + "|" + string(protocol)
+						if _, exists := seen[key]; exists { continue }
+						seen[key] = struct{}{}
+						out = append(out, networkmanager.AllocationBinding{ServerID: serv.ID(), Address: address, Port: port, Protocol: protocol})
+					}
+				}
+				for address, ports := range allocation.Mappings {
+					for _, port := range ports { add(address, port) }
+				}
+				if allocation.DefaultMapping != nil { add(allocation.DefaultMapping.Ip, allocation.DefaultMapping.Port) }
+			}
+			return out
+		},
+	})
 	if err != nil {
 		log.WithError(err).Fatal("failed to initialize network manager")
 		return
 	}
 	networkmanager.SetDefault(networkManager)
 	log.WithField("protected_ports", len(protectedPorts)).Info("network manager initialized")
+
+	server.OnAllocationsChanged(func() {
+		allocfw.Trigger()
+		for _, conflict := range networkManager.CheckAllocationConflicts() {
+			log.WithFields(log.Fields{"server": conflict.ServerID, "address": conflict.Address, "port": conflict.Port, "protocol": conflict.Protocol, "protected_port": conflict.ProtectedPort}).Error("server allocation conflicts with a protected FeatherWings port")
+		}
+	})
 
 	go allocReconciler.Run(cmd.Context())
 
