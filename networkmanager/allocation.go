@@ -3,6 +3,8 @@ package networkmanager
 import (
 	"sort"
 	"strconv"
+
+	"github.com/mythicalltd/featherwings/environment"
 )
 
 // AllocationBinding describes one host-published server port.
@@ -48,4 +50,25 @@ func FindAllocationConflicts(reservations []Reservation, allocations []Allocatio
 		return conflicts[i].ProtectedPort < conflicts[j].ProtectedPort
 	})
 	return conflicts
+}
+
+// BindingsFromAllocations converts Wings allocation configuration into host-published TCP and UDP bindings.
+func BindingsFromAllocations(serverID string, allocations environment.Allocations) []AllocationBinding {
+	out := make([]AllocationBinding, 0)
+	seen := make(map[string]struct{})
+	add := func(address string, port int) {
+		if address == "" { address = "0.0.0.0" }
+		if port < 1 || port > 65535 { return }
+		for _, protocol := range []Protocol{ProtocolTCP, ProtocolUDP} {
+			key := serverID + "|" + normalizeAddress(address) + "|" + strconv.Itoa(port) + "|" + string(protocol)
+			if _, exists := seen[key]; exists { continue }
+			seen[key] = struct{}{}
+			out = append(out, AllocationBinding{ServerID:serverID, Address:address, Port:port, Protocol:protocol})
+		}
+	}
+	for address, ports := range allocations.Mappings {
+		for _, port := range ports { add(address, port) }
+	}
+	if allocations.DefaultMapping != nil { add(allocations.DefaultMapping.Ip, allocations.DefaultMapping.Port) }
+	return out
 }
