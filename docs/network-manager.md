@@ -30,7 +30,7 @@ Previously persisted reservations are retained when removed from YAML. Changing 
 
 ## Allocation conflicts
 
-The manager converts each server host mapping into TCP and UDP bindings and compares them with protected listeners. New server creation and remote server-configuration synchronization are rejected with HTTP 409 when they introduce a protected-port conflict. Existing legacy conflicts are reported in node status and logs but do not prevent unrelated configuration updates.
+The manager converts each server host mapping into TCP and UDP bindings and compares them with protected listeners. Wings API, SFTP, FastDL, configured infrastructure ports, and every active FeatherProxy L4 listener are protected. New server creation and remote server-configuration synchronization are rejected with HTTP 409 when they introduce a protected-port conflict. New FeatherProxy listeners are also checked against existing server allocations before topology apply. Existing legacy conflicts are reported in node status and logs but do not prevent unrelated configuration updates.
 
 ## Host inventory
 
