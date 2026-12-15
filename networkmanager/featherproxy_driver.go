@@ -49,10 +49,10 @@ func (d *featherProxyTopologyDriver) Plan(ctx context.Context, previous, desired
 	desiredTopology,err:=decodeFeatherProxyTopology(desired.FeatherProxyTopology);if err!=nil{return DriverPlan{},err}
 	if desiredTopology.Revision==0{return DriverPlan{},fmt.Errorf("desired FeatherProxy topology revision must be greater than zero")}
 	if desiredTopology.Revision==^uint64(0){return DriverPlan{},fmt.Errorf("desired FeatherProxy topology revision leaves no safe rollback revision")}
-	client,err:=d.getClient();if err!=nil{return DriverPlan{},fmt.Errorf("FeatherProxy agent is unavailable: %w",err)}
-	system,err:=client.System(ctx);if err!=nil{return DriverPlan{},fmt.Errorf("read FeatherProxy agent status: %w",err)}
+	client,err:=d.getClient();if err!=nil{return DriverPlan{},&FeatherProxyAgentError{Err:err}}
+	system,err:=client.System(ctx);if err!=nil{return DriverPlan{},&FeatherProxyAgentError{Err:err}}
 	if !system.Capabilities["private_networks"]{return DriverPlan{},fmt.Errorf("FeatherProxy agent does not advertise private_networks capability")}
-	currentRaw,err:=readFeatherProxyTopology(ctx,client);if err!=nil{return DriverPlan{},err}
+	currentRaw,err:=readFeatherProxyTopology(ctx,client);if err!=nil{return DriverPlan{},&FeatherProxyAgentError{Err:err}}
 	currentTopology,err:=decodeFeatherProxyTopology(currentRaw);if err!=nil{return DriverPlan{},fmt.Errorf("current FeatherProxy topology is invalid: %w",err)}
 	if system.Revision!=currentTopology.Revision{return DriverPlan{},fmt.Errorf("FeatherProxy reports revision %d but topology endpoint reports %d",system.Revision,currentTopology.Revision)}
 	if len(previous.FeatherProxyTopology)>0 {
@@ -76,29 +76,29 @@ func (d *featherProxyTopologyDriver) Plan(ctx context.Context, previous, desired
 
 func (d *featherProxyTopologyDriver) Preflight(ctx context.Context, plan DriverPlan) error {
 	prepared,err:=decodeFeatherProxyDriverPlan(plan);if err!=nil{return err};if prepared.Noop{return nil}
-	client,err:=d.getClient();if err!=nil{return fmt.Errorf("FeatherProxy agent is unavailable: %w",err)}
-	system,err:=client.System(ctx);if err!=nil{return fmt.Errorf("read FeatherProxy status during preflight: %w",err)}
+	client,err:=d.getClient();if err!=nil{return &FeatherProxyAgentError{Err:err}}
+	system,err:=client.System(ctx);if err!=nil{return &FeatherProxyAgentError{Err:err}}
 	if !system.Capabilities["private_networks"]{return fmt.Errorf("FeatherProxy private networks are not available")}
 	if system.Revision!=prepared.BeforeRevision{return fmt.Errorf("FeatherProxy topology changed after planning (expected revision %d, got %d)",prepared.BeforeRevision,system.Revision)}
-	current,err:=readFeatherProxyTopology(ctx,client);if err!=nil{return err}
+	current,err:=readFeatherProxyTopology(ctx,client);if err!=nil{return &FeatherProxyAgentError{Err:err}}
 	if !equalJSON(current,prepared.Before){return fmt.Errorf("FeatherProxy topology changed after planning; refusing to overwrite out-of-band changes")}
 	return nil
 }
 
 func (d *featherProxyTopologyDriver) Apply(ctx context.Context, plan DriverPlan) (RollbackToken,error) {
 	prepared,err:=decodeFeatherProxyDriverPlan(plan);if err!=nil{return nil,err};if prepared.Noop{return nil,nil}
-	client,err:=d.getClient();if err!=nil{return nil,fmt.Errorf("FeatherProxy agent is unavailable: %w",err)}
-	if err:=writeFeatherProxyTopology(ctx,client,prepared.After);err!=nil{return RollbackToken(prepared.Before),fmt.Errorf("apply FeatherProxy topology: %w",err)}
+	client,err:=d.getClient();if err!=nil{return nil,&FeatherProxyAgentError{Err:err}}
+	if err:=writeFeatherProxyTopology(ctx,client,prepared.After);err!=nil{return RollbackToken(prepared.Before),&FeatherProxyAgentError{Err:err}}
 	return RollbackToken(append([]byte(nil),prepared.Before...)),nil
 }
 
 func (d *featherProxyTopologyDriver) HealthCheck(ctx context.Context, desired Contract) error {
 	if len(desired.FeatherProxyTopology)==0{return nil}
 	expected,err:=decodeFeatherProxyTopology(desired.FeatherProxyTopology);if err!=nil{return err}
-	client,err:=d.getClient();if err!=nil{return fmt.Errorf("FeatherProxy agent is unavailable during health check: %w",err)}
-	system,err:=client.System(ctx);if err!=nil{return fmt.Errorf("read FeatherProxy status during health check: %w",err)}
+	client,err:=d.getClient();if err!=nil{return &FeatherProxyAgentError{Err:err}}
+	system,err:=client.System(ctx);if err!=nil{return &FeatherProxyAgentError{Err:err}}
 	if system.Revision!=expected.Revision{return fmt.Errorf("FeatherProxy health check expected revision %d, got %d",expected.Revision,system.Revision)}
-	actualRaw,err:=readFeatherProxyTopology(ctx,client);if err!=nil{return err}
+	actualRaw,err:=readFeatherProxyTopology(ctx,client);if err!=nil{return &FeatherProxyAgentError{Err:err}}
 	actual,err:=decodeFeatherProxyTopology(actualRaw);if err!=nil{return fmt.Errorf("read applied FeatherProxy topology: %w",err)}
 	if actual.Revision!=expected.Revision{return fmt.Errorf("FeatherProxy topology endpoint expected revision %d, got %d",expected.Revision,actual.Revision)}
 	if !sameFeatherProxyTopologyContent(expected, actual) { return fmt.Errorf("FeatherProxy applied topology does not match the requested document") }
