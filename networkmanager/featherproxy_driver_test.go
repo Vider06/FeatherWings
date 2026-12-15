@@ -2,6 +2,7 @@ package networkmanager
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -48,6 +49,9 @@ func (f *fakeTopologyAgent) Do(_ context.Context, method, path string, _ url.Val
 }
 
 func topologyFixture(revision uint64, meshIP, publicKey, listen, target string) []byte {
+	key := make([]byte, 32)
+	for i := range key { key[i] = byte(len(publicKey)) }
+	publicKey = base64.StdEncoding.EncodeToString(key)
 	return []byte(`{"revision":` + strconv.FormatUint(revision, 10) + `,"mesh":{"subnet":"10.250.0.0/16"},"peers":[{"id":"node-a","public_key":"` + publicKey + `","mesh_ip":"` + meshIP + `","endpoint":"198.51.100.10:51820"}],"networks":[{"id":"private-a","name":"Private A","subnet":"10.20.0.0/24","slices":{"node-a":"10.20.0.0/24"},"policy":"allow","members":[{"server_uuid":"server-a","node_id":"node-a","ip":"10.20.0.10"}]}],"proxies":[{"id":"proxy-a","node_id":"node-a","protocol":"tcp","listen":"` + listen + `","target":"` + target + `"}]}`)
 }
 
