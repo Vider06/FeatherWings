@@ -12,6 +12,7 @@ type Options struct {
 	Inspector Inspector
 	ProtectedPorts []Reservation
 	AllocationFirewall *allocfw.Reconciler
+	Allocations func() []AllocationBinding
 }
 
 // Manager coordinates host discovery and immutable infrastructure reservations.
@@ -20,6 +21,7 @@ type Manager struct {
 	inspector Inspector
 	protected []Reservation
 	allocationFirewall *allocfw.Reconciler
+	allocations func() []AllocationBinding
 }
 
 func New(options Options) (*Manager, error) {
@@ -37,6 +39,7 @@ func New(options Options) (*Manager, error) {
 		inspector: inspector,
 		protected: protected,
 		allocationFirewall: options.AllocationFirewall,
+		allocations: options.Allocations,
 	}, nil
 }
 
@@ -61,11 +64,21 @@ func (m *Manager) Status(ctx context.Context) (Status, error) {
 	if len(host.Interfaces) == 0 {
 		status.Warnings = append(status.Warnings, "no network interfaces were discovered")
 	}
+	status.AllocationConflicts = m.CheckAllocationConflicts()
+	if len(status.AllocationConflicts) > 0 {
+		status.Warnings = append(status.Warnings, fmt.Sprintf("%d server allocation(s) conflict with protected infrastructure ports", len(status.AllocationConflicts)))
+	}
 	if m.allocationFirewall != nil {
 		firewallStatus := m.allocationFirewall.Status(ctx)
 		status.AllocationFirewall = &firewallStatus
 	}
 	return status, nil
+}
+
+// CheckAllocationConflicts compares current server host bindings with protected listeners.
+func (m *Manager) CheckAllocationConflicts() []PortConflict {
+	if m == nil || m.allocations == nil { return []PortConflict{} }
+	return FindAllocationConflicts(m.protected, m.allocations())
 }
 
 // ReconcileAllocationFirewall delegates to the existing allocation firewall reconciler.
