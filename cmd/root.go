@@ -309,6 +309,7 @@ func rootCmdRun(cmd *cobra.Command, _ []string) {
 		ProtectedPorts: protectedPorts,
 		AllocationFirewall: allocReconciler,
 		Store: contractStore,
+		Drivers: []networkmanager.Driver{networkmanager.NewFeatherProxyTopologyDriver(nil)},
 		Allocations: func() []networkmanager.AllocationBinding {
 			servers := manager.All()
 			out := make([]networkmanager.AllocationBinding, 0)
