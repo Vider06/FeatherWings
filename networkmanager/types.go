@@ -1,6 +1,10 @@
 package networkmanager
 
-import "time"
+import (
+	"time"
+
+	"github.com/mythicalltd/featherwings/firewall/allocfw"
+)
 
 type Protocol string
 
@@ -67,4 +71,5 @@ type Status struct {
 	ProtectedPorts []Reservation `json:"protected_ports"`
 	Host HostSnapshot `json:"host"`
 	Warnings []string `json:"warnings,omitempty"`
+	AllocationFirewall *allocfw.Status `json:"allocation_firewall,omitempty"`
 }
