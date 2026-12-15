@@ -28,3 +28,14 @@ func TestCachedInspectorCoalescesConcurrentScans(t *testing.T){
 	wg.Wait()
 	if delegate.count!=1{t.Fatalf("expected concurrent scans to coalesce, got %d",delegate.count)}
 }
+
+func TestCachedInspectorDeepCopiesFeatherProxySnapshot(t *testing.T) {
+	delegate := &countingInspector{snapshot: HostSnapshot{OS:"linux", FeatherProxy:&FeatherProxySnapshot{Enabled:true, Capabilities:map[string]bool{"private_networks":true}, Networks:[]byte(`[{"id":"mesh"}]`), Peers:[]byte(`[]`)}}}
+	cached := NewCachedInspector(delegate, time.Minute)
+	first, err := cached.Inspect(context.Background()); if err != nil { t.Fatal(err) }
+	second, err := cached.Inspect(context.Background()); if err != nil { t.Fatal(err) }
+	first.FeatherProxy.Capabilities["private_networks"] = false
+	first.FeatherProxy.Networks[0] = 'x'
+	if !second.FeatherProxy.Capabilities["private_networks"] { t.Fatal("cached capabilities were mutated by a caller") }
+	if string(second.FeatherProxy.Networks) != `[{"id":"mesh"}]` { t.Fatalf("cached topology was mutated by a caller: %s", second.FeatherProxy.Networks) }
+}
