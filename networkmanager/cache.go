@@ -57,5 +57,13 @@ func cloneHostSnapshot(snapshot HostSnapshot) HostSnapshot {
 	for i:=range clone.DockerNetworks { clone.DockerNetworks[i].Subnets=append([]string(nil),snapshot.DockerNetworks[i].Subnets...);clone.DockerNetworks[i].Gateways=append([]string(nil),snapshot.DockerNetworks[i].Gateways...) }
 	clone.Tools=append([]Tool(nil),snapshot.Tools...)
 	clone.Warnings=append([]string(nil),snapshot.Warnings...)
+	if snapshot.FeatherProxy != nil {
+		proxy := *snapshot.FeatherProxy
+		proxy.Capabilities = make(map[string]bool, len(snapshot.FeatherProxy.Capabilities))
+		for key, value := range snapshot.FeatherProxy.Capabilities { proxy.Capabilities[key] = value }
+		proxy.Networks = append([]byte(nil), snapshot.FeatherProxy.Networks...)
+		proxy.Peers = append([]byte(nil), snapshot.FeatherProxy.Peers...)
+		clone.FeatherProxy = &proxy
+	}
 	return clone
 }
