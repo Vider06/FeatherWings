@@ -29,6 +29,11 @@ type DriverPlan struct {
 type RollbackToken []byte
 
 // Driver must implement every safety phase before it can participate in a transaction.
+// ContractRecovery reconciles persisted state after a failed transaction has been rolled back.
+type ContractRecovery interface {
+	RecoverContract(context.Context, Contract, []DriverPlan) (Contract, error)
+}
+
 type Driver interface {
 	Name() string
 	Plan(context.Context, Contract, Contract) (DriverPlan, error)
