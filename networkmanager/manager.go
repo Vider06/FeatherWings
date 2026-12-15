@@ -15,6 +15,7 @@ type Options struct {
 	AllocationFirewall *allocfw.Reconciler
 	Allocations func() []AllocationBinding
 	Store ContractStore
+	Drivers []Driver
 }
 
 // Manager coordinates host discovery, protected listener reservations and endpoint contracts.
@@ -27,6 +28,7 @@ type Manager struct {
 	store ContractStore
 	mu sync.RWMutex
 	contract Contract
+	coordinator *Coordinator
 }
 
 func New(options Options) (*Manager, error) {
@@ -34,15 +36,20 @@ func New(options Options) (*Manager, error) {
 	protected:=append([]Reservation(nil),options.ProtectedPorts...)
 	if err:=ValidateContract(Contract{Reservations:protected});err!=nil{return nil,fmt.Errorf("invalid protected port configuration: %w",err)}
 	current:=Contract{Reservations:protected}
+	var coordinator *Coordinator
+	if len(options.Drivers)>0 {
+		coordinator,err=NewCoordinator(options.Drivers...)
+		if err!=nil{return nil,fmt.Errorf("initialize network drivers: %w",err)}
+	}
 	if options.Store!=nil {
 		stored,err:=options.Store.Load(context.Background());if err!=nil{return nil,fmt.Errorf("load network contract: %w",err)}
 		merged,err:=mergeProtectedReservations(stored.Reservations,protected);if err!=nil{return nil,err}
-		current=Contract{Reservations:merged,Endpoints:append([]Endpoint(nil),stored.Endpoints...)}
+		current=Contract{Reservations:merged,Endpoints:append([]Endpoint(nil),stored.Endpoints...),FeatherProxyTopology:append([]byte(nil),stored.FeatherProxyTopology...)}
 		if err:=ValidateContract(current);err!=nil{return nil,fmt.Errorf("stored network contract conflicts with current configuration: %w",err)}
 		if err:=ValidateTransition(stored,current,nil);err!=nil{return nil,fmt.Errorf("network contract migration is required: %w",err)}
 		if len(merged)>len(stored.Reservations) { if err:=options.Store.Save(context.Background(),current);err!=nil{return nil,fmt.Errorf("persist protected network listeners: %w",err)} }
 	}
-	return &Manager{inspector:inspector,protected:append([]Reservation(nil),current.Reservations...),allocationFirewall:options.AllocationFirewall,allocations:options.Allocations,store:options.Store,contract:cloneContract(current)},nil
+	return &Manager{inspector:inspector,protected:append([]Reservation(nil),current.Reservations...),allocationFirewall:options.AllocationFirewall,allocations:options.Allocations,store:options.Store,contract:cloneContract(current),coordinator:coordinator},nil
 }
 
 func (m *Manager) Status(ctx context.Context)(Status,error){
@@ -89,7 +96,9 @@ func (m *Manager) CheckAllocationConflicts()[]PortConflict{
 
 // ApplyContract requires transactional drivers; contract persistence happens only after every driver passes health checks.
 func (m *Manager) ApplyContract(ctx context.Context,coordinator *Coordinator,desired Contract,allowedRemovals []string)(TransactionResult,error){
-	if m==nil||coordinator==nil||len(coordinator.drivers)==0{return TransactionResult{},fmt.Errorf("a configured transactional network driver is required")}
+	if m==nil{return TransactionResult{},fmt.Errorf("network manager is not initialized")}
+	if coordinator==nil { coordinator=m.coordinator }
+	if coordinator==nil||len(coordinator.drivers)==0{return TransactionResult{},fmt.Errorf("a configured transactional network driver is required")}
 	m.mu.Lock();defer m.mu.Unlock()
 	previous:=cloneContract(m.contract)
 	transaction,err:=coordinator.Prepare(ctx,previous,desired,allowedRemovals);if err!=nil{return TransactionResult{},err}
@@ -98,6 +107,14 @@ func (m *Manager) ApplyContract(ctx context.Context,coordinator *Coordinator,des
 		m.contract=cloneContract(desired);m.protected=append([]Reservation(nil),desired.Reservations...);return nil
 	})
 	return result,err
+}
+
+// ApplyFeatherProxyTopology applies the topology document produced by the Panel through the configured transactional driver.
+func (m *Manager) ApplyFeatherProxyTopology(ctx context.Context, topology []byte) (TransactionResult, error) {
+	if _, err := decodeFeatherProxyTopology(topology); err != nil { return TransactionResult{}, err }
+	desired := m.CurrentContract()
+	desired.FeatherProxyTopology = append([]byte(nil), topology...)
+	return m.ApplyContract(ctx, nil, desired, nil)
 }
 
 func (m *Manager) ReconcileAllocationFirewall(ctx context.Context,dryRun bool)(allocfw.Plan,error){
