@@ -45,10 +45,12 @@ func ValidateContract(contract Contract) error {
 			}
 		}
 	}
-	return nil
 	if len(contract.FeatherProxyTopology) > 0 {
-		if _, err := decodeFeatherProxyTopology(contract.FeatherProxyTopology); err != nil { return fmt.Errorf("invalid FeatherProxy topology: %w", err) }
+		if _, err := decodeFeatherProxyTopology(contract.FeatherProxyTopology); err != nil {
+			return fmt.Errorf("invalid FeatherProxy topology: %w", err)
+		}
 	}
+	return nil
 }
 
 // ValidateTransition allows internal target changes while preserving public identity.
