@@ -13,7 +13,7 @@ import (
 
 const (
 	contractSchemaVersion = 1
-	maxContractFileSize = 1 << 20
+	maxContractFileSize = 12 << 20
 )
 
 type ContractStore interface {
