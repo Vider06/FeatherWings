@@ -46,6 +46,9 @@ func ValidateContract(contract Contract) error {
 		}
 	}
 	return nil
+	if len(contract.FeatherProxyTopology) > 0 {
+		if _, err := decodeFeatherProxyTopology(contract.FeatherProxyTopology); err != nil { return fmt.Errorf("invalid FeatherProxy topology: %w", err) }
+	}
 }
 
 // ValidateTransition allows internal target changes while preserving public identity.
@@ -91,6 +94,16 @@ func ValidateTransition(previous, desired Contract, allowedRemovals []string) er
 		if !sameIdentity(endpoint.Public, next.Public) {
 			return fmt.Errorf("public identity for endpoint %q is immutable", endpoint.ID)
 		}
+	}
+	if len(previous.FeatherProxyTopology) > 0 && len(desired.FeatherProxyTopology) == 0 {
+		return fmt.Errorf("FeatherProxy topology cannot be cleared implicitly")
+	}
+	if len(previous.FeatherProxyTopology) > 0 && len(desired.FeatherProxyTopology) > 0 {
+		previousTopology, err := decodeFeatherProxyTopology(previous.FeatherProxyTopology)
+		if err != nil { return fmt.Errorf("previous FeatherProxy topology is invalid: %w", err) }
+		desiredTopology, err := decodeFeatherProxyTopology(desired.FeatherProxyTopology)
+		if err != nil { return fmt.Errorf("desired FeatherProxy topology is invalid: %w", err) }
+		if err := validateFeatherProxyTopologyTransition(previousTopology, desiredTopology); err != nil { return err }
 	}
 	return nil
 }
