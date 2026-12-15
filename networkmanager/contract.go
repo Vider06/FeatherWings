@@ -206,12 +206,17 @@ func portsOverlap(leftAddress string, leftPort int, leftProtocol Protocol, right
 	leftIP, leftErr := netip.ParseAddr(left)
 	rightIP, rightErr := netip.ParseAddr(right)
 	if leftErr == nil && rightErr == nil {
-		if leftIP.IsUnspecified() {
+		leftWildcard := leftIP.IsUnspecified()
+		rightWildcard := rightIP.IsUnspecified()
+		if leftWildcard && rightWildcard {
+			// An IPv6 wildcard can be dual-stack, so conservatively treat it as overlapping IPv4 wildcard binds.
+			return leftIP.Is4() == rightIP.Is4() || leftIP.Is6() || rightIP.Is6()
+		}
+		if leftWildcard {
 			if leftIP.Is4() { return rightIP.Is4() }
-			// An IPv6 wildcard may also accept IPv4-mapped traffic on dual-stack hosts.
 			return true
 		}
-		if rightIP.IsUnspecified() {
+		if rightWildcard {
 			if rightIP.Is4() { return leftIP.Is4() }
 			return true
 		}
