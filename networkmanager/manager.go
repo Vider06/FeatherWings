@@ -62,6 +62,15 @@ func (m *Manager) Status(ctx context.Context)(Status,error){
 	status.AllocationConflicts=m.CheckAllocationConflicts()
 	if len(status.AllocationConflicts)>0{status.Warnings=append(status.Warnings,fmt.Sprintf("%d server allocation(s) conflict with protected infrastructure ports",len(status.AllocationConflicts)))}
 	if m.allocationFirewall!=nil{firewallStatus:=m.allocationFirewall.Status(ctx);status.AllocationFirewall=&firewallStatus}
+	if status.Host.FeatherProxy != nil && status.Host.FeatherProxy.Enabled && status.Host.FeatherProxy.Available {
+		if len(contract.FeatherProxyTopology) == 0 {
+			if status.Host.FeatherProxy.Revision > 0 { status.Warnings = append(status.Warnings, "FeatherProxy has a live topology but no persisted Network Manager baseline; the first managed update will validate against the live agent") }
+		} else if stored, decodeErr := decodeFeatherProxyTopology(contract.FeatherProxyTopology); decodeErr != nil {
+			status.Warnings = append(status.Warnings, "persisted FeatherProxy topology is invalid")
+		} else if stored.Revision != status.Host.FeatherProxy.Revision {
+			status.Warnings = append(status.Warnings, fmt.Sprintf("FeatherProxy topology drift detected: stored revision %d, live revision %d", stored.Revision, status.Host.FeatherProxy.Revision))
+		}
+	}
 	if err:=ctx.Err();err!=nil{return Status{},err}
 	return status,nil
 }
