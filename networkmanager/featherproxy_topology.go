@@ -185,12 +185,13 @@ func validateHostPort(value string) error {
 
 // validateFeatherProxyTopologyTransition protects public peer and proxy identities while allowing internal routes to change.
 func validateFeatherProxyTopologyTransition(previous, desired featherProxyTopology) error {
-	if previous.Mesh.Subnet != "" && desired.Mesh.Subnet != previous.Mesh.Subnet { return fmt.Errorf("FeatherProxy mesh subnet is immutable") }
 	previousPeers := make(map[string]featherProxyPeer, len(previous.Peers))
 	for _, peer := range previous.Peers { previousPeers[peer.ID] = peer }
 	for _, peer := range desired.Peers {
 		if old, exists := previousPeers[peer.ID]; exists {
-			if old.PublicKey != peer.PublicKey || old.MeshIP != peer.MeshIP || normalizeEndpoint(old.Endpoint) != normalizeEndpoint(peer.Endpoint) { return fmt.Errorf("public identity for FeatherProxy peer %q is immutable", peer.ID) }
+			// MeshIP, relay selection, and keepalive are internal overlay/routing details.
+			// Public key and endpoint identify the externally reachable peer.
+			if old.PublicKey != peer.PublicKey || normalizeEndpoint(old.Endpoint) != normalizeEndpoint(peer.Endpoint) { return fmt.Errorf("public identity for FeatherProxy peer %q is immutable", peer.ID) }
 		}
 	}
 	previousNetworks := make(map[string]featherProxyNetwork, len(previous.Networks))
