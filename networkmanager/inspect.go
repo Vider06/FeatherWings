@@ -1,86 +1,178 @@
 package networkmanager
 
 import (
+	"bufio"
+	"bytes"
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"os"
 	"os/exec"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
 
-type Inspector interface {
-	Inspect(context.Context) (HostSnapshot, error)
+const maxCommandOutput = 2 << 20
+
+type CommandRunner interface {
+	LookPath(string) (string, error)
+	Run(context.Context, string, ...string) ([]byte, error)
 }
 
-type hostInspector struct{}
-
-func HostInspector() Inspector {
-	return hostInspector{}
-}
-
-// Inspect performs local, read-only discovery. It never executes host commands.
-func (hostInspector) Inspect(ctx context.Context) (HostSnapshot, error) {
-	if err := ctx.Err(); err != nil {
-		return HostSnapshot{}, err
+type execCommandRunner struct{}
+func ExecCommandRunner() CommandRunner { return execCommandRunner{} }
+func (execCommandRunner) LookPath(name string) (string, error) { return exec.LookPath(name) }
+func (execCommandRunner) Run(ctx context.Context, name string, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	command := exec.CommandContext(ctx, name, args...)
+	var stdout, stderr bytes.Buffer
+	command.Stdout = &limitedWriter{buffer: &stdout, limit: maxCommandOutput}
+	command.Stderr = &limitedWriter{buffer: &stderr, limit: 64 << 10}
+	if err := command.Run(); err != nil {
+		if ctx.Err() != nil { return nil, fmt.Errorf("%s timed out: %w", name, ctx.Err()) }
+		if message := strings.TrimSpace(stderr.String()); message != "" { return nil, fmt.Errorf("%s failed: %s", name, message) }
+		return nil, fmt.Errorf("%s failed: %w", name, err)
 	}
+	return stdout.Bytes(), nil
+}
 
+type limitedWriter struct { buffer *bytes.Buffer; limit int }
+func (w *limitedWriter) Write(data []byte) (int, error) {
+	remaining := w.limit - w.buffer.Len()
+	if remaining <= 0 { return 0, errors.New("command output limit exceeded") }
+	if len(data) > remaining { n, _ := w.buffer.Write(data[:remaining]); return n, errors.New("command output limit exceeded") }
+	return w.buffer.Write(data)
+}
+
+type Inspector interface { Inspect(context.Context) (HostSnapshot, error) }
+type hostInspector struct { runner CommandRunner }
+func HostInspector() Inspector { return NewHostInspector(nil) }
+func NewHostInspector(runner CommandRunner) Inspector { if runner == nil { runner = ExecCommandRunner() }; return hostInspector{runner: runner} }
+
+type ipLinkRecord struct {
+	IfName string `json:"ifname"`
+	IfIndex int `json:"ifindex"`
+	MTU int `json:"mtu"`
+	Flags []string `json:"flags"`
+	OperState string `json:"operstate"`
+	Master string `json:"master"`
+	LinkType string `json:"link_type"`
+}
+type ipAddressRecord struct {
+	IfName string `json:"ifname"`
+	AddressInfo []struct { Local string `json:"local"`; PrefixLen int `json:"prefixlen"` } `json:"addr_info"`
+}
+type ipRouteRecord struct {
+	Dst string `json:"dst"`
+	Gateway string `json:"gateway"`
+	Dev string `json:"dev"`
+	Table json.RawMessage `json:"table"`
+	Protocol string `json:"protocol"`
+	Scope string `json:"scope"`
+	Type string `json:"type"`
+	Metric int `json:"metric"`
+}
+type ipRuleRecord struct {
+	Priority json.RawMessage `json:"priority"`
+	From string `json:"from"`
+	To string `json:"to"`
+	Table json.RawMessage `json:"table"`
+	FwMark json.RawMessage `json:"fwmark"`
+	IIF string `json:"iif"`
+	OIF string `json:"oif"`
+}
+type dockerNetworkListRecord struct { ID string `json:"ID"`; Name string `json:"Name"`; Driver string `json:"Driver"`; Scope string `json:"Scope"` }
+type dockerNetworkInspectRecord struct {
+	ID string `json:"Id"`
+	Name string `json:"Name"`
+	Driver string `json:"Driver"`
+	Scope string `json:"Scope"`
+	Internal bool `json:"Internal"`
+	Attachable bool `json:"Attachable"`
+	IPAM struct { Config []struct { Subnet string `json:"Subnet"`; Gateway string `json:"Gateway"` } `json:"Config"` } `json:"IPAM"`
+}
+
+// Inspect performs read-only host discovery. It never writes routes, links, firewall rules or Docker configuration.
+func (h hostInspector) Inspect(ctx context.Context) (HostSnapshot, error) {
+	if h.runner == nil { return HostSnapshot{}, fmt.Errorf("network command runner is not initialized") }
+	if err := ctx.Err(); err != nil { return HostSnapshot{}, err }
 	hostname, _ := os.Hostname()
-	snapshot := HostSnapshot{
-		Hostname: hostname,
-		OS: runtime.GOOS,
-		Arch: runtime.GOARCH,
-		CapturedAt: time.Now().UTC(),
-		Interfaces: []Interface{},
-		Tools: []Tool{},
-	}
-
+	snapshot := HostSnapshot{Hostname: hostname, OS: runtime.GOOS, Arch: runtime.GOARCH, CapturedAt: time.Now().UTC(), Interfaces: []Interface{}, Routes: []Route{}, Rules: []RoutingRule{}, DockerNetworks: []DockerNetwork{}, Tools: []Tool{}, Warnings: []string{}}
 	interfaces, err := net.Interfaces()
-	if err != nil {
-		return HostSnapshot{}, fmt.Errorf("list network interfaces: %w", err)
-	}
+	if err != nil { return HostSnapshot{}, fmt.Errorf("list network interfaces: %w", err) }
 	for _, item := range interfaces {
-		if err := ctx.Err(); err != nil {
-			return HostSnapshot{}, err
-		}
-		entry := Interface{
-			Name: item.Name,
-			Index: item.Index,
-			MTU: item.MTU,
-			Flags: splitFlags(item.Flags.String()),
-		}
+		entry := Interface{Name: item.Name, Index: item.Index, MTU: item.MTU, Flags: splitFlags(item.Flags.String()), Addresses: []string{}}
 		addresses, addressErr := item.Addrs()
-		if addressErr == nil {
-			for _, address := range addresses {
-				entry.Addresses = append(entry.Addresses, address.String())
-			}
-			sort.Strings(entry.Addresses)
-		}
+		if addressErr == nil { for _, address := range addresses { entry.Addresses = append(entry.Addresses, address.String()) }; sort.Strings(entry.Addresses) }
 		snapshot.Interfaces = append(snapshot.Interfaces, entry)
 	}
-	sort.Slice(snapshot.Interfaces, func(i, j int) bool {
-		return snapshot.Interfaces[i].Name < snapshot.Interfaces[j].Name
-	})
-
+	sort.Slice(snapshot.Interfaces, func(i, j int) bool { return snapshot.Interfaces[i].Name < snapshot.Interfaces[j].Name })
 	for _, name := range []string{"ip", "iptables", "ip6tables", "nft", "ufw", "firewall-cmd", "docker"} {
 		tool := Tool{Name: name}
-		if path, lookupErr := exec.LookPath(name); lookupErr == nil {
-			tool.Path = path
-		}
+		if path, lookupErr := h.runner.LookPath(name); lookupErr == nil { tool.Path = path }
 		snapshot.Tools = append(snapshot.Tools, tool)
+	}
+	if runtime.GOOS == "linux" {
+		if _, ok := toolPath(snapshot.Tools, "ip"); !ok { snapshot.Warnings = append(snapshot.Warnings, "iproute2 is unavailable; route and policy-rule inventory is incomplete") } else {
+			byName := make(map[string]int, len(snapshot.Interfaces)); for i, item := range snapshot.Interfaces { byName[item.Name] = i }
+			h.inspectLinks(ctx, &snapshot, byName)
+			h.inspectAddresses(ctx, &snapshot, byName)
+			h.inspectRoutes(ctx, &snapshot)
+			h.inspectRules(ctx, &snapshot)
+		}
+		if _, ok := toolPath(snapshot.Tools, "docker"); ok { h.inspectDockerNetworks(ctx, &snapshot) } else { snapshot.Warnings = append(snapshot.Warnings, "Docker CLI is unavailable; Docker network inventory was skipped") }
 	}
 	if err := ctx.Err(); err != nil { return HostSnapshot{}, err }
 	return snapshot, nil
 }
 
-func splitFlags(flags string) []string {
-	if strings.TrimSpace(flags) == "" {
-		return nil
+func (h hostInspector) inspectLinks(ctx context.Context, snapshot *HostSnapshot, byName map[string]int) {
+	out, err := h.runner.Run(ctx, "ip", "-j", "-details", "link", "show")
+	if err != nil { snapshot.Warnings = append(snapshot.Warnings, "network link details are unavailable"); return }
+	var records []ipLinkRecord; if json.Unmarshal(out, &records) != nil { snapshot.Warnings = append(snapshot.Warnings, "network link inventory returned invalid JSON"); return }
+	for _, record := range records {
+		index, exists := byName[record.IfName]; if !exists { index=len(snapshot.Interfaces); byName[record.IfName]=index; snapshot.Interfaces=append(snapshot.Interfaces, Interface{Name:record.IfName, Addresses:[]string{}}) }
+		item := &snapshot.Interfaces[index]; if record.IfIndex!=0 { item.Index=record.IfIndex }; if record.MTU!=0 { item.MTU=record.MTU }; if len(record.Flags)>0 { item.Flags=append([]string(nil),record.Flags...) }; item.OperState=record.OperState; item.Master=record.Master; item.LinkType=record.LinkType
 	}
-	parts := strings.Fields(flags)
-	sort.Strings(parts)
-	return parts
+	sort.Slice(snapshot.Interfaces,func(i,j int)bool{return snapshot.Interfaces[i].Name<snapshot.Interfaces[j].Name})
+	for i,item:=range snapshot.Interfaces { byName[item.Name]=i }
 }
+
+func (h hostInspector) inspectAddresses(ctx context.Context, snapshot *HostSnapshot, byName map[string]int) {
+	out,err:=h.runner.Run(ctx,"ip","-j","address","show"); if err!=nil { snapshot.Warnings=append(snapshot.Warnings,"detailed interface addresses are unavailable"); return }
+	var records []ipAddressRecord; if json.Unmarshal(out,&records)!=nil { snapshot.Warnings=append(snapshot.Warnings,"interface address inventory returned invalid JSON"); return }
+	for _,record:=range records { index,exists:=byName[record.IfName]; if !exists { continue }; addresses:=make([]string,0,len(record.AddressInfo)); for _,info:=range record.AddressInfo { if info.Local!="" { addresses=append(addresses,info.Local+"/"+strconv.Itoa(info.PrefixLen)) } }; sort.Strings(addresses); snapshot.Interfaces[index].Addresses=addresses }
+}
+
+func (h hostInspector) inspectRoutes(ctx context.Context,snapshot *HostSnapshot) {
+	families:=[]struct{name string; args []string}{{"ipv4",[]string{"-j","route","show","table","all"}},{"ipv6",[]string{"-j","-6","route","show","table","all"}}}
+	for _,family:=range families { out,err:=h.runner.Run(ctx,"ip",family.args...); if err!=nil { snapshot.Warnings=append(snapshot.Warnings,family.name+" route inventory is unavailable"); continue }; var records []ipRouteRecord; if json.Unmarshal(out,&records)!=nil { snapshot.Warnings=append(snapshot.Warnings,family.name+" route inventory returned invalid JSON"); continue }; for _,record:=range records { destination:=record.Dst; if destination=="" { destination="default" }; snapshot.Routes=append(snapshot.Routes,Route{Family:family.name,Destination:destination,Gateway:record.Gateway,Device:record.Dev,Table:rawString(record.Table),Protocol:record.Protocol,Scope:record.Scope,Type:record.Type,Metric:record.Metric}) } }
+	sort.Slice(snapshot.Routes,func(i,j int)bool{a,b:=snapshot.Routes[i],snapshot.Routes[j];if a.Family!=b.Family{return a.Family<b.Family};if a.Table!=b.Table{return a.Table<b.Table};if a.Destination!=b.Destination{return a.Destination<b.Destination};return a.Device<b.Device})
+}
+
+func (h hostInspector) inspectRules(ctx context.Context,snapshot *HostSnapshot) {
+	families:=[]struct{name string; args []string}{{"ipv4",[]string{"-j","rule","show"}},{"ipv6",[]string{"-j","-6","rule","show"}}}
+	for _,family:=range families { out,err:=h.runner.Run(ctx,"ip",family.args...); if err!=nil { snapshot.Warnings=append(snapshot.Warnings,family.name+" policy-rule inventory is unavailable"); continue }; var records []ipRuleRecord; if json.Unmarshal(out,&records)!=nil { snapshot.Warnings=append(snapshot.Warnings,family.name+" policy-rule inventory returned invalid JSON"); continue }; for _,record:=range records { snapshot.Rules=append(snapshot.Rules,RoutingRule{Family:family.name,Priority:rawString(record.Priority),Source:record.From,Destination:record.To,Table:rawString(record.Table),FirewallMark:rawString(record.FwMark),InputInterface:record.IIF,OutputInterface:record.OIF}) } }
+	sort.Slice(snapshot.Rules,func(i,j int)bool{if snapshot.Rules[i].Family!=snapshot.Rules[j].Family{return snapshot.Rules[i].Family<snapshot.Rules[j].Family};return snapshot.Rules[i].Priority<snapshot.Rules[j].Priority})
+}
+
+func (h hostInspector) inspectDockerNetworks(ctx context.Context,snapshot *HostSnapshot) {
+	out,err:=h.runner.Run(ctx,"docker","network","ls","--no-trunc","--format","{{json .}}"); if err!=nil { snapshot.Warnings=append(snapshot.Warnings,"Docker network inventory is unavailable"); return }
+	ids:=make([]string,0); scanner:=bufio.NewScanner(bytes.NewReader(out)); scanner.Buffer(make([]byte,4096),maxCommandOutput)
+	for scanner.Scan() { var record dockerNetworkListRecord; if json.Unmarshal(scanner.Bytes(),&record)!=nil { snapshot.Warnings=append(snapshot.Warnings,"Docker returned an invalid network list entry"); continue }; if record.ID=="" { continue }; ids=append(ids,record.ID); snapshot.DockerNetworks=append(snapshot.DockerNetworks,DockerNetwork{ID:record.ID,Name:record.Name,Driver:record.Driver,Scope:record.Scope}) }
+	if scanner.Err()!=nil { snapshot.Warnings=append(snapshot.Warnings,"Docker network list exceeded the inventory limit") }; if len(ids)==0 { return }
+	args:=append([]string{"network","inspect"},ids...); inspect,err:=h.runner.Run(ctx,"docker",args...); if err!=nil { snapshot.Warnings=append(snapshot.Warnings,"Docker network details are unavailable"); return }
+	var records []dockerNetworkInspectRecord; if json.Unmarshal(inspect,&records)!=nil { snapshot.Warnings=append(snapshot.Warnings,"Docker network details returned invalid JSON"); return }
+	byID:=make(map[string]int,len(snapshot.DockerNetworks)); for i,network:=range snapshot.DockerNetworks { byID[network.ID]=i }
+	for _,record:=range records { index,exists:=byID[record.ID]; if !exists { continue }; network:=&snapshot.DockerNetworks[index]; network.Internal=record.Internal; network.Attachable=record.Attachable; for _,ipam:=range record.IPAM.Config { if ipam.Subnet!="" { network.Subnets=append(network.Subnets,ipam.Subnet) }; if ipam.Gateway!="" { network.Gateways=append(network.Gateways,ipam.Gateway) } }; sort.Strings(network.Subnets); sort.Strings(network.Gateways) }
+}
+
+func toolPath(tools []Tool,name string)(string,bool){for _,tool:=range tools{if tool.Name==name&&tool.Path!=""{return tool.Path,true}};return "",false}
+func rawString(value json.RawMessage)string{if len(value)==0||string(value)=="null"{return ""};var text string;if json.Unmarshal(value,&text)==nil{return text};return string(value)}
+func splitFlags(flags string)[]string{if strings.TrimSpace(flags)==""{return nil};parts:=strings.Fields(flags);sort.Strings(parts);return parts}
