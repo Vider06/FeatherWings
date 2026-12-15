@@ -105,15 +105,50 @@ func (d *featherProxyTopologyDriver) HealthCheck(ctx context.Context, desired Co
 }
 
 func (d *featherProxyTopologyDriver) Rollback(ctx context.Context, plan DriverPlan, token RollbackToken) error {
-	prepared,err:=decodeFeatherProxyDriverPlan(plan);if err!=nil{return err};if prepared.Noop{return nil}
-	before:=[]byte(token);if len(before)==0{before=prepared.Before}
-	if len(before)==0{return fmt.Errorf("FeatherProxy rollback document is empty")}
-	client,err:=d.getClient();if err!=nil{return fmt.Errorf("FeatherProxy agent unavailable during rollback: %w",err)}
-	if err:=writeFeatherProxyTopology(ctx,client,before);err!=nil{return fmt.Errorf("restore previous FeatherProxy topology: %w",err)}
-	previous,err:=decodeFeatherProxyTopology(before);if err!=nil{return err}
-	system,err:=client.System(ctx);if err!=nil{return fmt.Errorf("verify FeatherProxy rollback: %w",err)}
-	if system.Revision!=previous.Revision{return fmt.Errorf("FeatherProxy rollback expected revision %d, got %d",previous.Revision,system.Revision)}
+	prepared, err := decodeFeatherProxyDriverPlan(plan)
+	if err != nil { return err }
+	if prepared.Noop { return nil }
+	if prepared.BeforeRevision == ^uint64(0) || prepared.AfterRevision == ^uint64(0) { return fmt.Errorf("FeatherProxy topology revision cannot be incremented for rollback") }
+	previous, err := decodeFeatherProxyTopology(prepared.Before)
+	if err != nil { return fmt.Errorf("decode previous FeatherProxy topology for rollback: %w", err) }
+	// The agent treats revisions as monotonic. Restore previous content using a new revision.
+	previous.Revision = prepared.AfterRevision + 1
+	rollbackDocument, err := json.Marshal(previous)
+	if err != nil { return fmt.Errorf("encode FeatherProxy rollback topology: %w", err) }
+	client, err := d.getClient()
+	if err != nil { return fmt.Errorf("FeatherProxy agent unavailable during rollback: %w", err) }
+	if err := writeFeatherProxyTopology(ctx, client, rollbackDocument); err != nil { return fmt.Errorf("restore previous FeatherProxy topology: %w", err) }
+	system, err := client.System(ctx)
+	if err != nil { return fmt.Errorf("verify FeatherProxy rollback: %w", err) }
+	if system.Revision != previous.Revision { return fmt.Errorf("FeatherProxy rollback expected revision %d, got %d", previous.Revision, system.Revision) }
+	actualRaw, err := readFeatherProxyTopology(ctx, client)
+	if err != nil { return err }
+	actual, err := decodeFeatherProxyTopology(actualRaw)
+	if err != nil { return err }
+	if !sameFeatherProxyTopology(actual, previous) { return fmt.Errorf("FeatherProxy rollback content did not match previous topology") }
 	return nil
+}
+
+// RecoverContract records the new monotonic revision after the agent confirms that the prior topology content was restored.
+func (d *featherProxyTopologyDriver) RecoverContract(ctx context.Context, previous Contract, plans []DriverPlan) (Contract, error) {
+	var driverPlan *DriverPlan
+	for i := range plans { if plans[i].Driver == d.Name() { driverPlan = &plans[i]; break } }
+	if driverPlan == nil { return previous, nil }
+	prepared, err := decodeFeatherProxyDriverPlan(*driverPlan)
+	if err != nil { return previous, err }
+	if prepared.Noop { return previous, nil }
+	client, err := d.getClient()
+	if err != nil { return previous, fmt.Errorf("FeatherProxy agent unavailable after rollback: %w", err) }
+	currentRaw, err := readFeatherProxyTopology(ctx, client)
+	if err != nil { return previous, err }
+	current, err := decodeFeatherProxyTopology(currentRaw)
+	if err != nil { return previous, err }
+	before, err := decodeFeatherProxyTopology(prepared.Before)
+	if err != nil { return previous, err }
+	if !sameFeatherProxyTopologyContent(before, current) { return previous, fmt.Errorf("FeatherProxy rollback did not restore the previous topology content") }
+	if current.Revision <= prepared.AfterRevision { return previous, fmt.Errorf("FeatherProxy rollback revision %d is not newer than applied revision %d", current.Revision, prepared.AfterRevision) }
+	previous.FeatherProxyTopology = append([]byte(nil), currentRaw...)
+	return previous, nil
 }
 
 func decodeFeatherProxyDriverPlan(plan DriverPlan)(featherProxyDriverPlan,error){
