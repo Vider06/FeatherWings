@@ -1,6 +1,7 @@
 package networkmanager
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/mythicalltd/featherwings/firewall/allocfw
@@ -102,6 +103,21 @@ type FirewallSnapshot struct {
 	DockerAvailable bool `json:"docker_available"`
 }
 
+type FeatherProxySnapshot struct {
+	Enabled bool `json:"enabled"`
+	Available bool `json:"available"`
+	Version string `json:"version,omitempty"`
+	NodeID string `json:"node_id,omitempty"`
+	PublicKey string `json:"public_key,omitempty"`
+	ListenPort int `json:"listen_port,omitempty"`
+	WireGuardMode string `json:"wireguard_mode,omitempty"`
+	Revision uint64 `json:"revision,omitempty"`
+	Capabilities map[string]bool `json:"capabilities,omitempty"`
+	Networks json.RawMessage `json:"networks,omitempty"`
+	Peers json.RawMessage `json:"peers,omitempty"`
+	Error string `json:"error,omitempty"`
+}
+
 type HostSnapshot struct {
 	Hostname string `json:"hostname,omitempty"`
 	OS string `json:"os"`
@@ -113,6 +129,7 @@ type HostSnapshot struct {
 	DockerNetworks []DockerNetwork `json:"docker_networks"`
 	Tools []Tool `json:"tools"`
 	Firewall FirewallSnapshot `json:"firewall"`
+	FeatherProxy *FeatherProxySnapshot `json:"featherproxy,omitempty"`
 	Warnings []string `json:"warnings,omitempty"`
 }
 
