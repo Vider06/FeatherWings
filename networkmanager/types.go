@@ -93,6 +93,15 @@ type DockerNetwork struct {
 	Gateways []string `json:"gateways,omitempty"`
 }
 
+type FirewallSnapshot struct {
+	IptablesVariant string `json:"iptables_variant,omitempty"`
+	IPv6IptablesVariant string `json:"ipv6_iptables_variant,omitempty"`
+	NftablesAvailable bool `json:"nftables_available"`
+	UFWActive bool `json:"ufw_active"`
+	FirewalldActive bool `json:"firewalld_active"`
+	DockerAvailable bool `json:"docker_available"`
+}
+
 type HostSnapshot struct {
 	Hostname string `json:"hostname,omitempty"`
 	OS string `json:"os"`
@@ -103,6 +112,7 @@ type HostSnapshot struct {
 	Rules []RoutingRule `json:"rules"`
 	DockerNetworks []DockerNetwork `json:"docker_networks"`
 	Tools []Tool `json:"tools"`
+	Firewall FirewallSnapshot `json:"firewall"`
 	Warnings []string `json:"warnings,omitempty"`
 }
 
