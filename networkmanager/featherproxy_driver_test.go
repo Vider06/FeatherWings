@@ -57,21 +57,21 @@ func topologyFixture(revision uint64, meshIP, publicKey, listen, target string) 
 
 func TestFeatherProxyTopologyValidationAllowsInternalRouteChanges(t *testing.T) {
 	previous, err := decodeFeatherProxyTopology(topologyFixture(1, "100.96.0.1", "node-key", "203.0.113.10:25565", "10.20.0.10:25565")); if err != nil { t.Fatal(err) }
-	desired, err := decodeFeatherProxyTopology(topologyFixture(2, "10.250.0.2", "node-key", "203.0.113.10:25565", "10.20.0.11:25565")); if err != nil { t.Fatal(err) }
+	desired, err := decodeFeatherProxyTopology(topologyFixture(2, "100.96.0.2", "node-key", "203.0.113.10:25565", "10.20.0.11:25565")); if err != nil { t.Fatal(err) }
 	if err := validateFeatherProxyTopologyTransition(previous, desired); err != nil { t.Fatalf("internal peer and proxy target changes should be allowed: %v", err) }
 }
 
 func TestFeatherProxyTopologyValidationRejectsPublicPeerAndListenerChanges(t *testing.T) {
 	previous, err := decodeFeatherProxyTopology(topologyFixture(1, "100.96.0.1", "node-key", "203.0.113.10:25565", "10.20.0.10:25565")); if err != nil { t.Fatal(err) }
-	desired, err := decodeFeatherProxyTopology(topologyFixture(2, "10.250.0.2", "different-key", "203.0.113.10:25565", "10.20.0.11:25565")); if err != nil { t.Fatal(err) }
+	desired, err := decodeFeatherProxyTopology(topologyFixture(2, "100.96.0.2", "different-key", "203.0.113.10:25565", "10.20.0.11:25565")); if err != nil { t.Fatal(err) }
 	if err := validateFeatherProxyTopologyTransition(previous, desired); err == nil { t.Fatal("expected peer public-key change to be rejected") }
-	desired, err = decodeFeatherProxyTopology(topologyFixture(2, "10.250.0.2", "node-key", "203.0.113.11:25565", "10.20.0.11:25565")); if err != nil { t.Fatal(err) }
+	desired, err = decodeFeatherProxyTopology(topologyFixture(2, "100.96.0.2", "node-key", "203.0.113.11:25565", "10.20.0.11:25565")); if err != nil { t.Fatal(err) }
 	if err := validateFeatherProxyTopologyTransition(previous, desired); err == nil { t.Fatal("expected public proxy listener change to be rejected") }
 }
 
 func TestFeatherProxyTopologyDriverAppliesAndVerifiesRevision(t *testing.T) {
 	initial := topologyFixture(1, "100.96.0.1", "node-key", "203.0.113.10:25565", "10.20.0.10:25565")
-	desiredRaw := topologyFixture(2, "10.250.0.2", "node-key", "203.0.113.10:25565", "10.20.0.11:25565")
+	desiredRaw := topologyFixture(2, "100.96.0.2", "node-key", "203.0.113.10:25565", "10.20.0.11:25565")
 	agent := &fakeTopologyAgent{raw: initial}
 	driver := NewFeatherProxyTopologyDriver(agent)
 	previous := Contract{}
@@ -86,7 +86,7 @@ func TestFeatherProxyTopologyDriverAppliesAndVerifiesRevision(t *testing.T) {
 func TestFeatherProxyTopologyDriverRejectsOutOfBandRevision(t *testing.T) {
 	agent := &fakeTopologyAgent{raw: topologyFixture(1, "100.96.0.1", "node-key", "203.0.113.10:25565", "10.20.0.10:25565")}
 	driver := NewFeatherProxyTopologyDriver(agent)
-	desired := Contract{FeatherProxyTopology: topologyFixture(2, "10.250.0.2", "node-key", "203.0.113.10:25565", "10.20.0.11:25565")}
+	desired := Contract{FeatherProxyTopology: topologyFixture(2, "100.96.0.2", "node-key", "203.0.113.10:25565", "10.20.0.11:25565")}
 	plan, err := driver.Plan(context.Background(), Contract{}, desired); if err != nil { t.Fatal(err) }
 	agent.raw = topologyFixture(2, "100.96.0.1", "node-key", "203.0.113.10:25565", "10.20.0.10:25565")
 	if err := driver.Preflight(context.Background(), plan); err == nil { t.Fatal("expected stale preflight to be rejected") }
@@ -94,7 +94,7 @@ func TestFeatherProxyTopologyDriverRejectsOutOfBandRevision(t *testing.T) {
 
 func TestFeatherProxyTopologyDriverRollbackUsesNewRevisionAndRecoversContract(t *testing.T) {
 	initial := topologyFixture(1, "100.96.0.1", "node-key", "203.0.113.10:25565", "10.20.0.10:25565")
-	desiredRaw := topologyFixture(2, "10.250.0.2", "node-key", "203.0.113.10:25565", "10.20.0.11:25565")
+	desiredRaw := topologyFixture(2, "100.96.0.2", "node-key", "203.0.113.10:25565", "10.20.0.11:25565")
 	agent := &fakeTopologyAgent{raw: initial, failSystemCall: 3}
 	driver := NewFeatherProxyTopologyDriver(agent)
 	store, err := NewFileContractStore(filepath.Join(t.TempDir(), "contract.json")); if err != nil { t.Fatal(err) }
