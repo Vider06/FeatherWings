@@ -46,8 +46,16 @@ func ValidateContract(contract Contract) error {
 		}
 	}
 	if len(contract.FeatherProxyTopology) > 0 {
-		if _, err := decodeFeatherProxyTopology(contract.FeatherProxyTopology); err != nil {
-			return fmt.Errorf("invalid FeatherProxy topology: %w", err)
+		if _, err := decodeFeatherProxyTopology(contract.FeatherProxyTopology); err != nil { return fmt.Errorf("invalid FeatherProxy topology: %w", err) }
+		proxyReservations, err := FeatherProxyReservations(contract.FeatherProxyTopology)
+		if err != nil { return err }
+		for _, proxy := range proxyReservations {
+			for _, reservation := range contract.Reservations {
+				if portsOverlap(proxy.Address, proxy.Port, proxy.Protocol, reservation.Address, reservation.Port, reservation.Protocol) { return fmt.Errorf("FeatherProxy listener %q conflicts with protected port %q", proxy.Name, reservation.Name) }
+			}
+			for _, endpoint := range contract.Endpoints {
+				if portsOverlap(proxy.Address, proxy.Port, proxy.Protocol, endpoint.Public.Address, endpoint.Public.Port, endpoint.Public.Protocol) { return fmt.Errorf("FeatherProxy listener %q conflicts with public endpoint %q", proxy.Name, endpoint.ID) }
+			}
 		}
 	}
 	return nil
