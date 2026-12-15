@@ -119,6 +119,7 @@ func (h hostInspector) Inspect(ctx context.Context) (HostSnapshot, error) {
 		snapshot.Tools = append(snapshot.Tools, tool)
 	}
 	if runtime.GOOS == "linux" {
+		h.inspectFirewall(ctx, &snapshot)
 		if _, ok := toolPath(snapshot.Tools, "ip"); !ok { snapshot.Warnings = append(snapshot.Warnings, "iproute2 is unavailable; route and policy-rule inventory is incomplete") } else {
 			byName := make(map[string]int, len(snapshot.Interfaces)); for i, item := range snapshot.Interfaces { byName[item.Name] = i }
 			h.inspectLinks(ctx, &snapshot, byName)
@@ -162,17 +163,72 @@ func (h hostInspector) inspectRules(ctx context.Context,snapshot *HostSnapshot) 
 	sort.Slice(snapshot.Rules,func(i,j int)bool{if snapshot.Rules[i].Family!=snapshot.Rules[j].Family{return snapshot.Rules[i].Family<snapshot.Rules[j].Family};return snapshot.Rules[i].Priority<snapshot.Rules[j].Priority})
 }
 
-func (h hostInspector) inspectDockerNetworks(ctx context.Context,snapshot *HostSnapshot) {
-	out,err:=h.runner.Run(ctx,"docker","network","ls","--no-trunc","--format","{{json .}}"); if err!=nil { snapshot.Warnings=append(snapshot.Warnings,"Docker network inventory is unavailable"); return }
-	ids:=make([]string,0); scanner:=bufio.NewScanner(bytes.NewReader(out)); scanner.Buffer(make([]byte,4096),maxCommandOutput)
-	for scanner.Scan() { var record dockerNetworkListRecord; if json.Unmarshal(scanner.Bytes(),&record)!=nil { snapshot.Warnings=append(snapshot.Warnings,"Docker returned an invalid network list entry"); continue }; if record.ID=="" { continue }; ids=append(ids,record.ID); snapshot.DockerNetworks=append(snapshot.DockerNetworks,DockerNetwork{ID:record.ID,Name:record.Name,Driver:record.Driver,Scope:record.Scope}) }
-	if scanner.Err()!=nil { snapshot.Warnings=append(snapshot.Warnings,"Docker network list exceeded the inventory limit") }; if len(ids)==0 { return }
-	args:=append([]string{"network","inspect"},ids...); inspect,err:=h.runner.Run(ctx,"docker",args...); if err!=nil { snapshot.Warnings=append(snapshot.Warnings,"Docker network details are unavailable"); return }
-	var records []dockerNetworkInspectRecord; if json.Unmarshal(inspect,&records)!=nil { snapshot.Warnings=append(snapshot.Warnings,"Docker network details returned invalid JSON"); return }
-	byID:=make(map[string]int,len(snapshot.DockerNetworks)); for i,network:=range snapshot.DockerNetworks { byID[network.ID]=i }
-	for _,record:=range records { index,exists:=byID[record.ID]; if !exists { continue }; network:=&snapshot.DockerNetworks[index]; network.Internal=record.Internal; network.Attachable=record.Attachable; for _,ipam:=range record.IPAM.Config { if ipam.Subnet!="" { network.Subnets=append(network.Subnets,ipam.Subnet) }; if ipam.Gateway!="" { network.Gateways=append(network.Gateways,ipam.Gateway) } }; sort.Strings(network.Subnets); sort.Strings(network.Gateways) }
+func (h hostInspector) inspectFirewall(ctx context.Context, snapshot *HostSnapshot) {
+	if _, ok := toolPath(snapshot.Tools, "iptables"); ok {
+		if out, err := h.runner.Run(ctx, "iptables", "-V"); err == nil { snapshot.Firewall.IptablesVariant = firewallVariant(string(out)) }
+	}
+	if _, ok := toolPath(snapshot.Tools, "ip6tables"); ok {
+		if out, err := h.runner.Run(ctx, "ip6tables", "-V"); err == nil { snapshot.Firewall.IPv6IptablesVariant = firewallVariant(string(out)) }
+	}
+	if _, ok := toolPath(snapshot.Tools, "nft"); ok {
+		if _, err := h.runner.Run(ctx, "nft", "--version"); err == nil { snapshot.Firewall.NftablesAvailable = true }
+	}
+	if _, ok := toolPath(snapshot.Tools, "ufw"); ok {
+		if out, err := h.runner.Run(ctx, "ufw", "status"); err == nil { snapshot.Firewall.UFWActive = strings.Contains(string(out), "Status: active") }
+	}
+	if _, ok := toolPath(snapshot.Tools, "firewall-cmd"); ok {
+		if out, err := h.runner.Run(ctx, "firewall-cmd", "--state"); err == nil { snapshot.Firewall.FirewalldActive = strings.TrimSpace(string(out)) == "running" }
+	}
+	if _, ok := toolPath(snapshot.Tools, "docker"); ok { snapshot.Firewall.DockerAvailable = true }
 }
 
+func firewallVariant(output string) string {
+	output = strings.ToLower(output)
+	switch {
+	case strings.Contains(output, "nf_tables"): return "nftables-compat"
+	case strings.Contains(output, "legacy"): return "legacy"
+	default: return "unknown"
+	}
+}
+func (h hostInspector) inspectDockerNetworks(ctx context.Context, snapshot *HostSnapshot) {
+	out, err := h.runner.Run(ctx, "docker", "network", "ls", "--no-trunc", "--format", "{{json .}}")
+	if err != nil { snapshot.Warnings = append(snapshot.Warnings, "Docker network inventory is unavailable"); return }
+	ids := make([]string, 0)
+	scanner := bufio.NewScanner(bytes.NewReader(out))
+	scanner.Buffer(make([]byte, 4096), maxCommandOutput)
+	for scanner.Scan() {
+		var record dockerNetworkListRecord
+		if json.Unmarshal(scanner.Bytes(), &record) != nil { snapshot.Warnings = append(snapshot.Warnings, "Docker returned an invalid network list entry"); continue }
+		if record.ID == "" { continue }
+		ids = append(ids, record.ID)
+		snapshot.DockerNetworks = append(snapshot.DockerNetworks, DockerNetwork{ID: record.ID, Name: record.Name, Driver: record.Driver, Scope: record.Scope})
+	}
+	if scanner.Err() != nil { snapshot.Warnings = append(snapshot.Warnings, "Docker network list exceeded the inventory limit") }
+	byID := make(map[string]int, len(snapshot.DockerNetworks))
+	for i, network := range snapshot.DockerNetworks { byID[network.ID] = i }
+	for start := 0; start < len(ids); start += 20 {
+		end := start + 20
+		if end > len(ids) { end = len(ids) }
+		args := append([]string{"network", "inspect"}, ids[start:end]...)
+		inspect, err := h.runner.Run(ctx, "docker", args...)
+		if err != nil { snapshot.Warnings = append(snapshot.Warnings, "some Docker network details are unavailable"); continue }
+		var records []dockerNetworkInspectRecord
+		if json.Unmarshal(inspect, &records) != nil { snapshot.Warnings = append(snapshot.Warnings, "some Docker network details returned invalid JSON"); continue }
+		for _, record := range records {
+			index, exists := byID[record.ID]
+			if !exists { continue }
+			network := &snapshot.DockerNetworks[index]
+			network.Internal = record.Internal
+			network.Attachable = record.Attachable
+			for _, ipam := range record.IPAM.Config {
+				if ipam.Subnet != "" { network.Subnets = append(network.Subnets, ipam.Subnet) }
+				if ipam.Gateway != "" { network.Gateways = append(network.Gateways, ipam.Gateway) }
+			}
+			sort.Strings(network.Subnets)
+			sort.Strings(network.Gateways)
+		}
+	}
+}
 func toolPath(tools []Tool,name string)(string,bool){for _,tool:=range tools{if tool.Name==name&&tool.Path!=""{return tool.Path,true}};return "",false}
 func rawString(value json.RawMessage)string{if len(value)==0||string(value)=="null"{return ""};var text string;if json.Unmarshal(value,&text)==nil{return text};return string(value)}
 func splitFlags(flags string)[]string{if strings.TrimSpace(flags)==""{return nil};parts:=strings.Fields(flags);sort.Strings(parts);return parts}
