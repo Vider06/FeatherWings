@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -72,7 +73,61 @@ func (f *fakeFeatherProxyClient) Do(_ context.Context, method, path string, _ ur
 }
 
 func featherProxyTopology(revision uint64, publicKey string) []byte {
-	return []byte(`{"revision":` + jsonNumber(revision) + `,"mesh":{"subnet":"10.250.0.0/16"},"peers":[{"id":"node-a","public_key":"` + publicKey + `","mesh_ip":"10.250.0.1"}],"networks":[],"proxies":[]}`)
+	return []byte(`{"revision":` + strconv.FormatUint(revision, 10) + `,"mesh":{"subnet":"10.250.0.0/16"},"peers":[{"id":"node-a","public_key":"` + publicKey + `","mesh_ip":"10.250.0.1"}],"networks":[],"proxies":[]}`)
 }
 
-func jsonNumber(value uint64) string { return strings.TrimSpace(strings.ReplaceAll(strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(strings.TrimSpace(strings.ReplaceAll(strings.TrimSpace(strings.TrimSpace(strings.TrimSpace("")), " ", "")), " ", "")), " ", ""), " ", "")) }
+func installFeatherProxyTestManager(t *testing.T, client *fakeFeatherProxyClient) {
+	t.Helper()
+	previous := networkmanager.Default()
+	manager, err := networkmanager.New(networkmanager.Options{Drivers: []networkmanager.Driver{networkmanager.NewFeatherProxyTopologyDriver(client)}})
+	if err != nil { t.Fatal(err) }
+	networkmanager.SetDefault(manager)
+	t.Cleanup(func() { networkmanager.SetDefault(previous) })
+}
+
+func TestProxyFeatherProxyTopologyUsesTransactionalManager(t *testing.T) {
+	agent := &fakeFeatherProxyClient{topology: featherProxyTopology(1, "node-key")}
+	installFeatherProxyTestManager(t, agent)
+	r := featherProxyTestRouter(t, config.FeatherProxyConfiguration{Enabled: true, Url: "http://127.0.0.1:1", Token: "agent-token", Timeout: 2})
+	requested := featherProxyTopology(2, "node-key")
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodPut, "/api/featherproxy/topology", strings.NewReader(string(requested))))
+	if w.Code != http.StatusOK { t.Fatalf("expected transactional topology success, got %d: %s", w.Code, w.Body.String()) }
+	if agent.puts != 1 { t.Fatalf("expected exactly one agent topology update, got %d", agent.puts) }
+	var applied struct { Revision uint64 `json:"revision"` }
+	if err := json.Unmarshal(agent.topology, &applied); err != nil { t.Fatal(err) }
+	if applied.Revision != 2 { t.Fatalf("expected topology revision 2, got %d", applied.Revision) }
+}
+
+func TestProxyFeatherProxyTopologyRejectsPublicPeerIdentityChange(t *testing.T) {
+	agent := &fakeFeatherProxyClient{topology: featherProxyTopology(1, "node-key")}
+	installFeatherProxyTestManager(t, agent)
+	r := featherProxyTestRouter(t, config.FeatherProxyConfiguration{Enabled: true, Url: "http://127.0.0.1:1", Token: "agent-token", Timeout: 2})
+	requested := featherProxyTopology(2, "different-public-key")
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodPut, "/api/featherproxy/topology", strings.NewReader(string(requested))))
+	if w.Code != http.StatusConflict { t.Fatalf("expected immutable public identity conflict, got %d: %s", w.Code, w.Body.String()) }
+	if agent.puts != 0 { t.Fatalf("unsafe topology must not reach agent, got %d writes", agent.puts) }
+}
+
+func TestProxyFeatherProxyForwardsReadOnlyRequests(t *testing.T) {
+	var gotAuth, gotPath string
+	agent := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth = r.Header.Get("Authorization"); gotPath = r.Method + " " + r.URL.Path
+		w.Header().Set("Content-Type", "application/json"); w.WriteHeader(http.StatusConflict); _, _ = w.Write([]byte(`{"error":"stale revision"}`))
+	}))
+	defer agent.Close()
+	r := featherProxyTestRouter(t, config.FeatherProxyConfiguration{Enabled: true, Url: agent.URL, Token: "agent-token", Timeout: 2})
+	w := httptest.NewRecorder(); r.ServeHTTP(w, httptest.NewRequest("GET", "/api/featherproxy/system", nil))
+	if w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), "stale revision") { t.Fatalf("expected agent response passthrough, got %d %s", w.Code, w.Body.String()) }
+	if gotAuth != "Bearer agent-token" || gotPath != "GET /api/v1/system" { t.Fatalf("unexpected forwarded request: %q %q", gotAuth, gotPath) }
+	w = httptest.NewRecorder(); r.ServeHTTP(w, httptest.NewRequest("GET", "/api/featherproxy/metrics", nil))
+	if w.Code != http.StatusNotFound { t.Fatalf("expected 404 for disallowed route, got %d", w.Code) }
+}
+
+func TestProxyFeatherProxyUnreachable(t *testing.T) {
+	previous := networkmanager.Default(); networkmanager.SetDefault(nil); defer networkmanager.SetDefault(previous)
+	r := featherProxyTestRouter(t, config.FeatherProxyConfiguration{Enabled: true, Url: "http://127.0.0.1:1", Token: "t", Timeout: 1})
+	w := httptest.NewRecorder(); r.ServeHTTP(w, httptest.NewRequest("GET", "/api/featherproxy/system", nil))
+	if w.Code != http.StatusBadGateway { t.Fatalf("expected 502, got %d", w.Code) }
+}
