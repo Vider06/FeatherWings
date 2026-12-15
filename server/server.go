@@ -301,7 +301,7 @@ func (s *Server) Sync() error {
 			return errors.WithStackIf(err)
 		}
 		s.cfg.mu.RLock()
-		currentAllocations := s.cfg.Allocations
+		currentAllocations := s.cfg.AllocationsSnapshot()
 		s.cfg.mu.RUnlock()
 		current := networkmanager.BindingsFromAllocations(s.ID(), currentAllocations)
 		proposed := networkmanager.BindingsFromAllocations(s.ID(), incoming.Allocations)
