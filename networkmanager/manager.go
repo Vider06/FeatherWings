@@ -154,8 +154,12 @@ func (m *Manager) ApplyContract(ctx context.Context,coordinator *Coordinator,des
 			if m.store != nil { if saveErr := m.store.Save(context.WithoutCancel(ctx), recovered); saveErr != nil { err = fmt.Errorf("%w; persist restored contract: %v", err, saveErr); recoveryOK = false } }
 		}
 		if recoveryOK {
-			m.contract = cloneContract(recovered)
-			m.protected, _ = EffectiveReservations(recovered)
+			if effectiveRecovered, effectiveErr := EffectiveReservations(recovered); effectiveErr != nil {
+				err = fmt.Errorf("%w; restored contract has invalid protected listeners: %v", err, effectiveErr)
+			} else {
+				m.contract = cloneContract(recovered)
+				m.protected = effectiveRecovered
+			}
 		}
 	}
 	return result,err
