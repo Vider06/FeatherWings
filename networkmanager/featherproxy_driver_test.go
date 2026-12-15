@@ -112,3 +112,21 @@ func TestFeatherProxyTopologyDriverRollbackUsesNewRevisionAndRecoversContract(t 
 	if recoveredTopology.Revision != 3 || storedTopology.Revision != 3 { t.Fatalf("manager and store must track rollback revision 3: manager=%d store=%d", recoveredTopology.Revision, storedTopology.Revision) }
 }
 
+
+func TestFeatherProxyListenersBecomeProtectedAllocationPorts(t *testing.T) {
+	raw := topologyFixture(1, "100.96.0.1", "node-key", "203.0.113.10:25565", "10.20.0.10:25565")
+	reservations, err := FeatherProxyReservations(raw); if err != nil { t.Fatal(err) }
+	if len(reservations) != 1 || reservations[0].Name != "featherproxy:proxy-a" || reservations[0].Port != 25565 { t.Fatalf("unexpected proxy reservations: %+v", reservations) }
+	conflicts := FindAllocationConflicts(reservations, []AllocationBinding{{ServerID:"server-a", Address:"0.0.0.0", Port:25565, Protocol:ProtocolTCP}})
+	if len(conflicts) != 1 { t.Fatalf("expected allocation conflict with FeatherProxy listener, got %+v", conflicts) }
+}
+
+func TestManagerRejectsNewProxyListenerThatConflictsWithServerAllocation(t *testing.T) {
+	initial := topologyFixture(1, "100.96.0.1", "node-key", "203.0.113.10:25565", "10.20.0.10:25565")
+	desired := topologyFixture(2, "100.96.0.1", "node-key", "203.0.113.10:25565", "10.20.0.11:25565")
+	agent := &fakeTopologyAgent{raw: initial}
+	manager, err := New(Options{Drivers: []Driver{NewFeatherProxyTopologyDriver(agent)}, Allocations: func() []AllocationBinding { return []AllocationBinding{{ServerID:"server-a", Address:"0.0.0.0", Port:25565, Protocol:ProtocolTCP}} }})
+	if err != nil { t.Fatal(err) }
+	if _, err := manager.ApplyFeatherProxyTopology(context.Background(), desired); err == nil { t.Fatal("expected proxy listener allocation conflict") }
+	if agent.puts != 0 { t.Fatalf("conflicting topology must not reach agent, got %d writes", agent.puts) }
+}
