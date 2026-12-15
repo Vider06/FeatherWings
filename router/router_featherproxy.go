@@ -104,7 +104,16 @@ func proxyFeatherProxy(c *gin.Context) {
 		result, err := manager.ApplyFeatherProxyTopology(ctx, topologyBody)
 		if err != nil {
 			log.WithError(err).Warn("router: transactional FeatherProxy topology update failed")
-			abortWithError(c, http.StatusConflict, err.Error())
+			var validationErr *networkmanager.FeatherProxyTopologyValidationError
+			var applyErr *networkmanager.FeatherProxyTopologyApplyError
+			switch {
+			case errors.As(err, &validationErr):
+				abortWithError(c, http.StatusBadRequest, validationErr.Error())
+			case errors.As(err, &applyErr):
+				abortWithError(c, http.StatusBadGateway, applyErr.Error())
+			default:
+				abortWithError(c, http.StatusConflict, err.Error())
+			}
 			return
 		}
 		revision := uint64(0)
