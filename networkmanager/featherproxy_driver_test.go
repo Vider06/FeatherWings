@@ -52,7 +52,7 @@ func topologyFixture(revision uint64, meshIP, publicKey, listen, target string) 
 	key := make([]byte, 32)
 	for i := range key { key[i] = byte(len(publicKey)) }
 	publicKey = base64.StdEncoding.EncodeToString(key)
-	return []byte(`{"revision":` + strconv.FormatUint(revision, 10) + `,"mesh":{"subnet":"100.96.0.0/16"},"peers":[{"id":"node-a","public_key":"` + publicKey + `","mesh_ip":"` + meshIP + `","endpoint":"198.51.100.10:51820"}],"networks":[{"id":"private-a","name":"Private A","subnet":"10.20.0.0/24","slices":{"node-a":"10.20.0.0/24"},"policy":"allow","members":[{"server_uuid":"server-a","node_id":"node-a","ip":"10.20.0.10"}]}],"proxies":[{"id":"proxy-a","node_id":"node-a","protocol":"tcp","listen":"` + listen + `","target":"` + target + `"}]}`)
+	return []byte(`{"revision":` + strconv.FormatUint(revision, 10) + `,"mesh":{"subnet":"100.96.0.0/16"},"peers":[{"id":"node-a","public_key":"` + publicKey + `","mesh_ip":"` + meshIP + `","endpoint":"198.51.100.10:51820"}],"networks":[{"id":"private-a","name":"Private A","subnet":"10.20.0.0/24","slices":{"node-a":"10.20.0.0/24"},"policy":"allow","members":[{"server_uuid":"server-a","node_id":"node-a","ip":"10.20.0.10"}],"rules":[{"from":"*","to":"server-a","protocol":"any","ports":"25565-25570"}]}],"proxies":[{"id":"proxy-a","node_id":"node-a","protocol":"tcp","listen":"` + listen + `","target":"` + target + `"}]}`)
 }
 
 func TestFeatherProxyTopologyValidationAllowsInternalRouteChanges(t *testing.T) {
@@ -129,4 +129,11 @@ func TestManagerRejectsNewProxyListenerThatConflictsWithServerAllocation(t *test
 	if err != nil { t.Fatal(err) }
 	if _, err := manager.ApplyFeatherProxyTopology(context.Background(), desired); err == nil { t.Fatal("expected proxy listener allocation conflict") }
 	if agent.puts != 0 { t.Fatalf("conflicting topology must not reach agent, got %d writes", agent.puts) }
+}
+
+func TestFeatherProxyTopologyRulesMatchPanelRuleSubjects(t *testing.T) {
+	valid := topologyFixture(1, "100.96.0.1", "node-key", "203.0.113.10:25565", "10.20.0.10:25565")
+	if _, err := decodeFeatherProxyTopology(valid); err != nil { t.Fatalf("Panel-compatible alias and wildcard rule should be valid: %v", err) }
+	invalid := strings.Replace(string(valid), `"from":"*"`, `"from":"10.0.0.0/8"`, 1)
+	if _, err := decodeFeatherProxyTopology([]byte(invalid)); err == nil { t.Fatal("IP CIDRs must not be accepted as rule subjects; Panel accepts aliases and server UUIDs") }
 }
