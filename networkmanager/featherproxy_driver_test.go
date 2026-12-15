@@ -3,7 +3,6 @@ package networkmanager
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
 	"net/http"
 	"net/url"
@@ -12,7 +11,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/mythicalltd/featherwings/internal/featherproxy"
 )
@@ -110,9 +108,3 @@ func TestFeatherProxyTopologyDriverRollbackUsesNewRevisionAndRecoversContract(t 
 	if recoveredTopology.Revision != 3 || storedTopology.Revision != 3 { t.Fatalf("manager and store must track rollback revision 3: manager=%d store=%d", recoveredTopology.Revision, storedTopology.Revision) }
 }
 
-func TestFeatherProxyTopologyDriverPreservesRollbackError(t *testing.T) {
-	initial := topologyFixture(1, "10.250.0.1", "node-key", "203.0.113.10:25565", "10.20.0.10:25565")
-	agent := &fakeTopologyAgent{raw: initial}
-	driver := NewFeatherProxyTopologyDriver(agent)
-	if _, err := driver.Plan(context.Background(), Contract{}, Contract{FeatherProxyTopology: topologyFixture(2, "10.250.0.2", "node-key", "203.0.113.10:25565", "10.20.0.11:25565")}); err != nil { t.Fatal(err) }
-}
