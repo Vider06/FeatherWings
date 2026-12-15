@@ -100,7 +100,7 @@ func (d *featherProxyTopologyDriver) HealthCheck(ctx context.Context, desired Co
 	actualRaw,err:=readFeatherProxyTopology(ctx,client);if err!=nil{return err}
 	actual,err:=decodeFeatherProxyTopology(actualRaw);if err!=nil{return fmt.Errorf("read applied FeatherProxy topology: %w",err)}
 	if actual.Revision!=expected.Revision{return fmt.Errorf("FeatherProxy topology endpoint expected revision %d, got %d",expected.Revision,actual.Revision)}
-	if err:=validateFeatherProxyTopologyTransition(expected,actual);err!=nil{return fmt.Errorf("FeatherProxy topology identity check failed: %w",err)}
+	if !sameFeatherProxyTopologyContent(expected, actual) { return fmt.Errorf("FeatherProxy applied topology does not match the requested document") }
 	return nil
 }
 
