@@ -48,6 +48,7 @@ func (d *featherProxyTopologyDriver) Plan(ctx context.Context, previous, desired
 	}
 	desiredTopology,err:=decodeFeatherProxyTopology(desired.FeatherProxyTopology);if err!=nil{return DriverPlan{},err}
 	if desiredTopology.Revision==0{return DriverPlan{},fmt.Errorf("desired FeatherProxy topology revision must be greater than zero")}
+	if desiredTopology.Revision==^uint64(0){return DriverPlan{},fmt.Errorf("desired FeatherProxy topology revision leaves no safe rollback revision")}
 	client,err:=d.getClient();if err!=nil{return DriverPlan{},fmt.Errorf("FeatherProxy agent is unavailable: %w",err)}
 	system,err:=client.System(ctx);if err!=nil{return DriverPlan{},fmt.Errorf("read FeatherProxy agent status: %w",err)}
 	if !system.Capabilities["private_networks"]{return DriverPlan{},fmt.Errorf("FeatherProxy agent does not advertise private_networks capability")}
