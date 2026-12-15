@@ -41,6 +41,7 @@ type Endpoint struct {
 type Contract struct {
 	Reservations []Reservation `json:"reservations,omitempty"`
 	Endpoints []Endpoint `json:"endpoints,omitempty"`
+	FeatherProxyTopology json.RawMessage `json:"featherproxy_topology,omitempty"`
 }
 
 type Interface struct {
