@@ -203,6 +203,20 @@ func portsOverlap(leftAddress string, leftPort int, leftProtocol Protocol, right
 	if left == right {
 		return true
 	}
+	leftIP, leftErr := netip.ParseAddr(left)
+	rightIP, rightErr := netip.ParseAddr(right)
+	if leftErr == nil && rightErr == nil {
+		if leftIP.IsUnspecified() {
+			if leftIP.Is4() { return rightIP.Is4() }
+			// An IPv6 wildcard may also accept IPv4-mapped traffic on dual-stack hosts.
+			return true
+		}
+		if rightIP.IsUnspecified() {
+			if rightIP.Is4() { return leftIP.Is4() }
+			return true
+		}
+		return false
+	}
 	return isWildcard(left) || isWildcard(right)
 }
 
