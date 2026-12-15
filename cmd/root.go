@@ -299,9 +299,16 @@ func rootCmdRun(cmd *cobra.Command, _ []string) {
 			Name: configured.Name, Address: configured.Address, Port: configured.Port, Protocol: protocol, Owner: configured.Owner,
 		})
 	}
+	contractStore, err := networkmanager.NewFileContractStore(filepath.Join(config.Get().System.RootDirectory, "network-contract.json"))
+	if err != nil {
+		log.WithError(err).Fatal("failed to initialize network contract store")
+		return
+	}
+
 	networkManager, err := networkmanager.New(networkmanager.Options{
 		ProtectedPorts: protectedPorts,
 		AllocationFirewall: allocReconciler,
+		Store: contractStore,
 		Allocations: func() []networkmanager.AllocationBinding {
 			servers := manager.All()
 			out := make([]networkmanager.AllocationBinding, 0)
