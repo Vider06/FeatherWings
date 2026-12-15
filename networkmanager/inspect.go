@@ -72,6 +72,7 @@ func (hostInspector) Inspect(ctx context.Context) (HostSnapshot, error) {
 		}
 		snapshot.Tools = append(snapshot.Tools, tool)
 	}
+	if err := ctx.Err(); err != nil { return HostSnapshot{}, err }
 	return snapshot, nil
 }
 
