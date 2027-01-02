@@ -102,3 +102,23 @@ func TestFileTransactionHistoryStoreRejectsTrailingJSON(t *testing.T) {
  if err!=nil { t.Fatal(err) }
  if _,err:=store.Load(context.Background());err==nil { t.Fatal("expected trailing JSON to be rejected") }
 }
+
+
+func TestHistoricalRollbackBridgeStageRestoresPreviousDockerResourcesBeforeRoutes(t *testing.T) {
+ drainStage:=Contract{
+  ManagedDockerNetworks:[]ManagedDockerNetwork{{ID:"new-network",Name:"new-bridge",Driver:"bridge"}},
+  ManagedDockerAttachments:[]ManagedDockerAttachment{{ID:"new-attachment",NetworkID:"new-network",ContainerID:"new-container"}},
+ }
+ previous:=Contract{
+  ManagedRoutes:[]ManagedRoute{{ID:"old-route",Destination:"10.80.0.0/16",Device:"br-old",Table:10080,Metric:10}},
+  ManagedDockerNetworks:[]ManagedDockerNetwork{{ID:"old-network",Name:"old-bridge",Driver:"bridge"}},
+  ManagedDockerAttachments:[]ManagedDockerAttachment{{ID:"old-attachment",NetworkID:"old-network",ContainerID:"old-container"}},
+ }
+ stage:=historicalRollbackBridgeStage(drainStage,previous)
+ if len(stage.ManagedRoutes)!=0{t.Fatal("Docker bridge restoration stage must keep routes drained")}
+ if len(stage.ManagedDockerNetworks)!=1||stage.ManagedDockerNetworks[0].ID!="old-network"{t.Fatalf("expected previous Docker bridge to be restored, got %+v",stage.ManagedDockerNetworks)}
+ if len(stage.ManagedDockerAttachments)!=1||stage.ManagedDockerAttachments[0].ID!="old-attachment"{t.Fatalf("expected previous Docker attachments to be restored, got %+v",stage.ManagedDockerAttachments)}
+ if len(drainStage.ManagedDockerNetworks)!=1||drainStage.ManagedDockerNetworks[0].ID!="new-network"{t.Fatal("building the bridge stage must not mutate the drain stage")}
+ approvals:=historicalDockerTransitionApprovals(drainStage,stage)
+ if len(approvals)!=4{t.Fatalf("expected approvals for both removed and restored Docker resources, got %v",approvals)}
+}

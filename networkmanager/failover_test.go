@@ -126,6 +126,9 @@ func TestFailoverProbeTargetMustUseManagedRoute(t *testing.T) {
 	}
 	group:=ManagedFailoverGroup{ID:"wan",PrimaryRouteID:"primary",BackupRouteID:"backup",ProbeTarget:"203.0.113.1",IntervalSeconds:15,TimeoutSeconds:2,ProbeCount:2,MaxLossPercent:20,FailureThreshold:3,RecoveryThreshold:4,PreferredMetric:100,StandbyMetric:200}
 	if err:=validateManagedFailoverGroup(group,routes);err==nil||!strings.Contains(err.Error(),"inside the managed route"){t.Fatalf("expected out-of-route probe target rejection, got %v",err)}
+	group.ProbeTarget="10.1.1.1"
+	routes["more-specific"]=ManagedRoute{ID:"more-specific",Destination:"10.1.0.0/16",Device:"eth2",Table:10080,Metric:50}
+	if err:=validateManagedFailoverGroup(group,routes);err==nil||!strings.Contains(err.Error(),"more-specific"){t.Fatalf("expected more-specific route capture rejection, got %v",err)}
 }
 
 func TestFailoverGroupRequiresManagedPolicyRuleForItsTable(t *testing.T) {

@@ -9,6 +9,7 @@ import (
  "io"
  "os"
  "path/filepath"
+ "sort"
  "strings"
  "sync"
  "time"
@@ -469,27 +470,28 @@ func (m *Manager) RollbackTransaction(ctx context.Context,id string)(Transaction
   matches,currentRevision,desiredRevision,compareErr:=contractsEqualExceptFeatherProxyRevision(current,record.Desired)
   atDesired=compareErr==nil&&matches&&currentRevision>desiredRevision
  }
- atDrainedStage:=len(removedRoutes)>0&&contractsPersistedEqualIgnoringReservations(current,intermediate)
- if len(removedRoutes)>0&&!atDrainedStage{
-  matches,currentRevision,stageRevision,compareErr:=contractsEqualExceptFeatherProxyRevision(current,intermediate)
-  atDrainedStage=compareErr==nil&&matches&&currentRevision>stageRevision
+ if atDesired&&len(current.FeatherProxyTopology)>0&&len(intermediate.FeatherProxyTopology)>0{
+  intermediate.FeatherProxyTopology=append([]byte(nil),current.FeatherProxyTopology...)
  }
- if !atDesired&&!atDrainedStage{
+ bridgeStage:=historicalRollbackBridgeStage(intermediate,record.Previous)
+ needsDrainStage:=!contractsPersistedEqualIgnoringReservations(intermediate,record.Desired)
+ needsBridgeStage:=!contractsPersistedEqualIgnoringReservations(bridgeStage,intermediate)
+ stageRecordMatches:=false
+ if len(records)>0&&records[0].RollbackOfTransactionID==id{
+  stageRecordMatches=contractsMatchRollbackStage(records[0].Desired,intermediate)||contractsMatchRollbackStage(records[0].Desired,bridgeStage)
+ }
+ atDrainedStage:=needsDrainStage&&stageRecordMatches&&contractsMatchRollbackStage(current,intermediate)
+ atBridgeStage:=needsBridgeStage&&stageRecordMatches&&contractsMatchRollbackStage(current,bridgeStage)
+ if atDesired&&len(records)>0&&records[0].ID!=record.ID&&!stageRecordMatches{
+  return TransactionResult{},fmt.Errorf("a later transaction superseded %q; refusing historical rollback",id)
+ }
+ if !atDesired&&!atDrainedStage&&!atBridgeStage{
   return TransactionResult{},fmt.Errorf("network contract changed since transaction %q; refusing stale rollback",id)
  }
- if atDesired && len(records) > 0 && records[0].ID != record.ID {
-  return TransactionResult{}, fmt.Errorf("a later transaction superseded %q; refusing historical rollback", id)
+ if (atDrainedStage||atBridgeStage)&&(len(records)==0||records[0].RollbackOfTransactionID!=id||!records[0].Result.Committed){
+  return TransactionResult{},fmt.Errorf("historical rollback stage for %q is not backed by a committed provenance record",id)
  }
- if atDrainedStage {
-  if len(records) == 0 || records[0].RollbackOfTransactionID != id || !records[0].Result.Committed ||
-   !contractsPersistedEqualIgnoringReservations(records[0].Desired, intermediate) {
-   return TransactionResult{}, fmt.Errorf("the current drained state was not produced by the requested historical rollback; refusing to resume")
-  }
- }
- if atDesired && len(current.FeatherProxyTopology) > 0 && len(intermediate.FeatherProxyTopology) > 0 {
-  intermediate.FeatherProxyTopology = append([]byte(nil), current.FeatherProxyTopology...)
- }
- if atDesired&&len(removedRoutes)>0{
+ if atDesired&&needsDrainStage{
   stageApprovals:=make([]string,0,len(removedRoutes)*2)
   for routeID:=range removedRoutes{stageApprovals=append(stageApprovals,"route:"+routeID)}
   for _,group:=range record.Desired.FailoverGroups{
@@ -497,20 +499,36 @@ func (m *Manager) RollbackTransaction(ctx context.Context,id string)(Transaction
    _,backupRemoved:=removedRoutes[group.BackupRouteID]
    if primaryRemoved||backupRemoved{stageApprovals=append(stageApprovals,"failover:"+group.ID)}
   }
-  m.rollbackStageFor = id
-  stageResult, stageErr := m.applyContractLocked(ctx,nil,intermediate,stageApprovals)
-  m.rollbackStageFor = ""
-  if stageErr != nil {
-   return TransactionResult{},fmt.Errorf("drain routes before historical rollback: %w",stageErr)
+  m.rollbackStageFor=id
+  stageResult,stageErr:=m.applyContractLocked(ctx,nil,intermediate,stageApprovals)
+  m.rollbackStageFor=""
+  if stageErr!=nil{return TransactionResult{},fmt.Errorf("drain routes before historical rollback: %w",stageErr)}
+  if !stageResult.Committed{return TransactionResult{},fmt.Errorf("route-drain stage for historical rollback %q did not commit",id)}
+  current=cloneContract(m.contract)
+  records,err=m.historyStore.Load(ctx)
+  if err!=nil{return TransactionResult{},fmt.Errorf("reload transaction history after route drain: %w",err)}
+  if len(records)==0||records[0].RollbackOfTransactionID!=id||!records[0].Result.Committed||!contractsMatchRollbackStage(records[0].Desired,intermediate){
+   return TransactionResult{},fmt.Errorf("route-drain stage for historical rollback %q was not recorded with its rollback provenance",id)
   }
-  if !stageResult.Committed { return TransactionResult{}, fmt.Errorf("route-drain stage for historical rollback %q did not commit", id) }
+  atDrainedStage=true
+  atDesired=false
+ }
+ if (atDesired||atDrainedStage)&&needsBridgeStage{
+  bridgeApprovals:=historicalDockerTransitionApprovals(current,bridgeStage)
+  m.rollbackStageFor=id
+  bridgeResult,bridgeErr:=m.applyContractLocked(ctx,nil,bridgeStage,bridgeApprovals)
+  m.rollbackStageFor=""
+  if bridgeErr!=nil{return TransactionResult{},fmt.Errorf("restore historical Docker bridges before routes: %w",bridgeErr)}
+  if !bridgeResult.Committed{return TransactionResult{},fmt.Errorf("Docker-bridge restoration stage for historical rollback %q did not commit",id)}
   current=cloneContract(m.contract)
-  records, err = m.historyStore.Load(ctx)
-  if err != nil { return TransactionResult{}, fmt.Errorf("reload transaction history after route drain: %w", err) }
- }else if atDrainedStage{
-  // A previous attempt committed this exact drain. Continue from it
-  // instead of rejecting it as a stale contract or draining twice.
-  current=cloneContract(m.contract)
+  records,err=m.historyStore.Load(ctx)
+  if err!=nil{return TransactionResult{},fmt.Errorf("reload transaction history after Docker-bridge restoration: %w",err)}
+  if len(records)==0||records[0].RollbackOfTransactionID!=id||!records[0].Result.Committed||!contractsMatchRollbackStage(records[0].Desired,bridgeStage){
+   return TransactionResult{},fmt.Errorf("Docker-bridge restoration stage for historical rollback %q was not recorded with its rollback provenance",id)
+  }
+  atBridgeStage=true
+  atDrainedStage=false
+  atDesired=false
  }
 
  allowed:=make([]string,0)
@@ -620,5 +638,40 @@ func (m *Manager) RepairInterruptedTransaction(ctx context.Context,id string)(Tr
 	}()
 	if repairErr!=nil{return TransactionRecoveryStatus{},repairErr}
 	return m.VerifyInterruptedTransaction(ctx,id)
+}
+
+
+
+func historicalRollbackBridgeStage(drainStage, previous Contract) Contract {
+ stage:=cloneContract(drainStage)
+ stage.ManagedDockerNetworks=append([]ManagedDockerNetwork(nil),previous.ManagedDockerNetworks...)
+ stage.ManagedDockerAttachments=append([]ManagedDockerAttachment(nil),previous.ManagedDockerAttachments...)
+ return stage
+}
+
+func historicalDockerTransitionApprovals(from,to Contract) []string {
+ seen:=make(map[string]struct{})
+ fromNetworks:=make(map[string]ManagedDockerNetwork,len(from.ManagedDockerNetworks))
+ toNetworks:=make(map[string]ManagedDockerNetwork,len(to.ManagedDockerNetworks))
+ for _,network:=range from.ManagedDockerNetworks{fromNetworks[network.ID]=network}
+ for _,network:=range to.ManagedDockerNetworks{toNetworks[network.ID]=network}
+ for id,network:=range fromNetworks{next,ok:=toNetworks[id];if !ok||!sameManagedDockerNetworkSpec(network,next){seen["docker-network:"+id]=struct{}{}}}
+ for id,network:=range toNetworks{previous,ok:=fromNetworks[id];if !ok||!sameManagedDockerNetworkSpec(previous,network){seen["docker-network:"+id]=struct{}{}}}
+ fromAttachments:=make(map[string]ManagedDockerAttachment,len(from.ManagedDockerAttachments))
+ toAttachments:=make(map[string]ManagedDockerAttachment,len(to.ManagedDockerAttachments))
+ for _,attachment:=range from.ManagedDockerAttachments{fromAttachments[attachment.ID]=attachment}
+ for _,attachment:=range to.ManagedDockerAttachments{toAttachments[attachment.ID]=attachment}
+ for id,attachment:=range fromAttachments{next,ok:=toAttachments[id];if !ok||!sameManagedDockerAttachment(attachment,next){seen["docker-attachment:"+id]=struct{}{}}}
+ for id,attachment:=range toAttachments{previous,ok:=fromAttachments[id];if !ok||!sameManagedDockerAttachment(previous,attachment){seen["docker-attachment:"+id]=struct{}{}}}
+ approvals:=make([]string,0,len(seen))
+ for approval:=range seen{approvals=append(approvals,approval)}
+ sort.Strings(approvals)
+ return approvals
+}
+
+func contractsMatchRollbackStage(actual,expected Contract) bool {
+ if contractsPersistedEqualIgnoringReservations(actual,expected){return true}
+ matches,actualRevision,expectedRevision,err:=contractsEqualExceptFeatherProxyRevision(actual,expected)
+ return err==nil&&matches&&actualRevision>expectedRevision
 }
 

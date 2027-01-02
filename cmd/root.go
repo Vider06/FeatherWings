@@ -86,6 +86,10 @@ func Execute() {
 	}
 }
 
+func shouldReserveAutoTLSHTTPChallenge(autoTLS, fastDLEnabled bool, fastDLPort int) bool {
+	return autoTLS && !(fastDLEnabled && fastDLPort == 80)
+}
+
 func init() {
 	rootCommand.PersistentFlags().StringVar(&configPath, "config", config.DefaultLocation, "set the location for the configuration file")
 	rootCommand.PersistentFlags().BoolVar(&debug, "debug", false, "pass in order to run wings in debug mode")
@@ -305,7 +309,7 @@ func rootCmdRun(cmd *cobra.Command, _ []string) {
 			autoTLS = false
 		}
 	}
-	if autoTLS && !(config.Get().System.FastDL.Enabled && config.Get().System.FastDL.Port == 80) {
+	if shouldReserveAutoTLSHTTPChallenge(autoTLS,config.Get().System.FastDL.Enabled,config.Get().System.FastDL.Port) {
 		protectedPorts = append(protectedPorts, networkmanager.Reservation{
 			Name: "wings-auto-tls-http-challenge", Address: "::", Port: 80, Protocol: networkmanager.ProtocolTCP, Owner: "featherwings",
 		})

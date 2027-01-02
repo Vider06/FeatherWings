@@ -276,8 +276,8 @@ func decodeIPRouteScope(raw json.RawMessage)(string,error){
 	if len(raw)==0||strings.TrimSpace(string(raw))=="null"{return "",nil}
 	var value string
 	if err:=json.Unmarshal(raw,&value);err==nil{return strings.TrimSpace(value),nil}
-	var number json.Number
-	if err:=json.Unmarshal(raw,&number);err==nil{return number.String(),nil}
+	numeric:=strings.TrimSpace(string(raw))
+	if _,err:=strconv.ParseUint(numeric,10,8);err==nil{return numeric,nil}
 	return "",fmt.Errorf("route scope must be a string, integer, or null")
 }
 
