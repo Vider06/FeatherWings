@@ -38,6 +38,7 @@ func (r *tableProbeCommandRunner) LookPath(name string) (string,error) {
 func (r *tableProbeCommandRunner) Run(_ context.Context,path string,args ...string)([]byte,error) {
 	r.commands=append(r.commands,append([]string{path},args...))
 	if path=="/bin/ping" { return []byte("1 packets transmitted, 1 received, 0% packet loss\nrtt min/avg/max/mdev = 1.0/1.0/1.0/0.0 ms"),nil }
+	if path=="/sbin/ip"&&len(args)>=2&&args[len(args)-2]=="rule"&&args[len(args)-1]=="show" { return []byte("[]"),nil }
 	return nil,nil
 }
 func TestICMPFailoverProbeSelectsManagedTable(t *testing.T) {
@@ -45,15 +46,15 @@ func TestICMPFailoverProbeSelectsManagedTable(t *testing.T) {
 	runner:=&tableProbeCommandRunner{}
 	ok,_,loss,err:=(ICMPFailoverProbeRunner{Runner:runner}).ProbeTable(context.Background(),"lo","127.0.0.1",10080,1,1)
 	if err!=nil||!ok||loss!=0 { t.Fatalf("table-bound probe failed: ok=%v loss=%v err=%v",ok,loss,err) }
-	if len(runner.commands)!=3 { t.Fatalf("expected add rule, ping, and delete rule; got %#v",runner.commands) }
-	if runner.commands[0][1]!="-4"||runner.commands[0][2]!="rule"||runner.commands[0][3]!="add"||runner.commands[0][9]!="10080" {
-		t.Fatalf("probe did not add the managed-table rule: %#v",runner.commands[0])
+	if len(runner.commands)!=5 { t.Fatalf("expected two stale-rule inventories, add rule, ping, and delete rule; got %#v",runner.commands) }
+	if runner.commands[2][1]!="-4"||runner.commands[2][2]!="rule"||runner.commands[2][3]!="add"||runner.commands[2][9]!="10080" {
+		t.Fatalf("probe did not add the managed-table rule: %#v",runner.commands[2])
 	}
-	pingArgs:=runner.commands[1]
+	pingArgs:=runner.commands[3]
 	foundMark:=false
 	for i,arg:=range pingArgs { if arg=="-m"&&i+1<len(pingArgs){foundMark=true} }
 	if !foundMark { t.Fatalf("ping was not marked for table selection: %#v",pingArgs) }
-	if runner.commands[2][3]!="del" { t.Fatalf("temporary table rule was not removed: %#v",runner.commands[2]) }
+	if runner.commands[4][3]!="del" { t.Fatalf("temporary table rule was not removed: %#v",runner.commands[4]) }
 }
 
 
