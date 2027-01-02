@@ -79,6 +79,18 @@ func TestIPForwardingDriverApplyHealthAndRollback(t *testing.T) {
 	}
 }
 
+func TestIPForwardingRepairRecoveryPlanRestoresCapturedBaseline(t *testing.T) {
+	if runtime.GOOS != "linux" { t.Skip("kernel sysctl driver tests are Linux-only") }
+	runner:=newForwardingFakeRunner()
+	driver:=NewIPForwardingDriver(runner)
+	desired:=Contract{ManagedForwarding:&ManagedForwardingPolicy{IPv4:boolPointer(true)}}
+	plan,err:=driver.Plan(context.Background(),Contract{},desired);if err!=nil{t.Fatal(err)}
+	if _,err:=driver.Apply(context.Background(),plan);err!=nil{t.Fatal(err)}
+	if !runner.values[ipv4ForwardingSysctl]{t.Fatal("forwarding sysctl was not changed before simulated interruption")}
+	if err:=driver.RepairRecoveryPlan(context.Background(),Contract{},plan);err!=nil{t.Fatal(err)}
+	if runner.values[ipv4ForwardingSysctl]{t.Fatal("explicit recovery repair did not restore the captured baseline")}
+}
+
 func TestIPForwardingDriverFailsClosedOnDrift(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		t.Skip("kernel sysctl driver tests are Linux-only")

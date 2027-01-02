@@ -189,6 +189,12 @@ func (d *IPForwardingDriver) RecoveryCheckPlan(ctx context.Context, previous Con
 	return nil
 }
 
+// RepairRecoveryPlan restores the runtime and persistent forwarding baseline
+// captured before an interrupted transaction. Verification remains read-only.
+func (d *IPForwardingDriver) RepairRecoveryPlan(ctx context.Context, previous Contract, plan DriverPlan) error {
+	return d.Rollback(ctx, plan, RollbackToken(plan.Opaque))
+}
+
 func (d *IPForwardingDriver) HealthCheck(ctx context.Context,desired Contract)error{
 	target:=forwardingTargets(desired.ManagedForwarding)
 	if len(target)>0 {
