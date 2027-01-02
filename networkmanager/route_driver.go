@@ -28,8 +28,13 @@ type routeDriverPlan struct {
 	Previous routeDriverState `json:"previous"`
 	Desired routeDriverState `json:"desired"`
 	PlannedDevices []string `json:"planned_devices,omitempty"`
+	FailoverPrimaryRoutes []ManagedRoute `json:"failover_primary_routes,omitempty"`
 }
-type routeRollbackToken struct { Previous routeDriverState `json:"previous"`; Desired routeDriverState `json:"desired"` }
+type routeRollbackToken struct {
+	Previous routeDriverState `json:"previous"`
+	Desired routeDriverState `json:"desired"`
+	FailoverPrimaryRoutes []ManagedRoute `json:"failover_primary_routes,omitempty"`
+}
 
 // IPRouteDriver manages only FeatherWings-owned routes and policy rules.
 type IPRouteDriver struct { runner CommandRunner }
@@ -42,7 +47,7 @@ func (d *IPRouteDriver) Name() string { return "linux-iproute" }
 
 func (d *IPRouteDriver) Plan(_ context.Context, previous, desired Contract) (DriverPlan,error) {
 	before,after:=routeStateFromContract(previous),routeStateFromContract(desired)
-	opaque,err:=json.Marshal(routeDriverPlan{Previous:before,Desired:after,PlannedDevices:plannedNetworkDevices(desired)})
+	opaque,err:=json.Marshal(routeDriverPlan{Previous:before,Desired:after,PlannedDevices:plannedNetworkDevices(desired),FailoverPrimaryRoutes:failoverPrimaryRoutes(previous,desired)})
 	if err!=nil{return DriverPlan{},fmt.Errorf("encode iproute plan: %w",err)}
 	changes:=append(managedRouteChanges(before.Routes,after.Routes),managedRuleChanges(before.Rules,after.Rules)...)
 	sort.Slice(changes,func(i,j int)bool{return changes[i].Resource<changes[j].Resource})
@@ -59,10 +64,13 @@ func (d *IPRouteDriver) Preflight(ctx context.Context,plan DriverPlan)error{
 	for _,device:=range payload.PlannedDevices{plannedDevices[device]=struct{}{}}
 	for _,managedRoute:=range payload.Desired.Routes{
 		if _,linkErr:=net.InterfaceByName(managedRoute.Device);linkErr!=nil{
-			if _,planned:=plannedDevices[managedRoute.Device];!planned{return fmt.Errorf("managed route %q references unavailable interface %q",managedRoute.ID,managedRoute.Device)}
+			if _,planned:=plannedDevices[managedRoute.Device];!planned && !isFailoverPrimaryRoute(payload.FailoverPrimaryRoutes, managedRoute.ID) {
+				return fmt.Errorf("managed route %q references unavailable interface %q",managedRoute.ID,managedRoute.Device)
+			}
 		}
 	}
-	live,err:=d.inspectManagedState(ctx,ipPath);if err!=nil{return fmt.Errorf("inspect existing managed routes and rules: %w",err)}
+	allowedLinkdown := failoverPrimaryRouteKeys(payload.FailoverPrimaryRoutes)
+	live,err:=d.inspectManagedState(ctx,ipPath,allowedLinkdown);if err!=nil{return fmt.Errorf("inspect existing managed routes and rules: %w",err)}
 	if !routeStateIsSubset(live,payload.Previous){return fmt.Errorf("managed routing state drifted from the persisted contract; refusing to overwrite unmanaged or externally changed routes/rules")}
 	return nil
 }
@@ -72,16 +80,22 @@ func (d *IPRouteDriver) Apply(ctx context.Context,plan DriverPlan)(RollbackToken
 	if len(payload.Previous.Routes)==0&&len(payload.Previous.Rules)==0&&len(payload.Desired.Routes)==0&&len(payload.Desired.Rules)==0{return nil,nil}
 	if runtime.GOOS!="linux"{return nil,fmt.Errorf("managed routes and policy rules are supported only on Linux")}
 	ipPath,err:=d.runner.LookPath("ip");if err!=nil{return nil,fmt.Errorf("locate iproute2: %w",err)}
-	live,err:=d.inspectManagedState(ctx,ipPath);if err!=nil{return nil,err}
-	if !routeStateIsSubset(live,payload.Previous){return nil,fmt.Errorf("managed routing state changed after preflight; refusing to overwrite externally changed routes or rules")}
-	if !sameRouteDriverState(live,payload.Previous){
-		if err:=d.applyStateDelta(ctx,ipPath,live,payload.Previous);err!=nil{return nil,fmt.Errorf("restore missing managed route baseline: %w",err)}
-		live,err=d.inspectManagedState(ctx,ipPath);if err!=nil{return nil,err}
-		if !sameRouteDriverState(live,payload.Previous){return nil,fmt.Errorf("managed route baseline could not be restored")}
+	allowedLinkdown := failoverPrimaryRouteKeys(payload.FailoverPrimaryRoutes)
+	live,err:=d.inspectManagedState(ctx,ipPath,allowedLinkdown);if err!=nil{return nil,err}
+	skipMissing := missingFailoverPrimaryRouteKeys(live,payload.FailoverPrimaryRoutes)
+	previousState := withoutFailoverPrimaryRoutes(payload.Previous,skipMissing)
+	desiredState := withoutFailoverPrimaryRoutes(payload.Desired,skipMissing)
+	liveComparable := withoutFailoverPrimaryRoutes(live,skipMissing)
+	if !routeStateIsSubset(liveComparable,previousState){return nil,fmt.Errorf("managed routing state changed after preflight; refusing to overwrite externally changed routes or rules")}
+	if !sameRouteDriverState(liveComparable,previousState){
+		if err:=d.applyStateDelta(ctx,ipPath,live,previousState);err!=nil{return nil,fmt.Errorf("restore missing managed route baseline: %w",err)}
+		live,err=d.inspectManagedState(ctx,ipPath,allowedLinkdown);if err!=nil{return nil,err}
+		liveComparable=withoutFailoverPrimaryRoutes(live,skipMissing)
+		if !sameRouteDriverState(liveComparable,previousState){return nil,fmt.Errorf("managed route baseline could not be restored")}
 	}
 	if len(plan.Changes)==0{return nil,nil}
-	token,err:=json.Marshal(routeRollbackToken{Previous:live,Desired:payload.Desired});if err!=nil{return nil,fmt.Errorf("encode iproute rollback token: %w",err)}
-	if err:=d.applyStateDelta(ctx,ipPath,payload.Previous,payload.Desired);err!=nil{return RollbackToken(token),err}
+	token,err:=json.Marshal(routeRollbackToken{Previous:previousState,Desired:desiredState,FailoverPrimaryRoutes:payload.FailoverPrimaryRoutes});if err!=nil{return nil,fmt.Errorf("encode iproute rollback token: %w",err)}
+	if err:=d.applyStateDelta(ctx,ipPath,previousState,desiredState);err!=nil{return RollbackToken(token),err}
 	return RollbackToken(token),nil
 }
 func (d *IPRouteDriver) HealthCheck(ctx context.Context,desired Contract)error{
@@ -98,16 +112,24 @@ func (d *IPRouteDriver) HealthCheckPlan(ctx context.Context,desired Contract,pla
 	payload,err:=decodeRouteDriverPlan(plan);if err!=nil{return err}
 	if len(payload.Previous.Routes)==0&&len(payload.Previous.Rules)==0&&len(payload.Desired.Routes)==0&&len(payload.Desired.Rules)==0{return nil}
 	if runtime.GOOS!="linux"{return fmt.Errorf("managed routes and policy rules are supported only on Linux")}
-	if _,err:=d.runner.LookPath("ip");err!=nil{return fmt.Errorf("iproute2 is unavailable; cannot verify a transaction that changed routes or policy rules: %w",err)}
-	return d.HealthCheck(ctx,desired)
+	ipPath,err:=d.runner.LookPath("ip");if err!=nil{return fmt.Errorf("iproute2 is unavailable; cannot verify a transaction that changed routes or policy rules: %w",err)}
+	allowed:=failoverPrimaryRouteKeys(payload.FailoverPrimaryRoutes)
+	live,err:=d.inspectManagedState(ctx,ipPath,allowed);if err!=nil{return err}
+	skip:=missingFailoverPrimaryRouteKeys(live,payload.FailoverPrimaryRoutes)
+	expected:=withoutFailoverPrimaryRoutes(routeStateFromContract(desired),skip)
+	if !sameRouteDriverState(withoutFailoverPrimaryRoutes(live,skip),expected){return fmt.Errorf("managed routes or policy rules do not match desired contract")}
+	return nil
 }
 func (d *IPRouteDriver) RecoveryCheckPlan(ctx context.Context,previous Contract,plan DriverPlan)error{
 	routeMutationMu.RLock();defer routeMutationMu.RUnlock()
 	payload,err:=decodeRouteDriverPlan(plan);if err!=nil{return err}
 	if runtime.GOOS!="linux"{if len(payload.Previous.Routes)==0&&len(payload.Previous.Rules)==0{return nil};return fmt.Errorf("managed routes and policy rules are supported only on Linux")}
 	ipPath,err:=d.runner.LookPath("ip");if err!=nil{return fmt.Errorf("locate iproute2 for route recovery: %w",err)}
-	live,err:=d.inspectManagedState(ctx,ipPath);if err!=nil{return err}
-	if !sameRouteDriverState(live,payload.Previous){return fmt.Errorf("managed routes or policy rules have not returned to the previous contract")}
+	allowed:=failoverPrimaryRouteKeys(payload.FailoverPrimaryRoutes)
+	live,err:=d.inspectManagedState(ctx,ipPath,allowed);if err!=nil{return err}
+	skip:=missingFailoverPrimaryRouteKeys(live,payload.FailoverPrimaryRoutes)
+	expected:=withoutFailoverPrimaryRoutes(payload.Previous,skip)
+	if !sameRouteDriverState(withoutFailoverPrimaryRoutes(live,skip),expected){return fmt.Errorf("managed routes or policy rules have not returned to the previous contract")}
 	return nil
 }
 func (d *IPRouteDriver) RepairRecoveryPlan(ctx context.Context, previous Contract, plan DriverPlan) error {
@@ -116,10 +138,15 @@ func (d *IPRouteDriver) RepairRecoveryPlan(ctx context.Context, previous Contrac
 	if len(payload.Previous.Routes)==0&&len(payload.Previous.Rules)==0&&len(payload.Desired.Routes)==0&&len(payload.Desired.Rules)==0{return nil}
 	if runtime.GOOS!="linux"{return fmt.Errorf("managed routes and policy rules are supported only on Linux")}
 	ipPath,err:=d.runner.LookPath("ip");if err!=nil{return fmt.Errorf("locate iproute2 for route recovery repair: %w",err)}
-	live,err:=d.inspectManagedState(ctx,ipPath);if err!=nil{return err}
+	allowed:=failoverPrimaryRouteKeys(payload.FailoverPrimaryRoutes)
+	live,err:=d.inspectManagedState(ctx,ipPath,allowed);if err!=nil{return err}
 	live,err=correlateRouteDriverState(live,payload.Previous,payload.Desired);if err!=nil{return err}
-	if err:=d.applyStateDelta(ctx,ipPath,live,payload.Previous);err!=nil{return fmt.Errorf("restore previous managed route state: %w",err)}
-	return d.HealthCheck(ctx,previous)
+	skip:=missingFailoverPrimaryRouteKeys(live,payload.FailoverPrimaryRoutes)
+	expected:=withoutFailoverPrimaryRoutes(payload.Previous,skip)
+	if err:=d.applyStateDelta(ctx,ipPath,withoutFailoverPrimaryRoutes(live,skip),expected);err!=nil{return fmt.Errorf("restore previous managed route state: %w",err)}
+	actual,err:=d.inspectManagedState(ctx,ipPath,allowed);if err!=nil{return err}
+	if !sameRouteDriverState(withoutFailoverPrimaryRoutes(actual,skip),expected){return fmt.Errorf("previous managed route state was not restored")}
+	return nil
 }
 func (d *IPRouteDriver) Rollback(ctx context.Context,_ DriverPlan,token RollbackToken)error{
 	routeMutationMu.Lock();defer routeMutationMu.Unlock()
@@ -128,9 +155,11 @@ func (d *IPRouteDriver) Rollback(ctx context.Context,_ DriverPlan,token Rollback
 	if err:=json.Unmarshal(token,&rollback);err!=nil{return fmt.Errorf("decode iproute rollback token: %w",err)}
 	if runtime.GOOS!="linux"{return fmt.Errorf("managed routes and policy rules are supported only on Linux")}
 	ipPath,err:=d.runner.LookPath("ip");if err!=nil{return fmt.Errorf("locate iproute2 for rollback: %w",err)}
-	live,err:=d.inspectManagedState(ctx,ipPath);if err!=nil{return err}
+	allowed:=failoverPrimaryRouteKeys(rollback.FailoverPrimaryRoutes)
+	live,err:=d.inspectManagedState(ctx,ipPath,allowed);if err!=nil{return err}
 	live,err=correlateRouteDriverState(live,rollback.Previous,rollback.Desired);if err!=nil{return fmt.Errorf("refusing iproute rollback because live state is not part of this transaction: %w",err)}
-	return d.applyStateDelta(ctx,ipPath,live,rollback.Previous)
+	skip:=missingFailoverPrimaryRouteKeys(live,rollback.FailoverPrimaryRoutes)
+	return d.applyStateDelta(ctx,ipPath,withoutFailoverPrimaryRoutes(live,skip),withoutFailoverPrimaryRoutes(rollback.Previous,skip))
 }
 func decodeRouteDriverPlan(plan DriverPlan)(routeDriverPlan,error){
 	var payload routeDriverPlan
@@ -189,7 +218,7 @@ func managedRouteKernelKey(route ManagedRoute)string{
 }
 func sameManagedRule(a,b ManagedRule)bool{return a.ID==b.ID&&sameManagedRuleConfig(a,b)}
 
-func (d *IPRouteDriver) inspectManagedState(ctx context.Context,ipPath string)(routeDriverState,error){
+func (d *IPRouteDriver) inspectManagedState(ctx context.Context,ipPath string, allowedLinkdown ...map[string]struct{})(routeDriverState,error){
 	state:=routeDriverState{Routes:[]ManagedRoute{},Rules:[]ManagedRule{}}
 	for _,family:=range []int{4,6}{
 		raw,err:=d.runner.Run(ctx,ipPath,"-"+strconv.Itoa(family),"-N","-j","route","show","table","all")
@@ -201,12 +230,15 @@ func (d *IPRouteDriver) inspectManagedState(ctx context.Context,ipPath string)(r
 		for index,record:=range routes{
 			table:=parseJSONInt(record.Table)
 			if table<managedRouteTableMin||table>managedRouteTableMax{continue}
-			if err:=validateManagedKernelRouteRecord(record,rawRoutes[index]);err!=nil{return routeDriverState{},fmt.Errorf("reserved routing table %d: %w",table,err)}
-			if strings.TrimSpace(record.Protocol)!=strconv.Itoa(managedRouteProtocol){return routeDriverState{},fmt.Errorf("reserved routing table %d contains a route not owned by FeatherWings",table)}
 			destination:=strings.TrimSpace(record.Dst)
 			if destination=="default" { if family==4 { destination="0.0.0.0/0" } else { destination="::/0" } }
 			if destination=="" { return routeDriverState{},fmt.Errorf("reserved routing table %d contains a route with no destination",table) }
 			destination=inventoryRoutePrefix(destination,family)
+			key:=managedRouteKernelKey(ManagedRoute{Destination:destination,Table:table,Metric:record.Metric})
+			allowLinkdown:=false
+			if len(allowedLinkdown)>0 { _,allowLinkdown=allowedLinkdown[0][key] }
+			if err:=validateManagedKernelRouteRecord(record,rawRoutes[index],allowLinkdown);err!=nil{return routeDriverState{},fmt.Errorf("reserved routing table %d: %w",table,err)}
+			if strings.TrimSpace(record.Protocol)!=strconv.Itoa(managedRouteProtocol){return routeDriverState{},fmt.Errorf("reserved routing table %d contains a route not owned by FeatherWings",table)}
 			state.Routes=append(state.Routes,ManagedRoute{Destination:destination,Gateway:strings.TrimSpace(record.Gateway),Device:strings.TrimSpace(record.Dev),Table:table,Metric:record.Metric})
 		}
 		raw,err=d.runner.Run(ctx,ipPath,"-"+strconv.Itoa(family),"-N","-j","rule","show")
@@ -240,7 +272,7 @@ func validateManagedPolicyRuleScope(priority,table int)(bool,error){
 	return priorityReserved,nil
 }
 
-func validateManagedKernelRouteRecord(record ipRouteRecord,raw map[string]json.RawMessage)error{
+func validateManagedKernelRouteRecord(record ipRouteRecord,raw map[string]json.RawMessage,allowLinkdown ...bool)error{
 	allowed:=map[string]struct{}{"dst":{},"gateway":{},"dev":{},"table":{},"protocol":{},"scope":{},"type":{},"metric":{},"prefsrc":{},"flags":{},"pref":{}}
 	for key:=range raw{if _,ok:=allowed[key];!ok{return fmt.Errorf("unsupported route attribute %q",key)}}
 	if rawPref,ok:=raw["pref"];ok{
@@ -266,7 +298,10 @@ func validateManagedKernelRouteRecord(record ipRouteRecord,raw map[string]json.R
 	if rawFlags,ok:=raw["flags"];ok{
 		var flags []string
 		if err:=json.Unmarshal(rawFlags,&flags);err!=nil{return fmt.Errorf("decode route flags: %w",err)}
-		if len(flags)>0{return fmt.Errorf("route flags %v are not supported",flags)}
+		if len(flags)>0 {
+			allowed := len(allowLinkdown)>0 && allowLinkdown[0] && len(flags)==1 && strings.EqualFold(flags[0],"linkdown")
+			if !allowed { return fmt.Errorf("route flags %v are not supported",flags) }
+		}
 	}
 	return nil
 }
@@ -333,6 +368,44 @@ func correlateRouteDriverState(live,previous,desired routeDriverState)(routeDriv
 		out.Rules[i].ID=matched
 	}
 	return out,nil
+}
+
+func failoverPrimaryRoutes(previous, desired Contract) []ManagedRoute {
+	desiredRoutes:=make(map[string]ManagedRoute,len(desired.ManagedRoutes))
+	previousRoutes:=make(map[string]ManagedRoute,len(previous.ManagedRoutes))
+	for _,route:=range desired.ManagedRoutes{desiredRoutes[route.ID]=route}
+	for _,route:=range previous.ManagedRoutes{previousRoutes[route.ID]=route}
+	selected:=make(map[string]ManagedRoute)
+	for _,group:=range desired.ManagedFailoverGroups {
+		if group.ActiveRouteID!=group.BackupRouteID { continue }
+		if route,ok:=desiredRoutes[group.PrimaryRouteID];ok{selected[managedRouteKernelKey(route)]=route}
+		if route,ok:=previousRoutes[group.PrimaryRouteID];ok{selected[managedRouteKernelKey(route)]=route}
+	}
+	out:=make([]ManagedRoute,0,len(selected));for _,route:=range selected{out=append(out,route)}
+	sort.Slice(out,func(i,j int)bool{return managedRouteKernelKey(out[i])<managedRouteKernelKey(out[j])})
+	return out
+}
+func failoverPrimaryRouteKeys(routes []ManagedRoute) map[string]struct{} {
+	keys:=make(map[string]struct{},len(routes));for _,route:=range routes{keys[managedRouteKernelKey(route)]=struct{}{}};return keys
+}
+func isFailoverPrimaryRoute(routes []ManagedRoute,id string) bool { for _,route:=range routes{if route.ID==id{return true}};return false }
+func missingFailoverPrimaryRouteKeys(live routeDriverState,routes []ManagedRoute) map[string]struct{} {
+	missing:=make(map[string]struct{})
+	for _,route:=range routes {
+		if _,err:=net.InterfaceByName(route.Device);err==nil{continue}
+		present:=false
+		for _,actual:=range live.Routes {
+			if actual.Table==route.Table&&actual.Device==route.Device&&canonicalPrefix(actual.Destination)==canonicalPrefix(route.Destination){present=true;break}
+		}
+		if !present{missing[managedRouteKernelKey(route)]=struct{}{}}
+	}
+	return missing
+}
+func withoutFailoverPrimaryRoutes(state routeDriverState,skip map[string]struct{}) routeDriverState {
+	if len(skip)==0{return state}
+	filtered:=routeDriverState{Routes:make([]ManagedRoute,0,len(state.Routes)),Rules:append([]ManagedRule(nil),state.Rules...)}
+	for _,route:=range state.Routes{if _,drop:=skip[managedRouteKernelKey(route)];!drop{filtered.Routes=append(filtered.Routes,route)}}
+	return filtered
 }
 
 func routeStateIsSubset(actual, expected routeDriverState) bool {

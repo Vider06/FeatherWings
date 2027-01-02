@@ -46,6 +46,25 @@ func TestIPRouteApplyRepairsMissingManagedRouteBaseline(t *testing.T) {
 	if err := driver.HealthCheck(context.Background(), previous); err != nil { t.Fatalf("restored route failed health check: %v", err) }
 }
 
+func TestValidateManagedKernelRouteRecordAllowsLinkdownOnlyForFailoverPrimary(t *testing.T) {
+	record:=ipRouteRecord{Dst:"10.80.0.0/16",Dev:"fwprimary0",Table:10080,Protocol:"241"}
+	raw:=map[string]json.RawMessage{"dst":json.RawMessage(`"10.80.0.0/16"`),"dev":json.RawMessage(`"fwprimary0"`),"table":json.RawMessage(`10080`),"protocol":json.RawMessage(`"241"`),"flags":json.RawMessage(`["linkdown"]`)}
+	if err:=validateManagedKernelRouteRecord(record,raw,true);err!=nil{t.Fatalf("validated primary linkdown route should be accepted: %v",err)}
+	if err:=validateManagedKernelRouteRecord(record,raw);err==nil{t.Fatal("unrelated linkdown route must remain a hard error")}
+}
+
+func TestFailoverPrimaryRouteIsAllowedMissingOnlyWhenBackupIsActive(t *testing.T) {
+	previous:=Contract{ManagedRoutes:[]ManagedRoute{{ID:"primary",Destination:"10.80.0.0/16",Device:"fw-missing-primary",Table:10080,Metric:10},{ID:"backup",Destination:"10.80.0.0/16",Device:"lo",Table:10080,Metric:100}},ManagedFailoverGroups:[]ManagedFailoverGroup{{ID:"failover",PrimaryRouteID:"primary",BackupRouteID:"backup",ActiveRouteID:"backup"}}}
+	desired:=cloneContract(previous)
+	primary:=failoverPrimaryRoutes(previous,desired)
+	if len(primary)!=1||primary[0].ID!="primary"{t.Fatalf("expected primary failover route, got %#v",primary)}
+	missing:=missingFailoverPrimaryRouteKeys(routeDriverState{},primary)
+	if len(missing)==0{t.Fatal("missing primary interface should permit the inactive primary route to be absent")}
+	if len(withoutFailoverPrimaryRoutes(routeStateFromContract(previous),missing).Routes)!=1{t.Fatal("inactive primary route should be omitted from kernel reconciliation")}
+	desired.ManagedFailoverGroups[0].ActiveRouteID="primary"
+	if got:=failoverPrimaryRoutes(previous,desired);len(got)!=0{t.Fatalf("primary-active route must not be optional: %#v",got)}
+}
+
 func TestRouteStateSubsetAllowsMissingManagedRoutesButRejectsDrift(t *testing.T) {
 	expected:=routeStateFromContract(Contract{ManagedRoutes:[]ManagedRoute{{ID:"mesh",Destination:"10.80.0.0/16",Device:"lo",Table:10080,Metric:10}}})
 	if !routeStateIsSubset(routeDriverState{},expected){t.Fatal("missing managed route should be repairable")}
