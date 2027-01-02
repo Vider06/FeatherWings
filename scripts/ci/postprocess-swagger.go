@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 )
 
@@ -202,5 +201,17 @@ func mutateDocTemplate(source string, spec map[string]any) (string,error) {
 	endRelative:=strings.Index(source[start:], "\n\n// SwaggerInfo")
 	if endRelative<0{return "",fmt.Errorf("docs.go SwaggerInfo boundary not found")}
 	end:=start+endRelative
-	return source[:start]+marker+strconv.Quote(string(updated))+source[end:],nil
+	return source[:start]+marker+goRawString(string(updated))+source[end:],nil
+}
+
+func goRawString(value string) string {
+	parts:=strings.Split(value,"`")
+	var builder strings.Builder
+	for index,part:=range parts {
+		if index>0 { builder.WriteString(" + \"\\x60\" + ") }
+		builder.WriteByte('`')
+		builder.WriteString(part)
+		builder.WriteByte('`')
+	}
+	return builder.String()
 }
