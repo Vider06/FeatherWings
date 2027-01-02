@@ -33,6 +33,13 @@ func TestIPv6ManagedRoutesRejectKernelNormalizedZeroMetric(t *testing.T) {
 	if err := validateManagedRoute(base); err != nil { t.Fatalf("IPv4 metric zero should remain valid: %v", err) }
 }
 
+func TestRouteStateSubsetAllowsMissingManagedRoutesButRejectsDrift(t *testing.T) {
+	expected:=routeStateFromContract(Contract{ManagedRoutes:[]ManagedRoute{{ID:"mesh",Destination:"10.80.0.0/16",Device:"lo",Table:10080,Metric:10}}})
+	if !routeStateIsSubset(routeDriverState{},expected){t.Fatal("missing managed route should be repairable")}
+	unexpected:=routeStateFromContract(Contract{ManagedRoutes:[]ManagedRoute{{ID:"other",Destination:"10.81.0.0/16",Device:"lo",Table:10080,Metric:10}}})
+	if routeStateIsSubset(unexpected,expected){t.Fatal("unexpected route must not be adopted as the managed baseline")}
+}
+
 func TestManagedRuleValidationAndRemovalApproval(t *testing.T) {
 	previous:=Contract{ManagedRules:[]ManagedRule{{
 		ID:"mesh-source",Family:4,Priority:10080,Source:"10.80.0.0/16",Table:10080,

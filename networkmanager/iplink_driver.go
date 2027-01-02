@@ -76,7 +76,7 @@ func (d *IPLinkDriver) Preflight(ctx context.Context,plan DriverPlan)error{
 	if runtime.GOOS!="linux"{return fmt.Errorf("managed Linux virtual links are supported only on Linux")}
 	path,err:=d.runner.LookPath("ip");if err!=nil{return fmt.Errorf("iproute2 is required for managed virtual links: %w",err)}
 	live,err:=d.inspectState(ctx,path);if err!=nil{return err}
-	if !sameIPLinkState(live,payload.Previous){return fmt.Errorf("managed virtual links or addresses drifted from the persisted contract")}
+	if !ipLinkStateIsSubset(live,payload.Previous){return fmt.Errorf("managed virtual links or addresses drifted from the persisted contract")}
 	oldByID:=managedLinkMap(payload.Previous.Links)
 	for _,next:=range payload.Desired.Links{
 		old,exists:=oldByID[next.ID]
@@ -95,21 +95,31 @@ func (d *IPLinkDriver) Preflight(ctx context.Context,plan DriverPlan)error{
 
 func (d *IPLinkDriver) Apply(ctx context.Context,plan DriverPlan)(RollbackToken,error){
 	payload,err:=decodeIPLinkPlan(plan);if err!=nil{return nil,err}
-	if len(plan.Changes)==0{return nil,nil}
+	if len(payload.Previous.Links)==0&&len(payload.Previous.Addresses)==0&&len(payload.Desired.Links)==0&&len(payload.Desired.Addresses)==0{return nil,nil}
 	if runtime.GOOS!="linux"{return nil,fmt.Errorf("managed Linux virtual links are supported only on Linux")}
 	path,err:=d.runner.LookPath("ip");if err!=nil{return nil,fmt.Errorf("locate iproute2: %w",err)}
 	live,err:=d.inspectState(ctx,path);if err!=nil{return nil,err}
-	if !sameIPLinkState(live,payload.Previous){return nil,fmt.Errorf("managed link state changed after preflight")}
+	if !ipLinkStateIsSubset(live,payload.Previous){return nil,fmt.Errorf("managed link state changed after preflight")}
+	// An explicit apply also repairs missing resources after reboot. Restore the
+	// committed baseline first; this repair is not part of the requested diff.
+	if !sameIPLinkState(live,payload.Previous){
+		if err:=d.applyDelta(ctx,path,live,payload.Previous);err!=nil{return nil,fmt.Errorf("restore missing managed interface baseline: %w",err)}
+		live,err=d.inspectState(ctx,path);if err!=nil{return nil,err}
+		if !sameIPLinkState(live,payload.Previous){return nil,fmt.Errorf("managed interface baseline could not be restored")}
+	}
+	if len(plan.Changes)==0{return nil,nil}
 	if err:=d.verifyLinkNamesForTransition(ctx,path,payload.Previous.Links,payload.Desired.Links);err!=nil{return nil,err}
-	token,err:=json.Marshal(ipLinkRollbackToken{Previous:payload.Previous,Desired:payload.Desired})
-	if err!=nil{return nil,fmt.Errorf("encode interface rollback token: %w",err)}
 	if err:=d.verifyNoBridgePorts(ctx,path,payload.Previous.Links,payload.Desired.Links);err!=nil{return nil,err}
+	// Preserve runtime attributes such as MTU when the contract leaves them
+	// unspecified, so rollback restores the actual pre-transaction interface.
+	token,err:=json.Marshal(ipLinkRollbackToken{Previous:live,Desired:payload.Desired})
+	if err!=nil{return nil,fmt.Errorf("encode interface rollback token: %w",err)}
 	if err:=d.applyDelta(ctx,path,payload.Previous,payload.Desired);err!=nil{
-		live,inspectErr:=d.inspectState(ctx,path)
+		after,inspectErr:=d.inspectState(ctx,path)
 		if inspectErr==nil{inspectErr=d.verifyLinkOwnershipState(ctx,path,payload.Previous.Links,payload.Desired.Links)}
-		if inspectErr==nil{live,inspectErr=correlateLiveAddressIDs(live,payload.Previous,payload.Desired)}
-		if inspectErr==nil{inspectErr=validateRecoverableLinkState(live,payload.Previous,payload.Desired)}
-		if inspectErr==nil{inspectErr=d.applyDelta(ctx,path,live,payload.Previous)}
+		if inspectErr==nil{after,inspectErr=correlateLiveAddressIDs(after,payload.Previous,payload.Desired)}
+		if inspectErr==nil{inspectErr=validateRecoverableLinkState(after,payload.Previous,payload.Desired)}
+		if inspectErr==nil{inspectErr=d.applyDelta(ctx,path,after,live)}
 		if inspectErr==nil{return nil,err}
 		return RollbackToken(token),fmt.Errorf("%w (automatic recovery failed: %v)",err,inspectErr)
 	}
@@ -144,6 +154,25 @@ func (d *IPLinkDriver) RecoveryCheckPlan(ctx context.Context,previous Contract,p
 	if !sameIPLinkState(live,payload.Previous){return fmt.Errorf("managed virtual links or addresses have not returned to the previous contract")}
 	return nil
 }
+func (d *IPLinkDriver) RepairRecoveryPlan(ctx context.Context, previous Contract, plan DriverPlan) error {
+	payload, err := decodeIPLinkPlan(plan)
+	if err != nil { return err }
+	if len(payload.Previous.Links)==0 && len(payload.Previous.Addresses)==0 && len(payload.Desired.Links)==0 && len(payload.Desired.Addresses)==0 { return nil }
+	if runtime.GOOS != "linux" { return fmt.Errorf("managed Linux virtual links are supported only on Linux") }
+	path, err := d.runner.LookPath("ip")
+	if err != nil { return fmt.Errorf("locate iproute2 for interface recovery repair: %w", err) }
+	if err := d.verifyNoUnownedPlannedLinkNames(ctx,path,payload.Previous.Links,payload.Desired.Links); err != nil { return err }
+	live, err := d.inspectState(ctx,path)
+	if err != nil { return err }
+	live, err = correlateLiveAddressIDs(live,payload.Previous,payload.Desired)
+	if err != nil { return err }
+	if err := validateRecoverableLinkState(live,payload.Previous,payload.Desired); err != nil { return err }
+	if err := d.verifyLinkOwnershipState(ctx,path,payload.Previous.Links,payload.Desired.Links); err != nil { return err }
+	if err := d.verifyNoBridgePorts(ctx,path,live.Links,payload.Previous.Links); err != nil { return err }
+	if err := d.applyDelta(ctx,path,live,payload.Previous); err != nil { return fmt.Errorf("restore previous managed interface state: %w", err) }
+	return d.HealthCheck(ctx,previous)
+}
+
 func (d *IPLinkDriver) verifyNoUnownedPlannedLinkNames(ctx context.Context,path string,previous,desired []ManagedLink)error{
 	planned:=make(map[string]map[string]struct{})
 	for _,link:=range append(append([]ManagedLink(nil),previous...),desired...){if planned[link.Name]==nil{planned[link.Name]=make(map[string]struct{})};planned[link.Name][managedLinkAliasPrefix+link.ID]=struct{}{}}
@@ -362,6 +391,22 @@ func sortIPLinkState(state *ipLinkDriverState){
 	sort.Slice(state.Links,func(i,j int)bool{return state.Links[i].ID<state.Links[j].ID})
 	sort.Slice(state.Addresses,func(i,j int)bool{a,b:=state.Addresses[i],state.Addresses[j];if a.LinkID!=b.LinkID{return a.LinkID<b.LinkID};return canonicalInterfacePrefix(a.Prefix)<canonicalInterfacePrefix(b.Prefix)})
 }
+func ipLinkStateIsSubset(actual, expected ipLinkDriverState) bool {
+	if len(actual.Links) > len(expected.Links) || len(actual.Addresses) > len(expected.Addresses) { return false }
+	expectedLinks := managedLinkMap(expected.Links)
+	for _, link := range actual.Links {
+		want, ok := expectedLinks[link.ID]
+		if !ok || !sameManagedLinkConfig(link, want) { return false }
+	}
+	for _, address := range actual.Addresses {
+		found := false
+		for _, want := range expected.Addresses {
+			if address.LinkID == want.LinkID && canonicalInterfacePrefix(address.Prefix) == canonicalInterfacePrefix(want.Prefix) { found = true; break }
+		}
+		if !found { return false }
+	}
+	return true
+}
 func sameIPLinkState(actual,expected ipLinkDriverState)bool{
 	a:=ipLinkDriverState{Links:append([]ManagedLink(nil),actual.Links...),Addresses:append([]ManagedAddress(nil),actual.Addresses...)}
 	b:=ipLinkDriverState{Links:append([]ManagedLink(nil),expected.Links...),Addresses:append([]ManagedAddress(nil),expected.Addresses...)}
@@ -385,6 +430,22 @@ func correlateLiveAddressIDs(live ipLinkDriverState,previous,desired ipLinkDrive
 		live.Addresses[i].ID=id
 	}
 	return live,nil
+}
+
+func validateManagedLinkDownRouteDependencies(previous, desired Contract) error {
+	previousLinks := managedLinkMap(previous.ManagedLinks)
+	desiredLinks := managedLinkMap(desired.ManagedLinks)
+	for _, old := range previous.ManagedLinks {
+		next, remains := desiredLinks[old.ID]
+		if remains && sameManagedLinkIdentity(old, next) && (!old.Up || next.Up) { continue }
+		for _, route := range previous.ManagedRoutes {
+			if route.Device != old.Name { continue }
+			prefix, err := netip.ParsePrefix(route.Destination)
+			if err != nil || !prefix.Addr().Is6() { continue }
+			return fmt.Errorf("managed IPv6 route %q depends on interface %q; drain the route in a separate transaction before lowering, replacing, or removing the link", route.ID, old.Name)
+		}
+	}
+	return nil
 }
 
 func validateRecoverableLinkState(live,previous,desired ipLinkDriverState)error{

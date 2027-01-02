@@ -500,6 +500,7 @@ func (m *Manager) applyContractLocked(ctx context.Context, coordinator *Coordina
 		if localNodeID == "" { localNodeID = m.provisionalNodeID }
 		if localNodeID == "" { topology,decodeErr:=topologyForContract(desired);if decodeErr!=nil{return TransactionResult{},decodeErr};if len(topology.Peers)==1{localNodeID=topology.Peers[0].ID} }
 	}
+	if err := validateManagedLinkDownRouteDependencies(previous, desired); err != nil { return TransactionResult{}, err }
 	startedAt := time.Now().UTC()
 	transaction,err:=coordinator.Prepare(ctx,previous,desired,allowedRemovals);if err!=nil{return TransactionResult{},err}
 	for _, plan := range transaction.DriverPlans {

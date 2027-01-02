@@ -78,6 +78,51 @@ func TestIPLinkDriverApplyHealthAndRollback(t *testing.T) {
 	if _,ok:=runner.links["fwtest0"];ok{t.Fatal("managed bridge remained after rollback")}
 }
 
+func TestIPLinkApplyRepairsMissingManagedBaseline(t *testing.T) {
+	if runtime.GOOS!="linux"{t.Skip("iproute2 driver mutation tests are Linux-only")}
+	runner:=newFakeIPCommandRunner()
+	driver:=NewIPLinkDriver(runner)
+	previous:=Contract{ManagedLinks:[]ManagedLink{{ID:"rebooted",Name:"fwreboot0",Kind:"bridge",MTU:1500,Up:true}}}
+	plan,err:=driver.Plan(context.Background(),previous,previous);if err!=nil{t.Fatal(err)}
+	if len(plan.Changes)!=0{t.Fatalf("expected a no-op plan: %#v",plan.Changes)}
+	if err:=driver.Preflight(context.Background(),plan);err!=nil{t.Fatalf("missing managed link should be repairable: %v",err)}
+	if _,err:=driver.Apply(context.Background(),plan);err!=nil{t.Fatalf("apply should restore the missing baseline: %v",err)}
+	if err:=driver.HealthCheck(context.Background(),previous);err!=nil{t.Fatalf("restored link failed health check: %v",err)}
+}
+
+func TestIPLinkRollbackRestoresRuntimeMTUWhenContractOmitsIt(t *testing.T) {
+	if runtime.GOOS!="linux"{t.Skip("iproute2 driver mutation tests are Linux-only")}
+	runner:=newFakeIPCommandRunner()
+	runner.links["fwmtu0"]=managedIPLinkRecord{Index:11,Name:"fwmtu0",MTU:1500,Flags:[]string{"UP"},Alias:managedLinkAliasPrefix+"mtu-link",Info:ipLinkInfo{Kind:"bridge"}}
+	driver:=NewIPLinkDriver(runner)
+	previous:=Contract{ManagedLinks:[]ManagedLink{{ID:"mtu-link",Name:"fwmtu0",Kind:"bridge",Up:true}}}
+	desired:=Contract{ManagedLinks:[]ManagedLink{{ID:"mtu-link",Name:"fwmtu0",Kind:"bridge",MTU:9000,Up:true}}}
+	plan,err:=driver.Plan(context.Background(),previous,desired);if err!=nil{t.Fatal(err)}
+	if err:=driver.Preflight(context.Background(),plan);err!=nil{t.Fatal(err)}
+	token,err:=driver.Apply(context.Background(),plan);if err!=nil{t.Fatal(err)}
+	if runner.links["fwmtu0"].MTU!=9000{t.Fatalf("MTU after apply = %d, want 9000",runner.links["fwmtu0"].MTU)}
+	if err:=driver.Rollback(context.Background(),plan,token);err!=nil{t.Fatal(err)}
+	if runner.links["fwmtu0"].MTU!=1500{t.Fatalf("rollback MTU = %d, want original runtime MTU 1500",runner.links["fwmtu0"].MTU)}
+}
+
+func TestManagedLinkCannotBeLoweredWhileIPv6RoutesDependOnIt(t *testing.T) {
+	previous:=Contract{
+		ManagedLinks:[]ManagedLink{{ID:"mesh",Name:"fwmesh0",Kind:"bridge",Up:true}},
+		ManagedRoutes:[]ManagedRoute{{ID:"mesh-v6",Destination:"2001:db8:80::/64",Device:"fwmesh0",Table:10080,Metric:10}},
+	}
+	desired:=cloneContract(previous)
+	desired.ManagedLinks[0].Up=false
+	if err:=validateManagedLinkDownRouteDependencies(previous,desired);err==nil||!strings.Contains(err.Error(),"drain the route in a separate transaction"){
+		t.Fatalf("expected IPv6 route drain requirement, got %v",err)
+	}
+	// Removing the route in the same transaction is still unsafe: the link
+	// driver runs before the route driver and the kernel removes the route first.
+	desired.ManagedRoutes=nil
+	if err:=validateManagedLinkDownRouteDependencies(previous,desired);err==nil{
+		t.Fatal("expected same-transaction IPv6 route removal to be rejected")
+	}
+}
+
 func TestManagedAddressRejectsLinkLocalPrefixes(t *testing.T) {
 	address:=ManagedAddress{ID:"link-local",LinkID:"mesh",Prefix:"fe80::1/64"}
 	if err:=validateManagedAddress(address);err==nil||!strings.Contains(err.Error(),"non-link-local"){

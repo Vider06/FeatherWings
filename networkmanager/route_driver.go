@@ -63,18 +63,24 @@ func (d *IPRouteDriver) Preflight(ctx context.Context,plan DriverPlan)error{
 		}
 	}
 	live,err:=d.inspectManagedState(ctx,ipPath);if err!=nil{return fmt.Errorf("inspect existing managed routes and rules: %w",err)}
-	if !sameRouteDriverState(live,payload.Previous){return fmt.Errorf("managed routing state drifted from the persisted contract; refusing to overwrite unmanaged or externally changed routes/rules")}
+	if !routeStateIsSubset(live,payload.Previous){return fmt.Errorf("managed routing state drifted from the persisted contract; refusing to overwrite unmanaged or externally changed routes/rules")}
 	return nil
 }
 func (d *IPRouteDriver) Apply(ctx context.Context,plan DriverPlan)(RollbackToken,error){
-	routeMutationMu.RLock();defer routeMutationMu.RUnlock()
+	routeMutationMu.Lock();defer routeMutationMu.Unlock()
 	payload,err:=decodeRouteDriverPlan(plan);if err!=nil{return nil,err}
-	if len(plan.Changes)==0{return nil,nil}
+	if len(payload.Previous.Routes)==0&&len(payload.Previous.Rules)==0&&len(payload.Desired.Routes)==0&&len(payload.Desired.Rules)==0{return nil,nil}
 	if runtime.GOOS!="linux"{return nil,fmt.Errorf("managed routes and policy rules are supported only on Linux")}
 	ipPath,err:=d.runner.LookPath("ip");if err!=nil{return nil,fmt.Errorf("locate iproute2: %w",err)}
 	live,err:=d.inspectManagedState(ctx,ipPath);if err!=nil{return nil,err}
-	if !sameRouteDriverState(live,payload.Previous){return nil,fmt.Errorf("managed routing state changed after preflight; refusing to overwrite externally changed routes or rules")}
-	token,err:=json.Marshal(routeRollbackToken{Previous:payload.Previous,Desired:payload.Desired});if err!=nil{return nil,fmt.Errorf("encode iproute rollback token: %w",err)}
+	if !routeStateIsSubset(live,payload.Previous){return nil,fmt.Errorf("managed routing state changed after preflight; refusing to overwrite externally changed routes or rules")}
+	if !sameRouteDriverState(live,payload.Previous){
+		if err:=d.applyStateDelta(ctx,ipPath,live,payload.Previous);err!=nil{return nil,fmt.Errorf("restore missing managed route baseline: %w",err)}
+		live,err=d.inspectManagedState(ctx,ipPath);if err!=nil{return nil,err}
+		if !sameRouteDriverState(live,payload.Previous){return nil,fmt.Errorf("managed route baseline could not be restored")}
+	}
+	if len(plan.Changes)==0{return nil,nil}
+	token,err:=json.Marshal(routeRollbackToken{Previous:live,Desired:payload.Desired});if err!=nil{return nil,fmt.Errorf("encode iproute rollback token: %w",err)}
 	if err:=d.applyStateDelta(ctx,ipPath,payload.Previous,payload.Desired);err!=nil{return RollbackToken(token),err}
 	return RollbackToken(token),nil
 }
@@ -104,8 +110,19 @@ func (d *IPRouteDriver) RecoveryCheckPlan(ctx context.Context,previous Contract,
 	if !sameRouteDriverState(live,payload.Previous){return fmt.Errorf("managed routes or policy rules have not returned to the previous contract")}
 	return nil
 }
+func (d *IPRouteDriver) RepairRecoveryPlan(ctx context.Context, previous Contract, plan DriverPlan) error {
+	routeMutationMu.Lock();defer routeMutationMu.Unlock()
+	payload,err:=decodeRouteDriverPlan(plan);if err!=nil{return err}
+	if len(payload.Previous.Routes)==0&&len(payload.Previous.Rules)==0&&len(payload.Desired.Routes)==0&&len(payload.Desired.Rules)==0{return nil}
+	if runtime.GOOS!="linux"{return fmt.Errorf("managed routes and policy rules are supported only on Linux")}
+	ipPath,err:=d.runner.LookPath("ip");if err!=nil{return fmt.Errorf("locate iproute2 for route recovery repair: %w",err)}
+	live,err:=d.inspectManagedState(ctx,ipPath);if err!=nil{return err}
+	live,err=correlateRouteDriverState(live,payload.Previous,payload.Desired);if err!=nil{return err}
+	if err:=d.applyStateDelta(ctx,ipPath,live,payload.Previous);err!=nil{return fmt.Errorf("restore previous managed route state: %w",err)}
+	return d.HealthCheck(ctx,previous)
+}
 func (d *IPRouteDriver) Rollback(ctx context.Context,_ DriverPlan,token RollbackToken)error{
-	routeMutationMu.RLock();defer routeMutationMu.RUnlock()
+	routeMutationMu.Lock();defer routeMutationMu.Unlock()
 	if len(token)==0{return nil}
 	var rollback routeRollbackToken
 	if err:=json.Unmarshal(token,&rollback);err!=nil{return fmt.Errorf("decode iproute rollback token: %w",err)}
@@ -318,6 +335,20 @@ func correlateRouteDriverState(live,previous,desired routeDriverState)(routeDriv
 	return out,nil
 }
 
+func routeStateIsSubset(actual, expected routeDriverState) bool {
+	if len(actual.Routes) > len(expected.Routes) || len(actual.Rules) > len(expected.Rules) { return false }
+	for _, route := range actual.Routes {
+		found := false
+		for _, want := range expected.Routes { if sameManagedRouteConfig(route, want) { found = true; break } }
+		if !found { return false }
+	}
+	for _, rule := range actual.Rules {
+		found := false
+		for _, want := range expected.Rules { if sameManagedRuleConfig(rule, want) { found = true; break } }
+		if !found { return false }
+	}
+	return true
+}
 func sameRouteDriverState(a,b routeDriverState)bool{
 	left:=routeDriverState{Routes:append([]ManagedRoute(nil),a.Routes...),Rules:append([]ManagedRule(nil),a.Rules...)}
 	right:=routeDriverState{Routes:append([]ManagedRoute(nil),b.Routes...),Rules:append([]ManagedRule(nil),b.Rules...)}
