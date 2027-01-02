@@ -97,7 +97,7 @@ func (d *IPRouteDriver) Apply(ctx context.Context,plan DriverPlan)(RollbackToken
 	liveComparable := withoutFailoverPrimaryRoutes(live,skipMissing)
 	if !routeStateIsSubset(liveComparable,previousState){return nil,fmt.Errorf("managed routing state changed after preflight; refusing to overwrite externally changed routes or rules")}
 	if !sameRouteDriverState(liveComparable,previousState){
-		if err:=d.applyStateDelta(ctx,ipPath,withoutFailoverPrimaryRoutes(live,skip),previousState);err!=nil{return nil,fmt.Errorf("restore missing managed route baseline: %w",err)}
+		if err:=d.applyStateDelta(ctx,ipPath,withoutFailoverPrimaryRoutes(live,skipMissing),previousState);err!=nil{return nil,fmt.Errorf("restore missing managed route baseline: %w",err)}
 		live,err=d.inspectManagedState(ctx,ipPath,allowedLinkdown);if err!=nil{return nil,err}
 		liveComparable=withoutFailoverPrimaryRoutes(live,skipMissing)
 		if !sameRouteDriverState(liveComparable,previousState){return nil,fmt.Errorf("managed route baseline could not be restored")}
