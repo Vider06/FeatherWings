@@ -222,7 +222,7 @@ func (r *fakeIPCommandRunner) mutateRule(family int,action string,args []string)
 	if maskValue!="" { item.FwMask=json.RawMessage(strconv.Quote(maskValue)) }
 	list:=&r.rules4;if family==6{list=&r.rules6}
 	for i,existing:=range *list{
-		if parseJSONInt(existing.Priority)==priority{
+		if parseJSONInt(existing.Priority)==priority && rawString(existing.FwMark)==markValue && rawString(existing.FwMask)==maskValue && rawString(existing.Table)==strconv.Itoa(table){
 			if action=="del"{*list=append((*list)[:i],(*list)[i+1:]...);return []byte(""),nil}
 			(*list)[i]=item;return []byte(""),nil
 		}
