@@ -46,8 +46,17 @@ func TestIPRouteApplyRepairsMissingManagedRouteBaseline(t *testing.T) {
 	if err := driver.HealthCheck(context.Background(), previous); err != nil { t.Fatalf("restored route failed health check: %v", err) }
 }
 
+func TestValidateManagedKernelRouteRecordAcceptsNumericScopes(t *testing.T) {
+	record:=ipRouteRecord{Dst:"10.80.0.0/16",Dev:"wg0",Table:json.RawMessage("10080"),Protocol:"241",Type:"unicast",Scope:json.RawMessage("253")}
+	raw:=map[string]json.RawMessage{"dst":json.RawMessage(`"10.80.0.0/16"`),"dev":json.RawMessage(`"wg0"`),"table":json.RawMessage("10080"),"protocol":json.RawMessage(`"241"`),"type":json.RawMessage(`"unicast"`),"scope":json.RawMessage("253")}
+	if err:=validateManagedKernelRouteRecord(record,raw);err!=nil{t.Fatalf("numeric link scope should be accepted: %v",err)}
+	record.Gateway="10.80.0.1";record.Scope=json.RawMessage("0")
+	raw["gateway"]=json.RawMessage(`"10.80.0.1"`);raw["scope"]=json.RawMessage("0")
+	if err:=validateManagedKernelRouteRecord(record,raw);err!=nil{t.Fatalf("numeric global scope should be accepted: %v",err)}
+}
+
 func TestValidateManagedKernelRouteRecordAllowsLinkdownOnlyForFailoverPrimary(t *testing.T) {
-	record:=ipRouteRecord{Dst:"10.80.0.0/16",Dev:"fwprimary0",Table:10080,Protocol:"241"}
+	record:=ipRouteRecord{Dst:"10.80.0.0/16",Dev:"fwprimary0",Table:json.RawMessage("10080"),Protocol:"241"}
 	raw:=map[string]json.RawMessage{"dst":json.RawMessage(`"10.80.0.0/16"`),"dev":json.RawMessage(`"fwprimary0"`),"table":json.RawMessage(`10080`),"protocol":json.RawMessage(`"241"`),"flags":json.RawMessage(`["linkdown"]`)}
 	if err:=validateManagedKernelRouteRecord(record,raw,true);err!=nil{t.Fatalf("validated primary linkdown route should be accepted: %v",err)}
 	if err:=validateManagedKernelRouteRecord(record,raw);err==nil{t.Fatal("unrelated linkdown route must remain a hard error")}
@@ -64,7 +73,7 @@ func TestFailoverPrimaryRouteIsAllowedMissingOnlyWhenBackupIsActive(t *testing.T
 	withAvailablePrimary:=[]ManagedRoute{{ID:"primary",Destination:"10.80.0.0/16",Device:"lo",Table:10080,Metric:10}}
 	if got:=missingFailoverPrimaryRouteKeys(routeDriverState{},withAvailablePrimary);len(got)!=0{t.Fatal("an existing interface with a missing route should be repaired rather than skipped")}
 	if len(withoutFailoverPrimaryRoutes(routeStateFromContract(previous),missing).Routes)!=1{t.Fatal("inactive primary route should be omitted from kernel reconciliation")}
-	desired.ManagedFailoverGroups[0].ActiveRouteID="primary"
+	desired.FailoverGroups[0].ActiveRouteID="primary"
 	if got:=failoverPrimaryRoutes(previous,desired);len(got)!=0{t.Fatalf("primary-active route must not be optional: %#v",got)}
 }
 
@@ -135,7 +144,7 @@ func TestManagedRouteRejectsUnsafeIdentifiersAndInterfaceNames(t *testing.T) {
 }
 
 func TestManagedKernelRouteRejectsUnsupportedRouteAttributes(t *testing.T) {
-	record:=ipRouteRecord{Dst:"10.80.0.0/16",Gateway:"10.80.0.1",Dev:"wg0",Type:"unicast",Scope:"global"}
+	record:=ipRouteRecord{Dst:"10.80.0.0/16",Gateway:"10.80.0.1",Dev:"wg0",Type:"unicast",Scope:json.RawMessage(`"global"`)}
 	allowed:=map[string]json.RawMessage{
 		"dst":nil,"gateway":nil,"dev":nil,"table":nil,"protocol":nil,
 		"scope":nil,"type":nil,"metric":nil,

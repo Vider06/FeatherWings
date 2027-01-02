@@ -272,6 +272,15 @@ func (d *IPRouteDriver) inspectManagedState(ctx context.Context,ipPath string, a
 	return state,nil
 }
 
+func decodeIPRouteScope(raw json.RawMessage)(string,error){
+	if len(raw)==0||strings.TrimSpace(string(raw))=="null"{return "",nil}
+	var value string
+	if err:=json.Unmarshal(raw,&value);err==nil{return strings.TrimSpace(value),nil}
+	var number json.Number
+	if err:=json.Unmarshal(raw,&number);err==nil{return number.String(),nil}
+	return "",fmt.Errorf("route scope must be a string, integer, or null")
+}
+
 func validateManagedPolicyRuleScope(priority,table int)(bool,error){
 	priorityReserved:=priority>=managedRulePriorityMin&&priority<=managedRulePriorityMax
 	tableReserved:=table>=managedRouteTableMin&&table<=managedRouteTableMax
@@ -290,13 +299,15 @@ func validateManagedKernelRouteRecord(record ipRouteRecord,raw map[string]json.R
 		if preference!="medium"{return fmt.Errorf("unsupported route preference %q",preference)}
 	}
 	if record.Type!=""&&record.Type!="unicast"{return fmt.Errorf("unsupported route type %q",record.Type)}
-	if record.Scope!=""{
+	scope,scopeErr:=decodeIPRouteScope(record.Scope)
+	if scopeErr!=nil{return fmt.Errorf("decode route scope: %w",scopeErr)}
+	if scope!=""{
 		expectedScope:="link"
 		if record.Gateway!=""{expectedScope="global"}
 		expectedNumericScope := "253"
 		if record.Gateway != "" { expectedNumericScope = "0" }
-		if record.Scope != expectedScope && record.Scope != expectedNumericScope {
-			return fmt.Errorf("unsupported route scope %q (expected %q or numeric %q)", record.Scope, expectedScope, expectedNumericScope)
+		if scope != expectedScope && scope != expectedNumericScope {
+			return fmt.Errorf("unsupported route scope %q (expected %q or numeric %q)", scope, expectedScope, expectedNumericScope)
 		}
 	}
 	if rawPrefsrc,ok:=raw["prefsrc"];ok{

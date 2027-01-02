@@ -193,13 +193,13 @@ func (r *fakeIPCommandRunner) mutateRoute(family int,action,destination string,a
 	for i,item:=range *list{
 		if fmt.Sprintf("%d|%s|%d",parseJSONInt(item.Table),item.Dst,item.Metric)==key{
 			if action=="del"{*list=append((*list)[:i],(*list)[i+1:]...);return []byte(""),nil}
-			(*list)[i]=ipRouteRecord{Dst:destination,Gateway:gateway,Dev:dev,Protocol:protocol,Table:json.RawMessage(strconv.Itoa(table)),Metric:metric,Scope:scopeForFakeRoute(gateway),Type:"unicast"}
+			(*list)[i]=ipRouteRecord{Dst:destination,Gateway:gateway,Dev:dev,Protocol:protocol,Table:json.RawMessage(strconv.Itoa(table)),Metric:metric,Scope:json.RawMessage(strconv.Quote(scopeForFakeRoute(gateway))),Type:"unicast"}
 			return []byte(""),nil
 		}
 	}
 	if action=="del"{return nil,fmt.Errorf("RTNETLINK answers: No such process")}
 	if dev==""||table==0||protocol==""{return nil,fmt.Errorf("incomplete route args: %v",args)}
-	*list=append(*list,ipRouteRecord{Dst:destination,Gateway:gateway,Dev:dev,Protocol:protocol,Table:json.RawMessage(strconv.Itoa(table)),Metric:metric,Scope:scopeForFakeRoute(gateway),Type:"unicast"})
+	*list=append(*list,ipRouteRecord{Dst:destination,Gateway:gateway,Dev:dev,Protocol:protocol,Table:json.RawMessage(strconv.Itoa(table)),Metric:metric,Scope:json.RawMessage(strconv.Quote(scopeForFakeRoute(gateway))),Type:"unicast"})
 	return []byte(""),nil
 }
 

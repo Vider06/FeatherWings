@@ -87,7 +87,7 @@ type ipRouteRecord struct {
 	Dev string `json:"dev"`
 	Table json.RawMessage `json:"table"`
 	Protocol string `json:"protocol"`
-	Scope string `json:"scope"`
+	Scope json.RawMessage `json:"scope"`
 	Type string `json:"type"`
 	Metric int `json:"metric"`
 }

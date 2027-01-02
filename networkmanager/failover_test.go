@@ -1,12 +1,11 @@
 package networkmanager
 
 import (
-	"encoding/json"
-	"runtime"
-	"strings"
 	"context"
+	"encoding/json"
 	"fmt"
 	"runtime"
+	"strings"
 	"testing"
 )
 

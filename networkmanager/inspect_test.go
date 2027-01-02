@@ -2,6 +2,8 @@ package networkmanager
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"runtime"
 	"strconv"
 	"testing"
