@@ -54,7 +54,7 @@ func TestValidateManagedKernelRouteRecordAllowsLinkdownOnlyForFailoverPrimary(t 
 }
 
 func TestFailoverPrimaryRouteIsAllowedMissingOnlyWhenBackupIsActive(t *testing.T) {
-	previous:=Contract{ManagedRoutes:[]ManagedRoute{{ID:"primary",Destination:"10.80.0.0/16",Device:"fw-missing-primary",Table:10080,Metric:10},{ID:"backup",Destination:"10.80.0.0/16",Device:"lo",Table:10080,Metric:100}},ManagedFailoverGroups:[]ManagedFailoverGroup{{ID:"failover",PrimaryRouteID:"primary",BackupRouteID:"backup",ActiveRouteID:"backup"}}}
+	previous:=Contract{ManagedRoutes:[]ManagedRoute{{ID:"primary",Destination:"10.80.0.0/16",Device:"fw-missing-primary",Table:10080,Metric:10},{ID:"backup",Destination:"10.80.0.0/16",Device:"lo",Table:10080,Metric:100}},FailoverGroups:[]ManagedFailoverGroup{{ID:"failover",PrimaryRouteID:"primary",BackupRouteID:"backup",ActiveRouteID:"backup"}}}
 	desired:=cloneContract(previous)
 	primary:=failoverPrimaryRoutes(previous,desired)
 	if len(primary)!=1||primary[0].ID!="primary"{t.Fatalf("expected primary failover route, got %#v",primary)}

@@ -88,7 +88,7 @@ func (d *IPRouteDriver) Apply(ctx context.Context,plan DriverPlan)(RollbackToken
 	liveComparable := withoutFailoverPrimaryRoutes(live,skipMissing)
 	if !routeStateIsSubset(liveComparable,previousState){return nil,fmt.Errorf("managed routing state changed after preflight; refusing to overwrite externally changed routes or rules")}
 	if !sameRouteDriverState(liveComparable,previousState){
-		if err:=d.applyStateDelta(ctx,ipPath,live,previousState);err!=nil{return nil,fmt.Errorf("restore missing managed route baseline: %w",err)}
+		if err:=d.applyStateDelta(ctx,ipPath,withoutFailoverPrimaryRoutes(live,skip),previousState);err!=nil{return nil,fmt.Errorf("restore missing managed route baseline: %w",err)}
 		live,err=d.inspectManagedState(ctx,ipPath,allowedLinkdown);if err!=nil{return nil,err}
 		liveComparable=withoutFailoverPrimaryRoutes(live,skipMissing)
 		if !sameRouteDriverState(liveComparable,previousState){return nil,fmt.Errorf("managed route baseline could not be restored")}
@@ -143,7 +143,7 @@ func (d *IPRouteDriver) RepairRecoveryPlan(ctx context.Context, previous Contrac
 	live,err=correlateRouteDriverState(live,payload.Previous,payload.Desired);if err!=nil{return err}
 	skip:=missingFailoverPrimaryRouteKeys(live,payload.FailoverPrimaryRoutes)
 	expected:=withoutFailoverPrimaryRoutes(payload.Previous,skip)
-	if err:=d.applyStateDelta(ctx,ipPath,live,expected);err!=nil{return fmt.Errorf("restore previous managed route state: %w",err)}
+	if err:=d.applyStateDelta(ctx,ipPath,withoutFailoverPrimaryRoutes(live,skip),expected);err!=nil{return fmt.Errorf("restore previous managed route state: %w",err)}
 	actual,err:=d.inspectManagedState(ctx,ipPath,allowed);if err!=nil{return err}
 	if !sameRouteDriverState(withoutFailoverPrimaryRoutes(actual,skip),expected){return fmt.Errorf("previous managed route state was not restored")}
 	return nil
@@ -376,7 +376,7 @@ func failoverPrimaryRoutes(previous, desired Contract) []ManagedRoute {
 	for _,route:=range desired.ManagedRoutes{desiredRoutes[route.ID]=route}
 	for _,route:=range previous.ManagedRoutes{previousRoutes[route.ID]=route}
 	selected:=make(map[string]ManagedRoute)
-	for _,group:=range desired.ManagedFailoverGroups {
+	for _,group:=range desired.FailoverGroups {
 		if group.ActiveRouteID!=group.BackupRouteID { continue }
 		if route,ok:=desiredRoutes[group.PrimaryRouteID];ok{selected[managedRouteKernelKey(route)]=route}
 		if route,ok:=previousRoutes[group.PrimaryRouteID];ok{selected[managedRouteKernelKey(route)]=route}
