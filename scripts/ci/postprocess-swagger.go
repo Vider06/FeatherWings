@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 )
 
@@ -49,6 +50,7 @@ func fail(err error) {
 func mutateJSONSpec(spec map[string]any) int {
 	definitions, ok := spec["definitions"].(map[string]any)
 	if !ok { panic("swagger.json has no definitions object") }
+	sortEnumPairs(definitions)
 	count := 0
 	for name, raw := range definitions {
 		if !strings.HasSuffix(name, "Request") { continue }
@@ -69,6 +71,22 @@ func mutateJSONSpec(spec map[string]any) int {
 	servers["description"] = selectorDescription
 	servers["x-anyOf"] = serverSelectorAlternatives()
 	return count
+}
+
+func sortEnumPairs(definitions map[string]any) {
+	for _, raw := range definitions {
+		schema, ok := raw.(map[string]any)
+		if !ok { continue }
+		enums, enumOK := schema["enum"].([]any)
+		names, nameOK := schema["x-enum-varnames"].([]any)
+		if !enumOK || !nameOK || len(enums) != len(names) || len(enums) < 2 { continue }
+		type enumPair struct { value, name any }
+		pairs := make([]enumPair, len(enums))
+		for i := range enums { pairs[i] = enumPair{value: enums[i], name: names[i]} }
+		sort.SliceStable(pairs, func(i,j int) bool { return fmt.Sprint(pairs[i].value) < fmt.Sprint(pairs[j].value) })
+		for i,pair := range pairs { enums[i], names[i] = pair.value, pair.name }
+		schema["enum"], schema["x-enum-varnames"] = enums, names
+	}
 }
 
 func serverSelectorAlternatives() []any {
@@ -164,7 +182,50 @@ func mutateYAMLSpec(source string) (string,int,error) {
 		"            additionalProperties: false",
 	}
 	lines=append(lines[:serversStart],append(block,lines[serversEnd:]...)...)
+	lines=sortYAMLEnumPairs(lines)
 	return strings.Join(lines,"\n"),count,nil
+}
+
+func sortYAMLEnumPairs(lines []string) []string {
+	start:=-1
+	for i,line:=range lines { if indentation(line)==2 && strings.TrimSpace(line)=="backup.AdapterType:" { start=i;break } }
+	if start<0 { return lines }
+	end:=start+1
+	for end<len(lines) && !(indentation(lines[end])==2 && strings.HasSuffix(strings.TrimSpace(lines[end]),":")) { end++ }
+	enumStart,namesStart:=-1,-1
+	for i:=start+1;i<end;i++ {
+		if indentation(lines[i])==4 && strings.TrimSpace(lines[i])=="enum:" { enumStart=i }
+		if indentation(lines[i])==4 && strings.TrimSpace(lines[i])=="x-enum-varnames:" { namesStart=i }
+	}
+	if enumStart<0 || namesStart<0 { return lines }
+	enums,enumEnd:=readYAMLList(lines,enumStart)
+	names,namesEnd:=readYAMLList(lines,namesStart)
+	if len(enums)<2 || len(enums)!=len(names) { return lines }
+	type enumPair struct { value,name string }
+	pairs:=make([]enumPair,len(enums))
+	for i:=range enums { pairs[i]=enumPair{value:enums[i],name:names[i]} }
+	sort.SliceStable(pairs,func(i,j int)bool{return pairs[i].value<pairs[j].value})
+	for i,pair:=range pairs { enums[i],names[i]=pair.value,pair.name }
+	lines=replaceYAMLList(lines,enumStart,enumEnd,enums)
+	lines=replaceYAMLList(lines,namesStart,namesEnd,names)
+	return lines
+}
+
+func readYAMLList(lines []string,marker int)([]string,int) {
+	values:=make([]string,0)
+	end:=marker+1
+	for end<len(lines) && indentation(lines[end])==4 && strings.HasPrefix(strings.TrimSpace(lines[end]),"- ") {
+		value:=strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(lines[end]),"- "))
+		values=append(values,strings.Trim(value,"\\\"'"))
+		end++
+	}
+	return values,end
+}
+
+func replaceYAMLList(lines []string,marker,end int,values []string)[]string {
+	block:=[]string{lines[marker]}
+	for _,value:=range values { block=append(block,"    - "+value) }
+	return append(lines[:marker],append(block,lines[end:]...)...)
 }
 
 func mutateDocTemplate(source string, spec map[string]any) (string,error) {
