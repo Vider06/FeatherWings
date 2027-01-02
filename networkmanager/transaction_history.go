@@ -407,9 +407,10 @@ func (m *Manager) RollbackTransaction(ctx context.Context,id string)(Transaction
  if !found { return TransactionResult{},fmt.Errorf("%w: %q",ErrTransactionNotFound,id) }
  if !record.Result.Committed { return TransactionResult{},fmt.Errorf("network transaction %q did not commit",id) }
  current:=cloneContract(m.contract)
- // Reconstruct the only permitted intermediate state from the committed
- // desired contract. This makes a route-drain stage resumable if the final
- // rollback fails after the drain has been committed.
+ // Reconstruct provenance-marked rollback stages from the committed
+ // desired contract: drain routes first, restore the previous Docker bridges
+ // and attachments while routes remain drained, then restore routes only after
+ // their original bridge devices exist. Each stage can be resumed safely.
 
  // Drain routes before deleting a virtual link they reference. The kernel
  // removes dependent routes when a link disappears, which would otherwise
@@ -478,7 +479,7 @@ func (m *Manager) RollbackTransaction(ctx context.Context,id string)(Transaction
  needsBridgeStage:=!contractsPersistedEqualIgnoringReservations(bridgeStage,intermediate)
  stageRecordMatches:=false
  if len(records)>0&&records[0].RollbackOfTransactionID==id{
-  stageRecordMatches=contractsMatchRollbackStage(records[0].Desired,intermediate)||contractsMatchRollbackStage(records[0].Desired,bridgeStage)||contractsMatchRollbackStage(records[0].Desired,record.Previous)
+  stageRecordMatches=contractsMatchRollbackStage(records[0].Desired,intermediate)||contractsMatchRollbackStage(records[0].Desired,bridgeStage)||contractsMatchRollbackStage(records[0].Desired,record.Previous)||contractsMatchRollbackStage(records[0].Desired,record.Desired)
  }
  atDrainedStage:=needsDrainStage&&stageRecordMatches&&contractsMatchRollbackStage(current,intermediate)&&hasCommittedHistoricalRollbackStage(records,id,intermediate)
  atBridgeStage:=needsBridgeStage&&stageRecordMatches&&contractsMatchRollbackStage(current,bridgeStage)&&hasCommittedHistoricalRollbackStage(records,id,bridgeStage)
