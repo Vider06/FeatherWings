@@ -173,20 +173,20 @@
         },
         "backup.AdapterType": {
             "enum": [
+                "kopia",
                 "wings",
                 "s3",
                 "pbs",
                 "resumable",
-                "kopia",
                 "restic"
             ],
             "type": "string",
             "x-enum-varnames": [
+                "KopiaAdapter",
                 "LocalBackupAdapter",
                 "S3BackupAdapter",
                 "PBSBackupAdapter",
                 "ResumableBackupAdapter",
-                "KopiaAdapter",
                 "ResticAdapter"
             ]
         },
