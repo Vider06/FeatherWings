@@ -162,6 +162,17 @@ func TestDNSRecoveryAcceptsRestoredRecordWithNewProviderID(t *testing.T) {
 	}
 }
 
+func TestDNSProviderComparisonNormalizesCNAMEAndProxiedAutomaticTTL(t *testing.T) {
+	comment:=dnsOwnershipComment("alias")
+	live:=DNSProviderRecord{ID:"provider-alias",Name:"alias.example.com",Type:"CNAME",Content:"Target.Example.COM.",TTL:300,Proxied:true,Comment:comment}
+	desired:=ManagedDNSRecord{ID:"alias",Name:"alias.example.com",Type:"CNAME",Content:"target.example.com",TTL:120,Proxied:true}
+	if !sameDNSProviderRecord(live,desired,comment){t.Fatal("CNAME target case/trailing-dot and Cloudflare automatic TTL must compare canonically")}
+	snapshot:=live;snapshot.TTL=1;snapshot.Content="target.example.com"
+	if !sameDNSProviderSnapshot(live,snapshot){t.Fatal("Cloudflare proxied TTL 1 and 300 must represent the same automatic TTL")}
+	snapshot.Proxied=false
+	if sameDNSProviderSnapshot(live,snapshot){t.Fatal("proxied and non-proxied snapshots must remain distinct")}
+}
+
 func TestDNSDriverRollbackContinuesAfterUnownedConflict(t *testing.T) {
 	provider := &fakeDNSProvider{}
 	driver := NewDNSDriver(provider)

@@ -573,7 +573,7 @@ func cloudflareDNSProviderTTL(proxied bool, ttl int) int {
 	return ttl
 }
 func sameDNSProviderSnapshot(a, b DNSProviderRecord) bool {
-	return a.ID == b.ID && a.Name == b.Name && a.Type == b.Type && canonicalDNSContent(a.Type,a.Content) == canonicalDNSContent(b.Type,b.Content) && a.TTL == b.TTL && a.Proxied == b.Proxied && a.Comment == b.Comment
+	return a.ID == b.ID && a.Name == b.Name && a.Type == b.Type && canonicalDNSContent(a.Type,a.Content) == canonicalDNSContent(b.Type,b.Content) && cloudflareDNSProviderTTL(a.Proxied,a.TTL) == cloudflareDNSProviderTTL(b.Proxied,b.TTL) && a.Proxied == b.Proxied && a.Comment == b.Comment
 }
 func sameDNSProviderRecord(live DNSProviderRecord, desired ManagedDNSRecord, comment string) bool {
 	return live.Name == desired.Name && live.Type == desired.Type && canonicalDNSContent(live.Type,live.Content) == canonicalDNSContent(desired.Type,desired.Content) && cloudflareDNSProviderTTL(live.Proxied, live.TTL) == cloudflareDNSProviderTTL(desired.Proxied, desired.TTL) && live.Proxied == desired.Proxied && live.Comment == comment
