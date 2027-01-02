@@ -410,6 +410,12 @@ func (d *DNSDriver) HealthCheck(ctx context.Context, desired Contract) error {
 
 // RecoveryCheckPlan verifies the provider has returned to the exact
 // provider-side baseline captured before the interrupted transaction began.
+func (d *DNSDriver) RepairRecoveryPlan(ctx context.Context, previous Contract, plan DriverPlan) error {
+	if len(plan.Changes) == 0 { return nil }
+	if d == nil || d.provider == nil { return fmt.Errorf("managed DNS records require a configured DNS provider") }
+	return d.Rollback(ctx, plan, RollbackToken(plan.Opaque))
+}
+
 func (d *DNSDriver) RecoveryCheckPlan(ctx context.Context, previous Contract, plan DriverPlan) error {
 	if err := d.HealthCheck(ctx, previous); err != nil {
 		return err

@@ -3,6 +3,7 @@ package networkmanager
 import (
 	"context"
 	"runtime"
+	"strconv"
 	"testing"
 )
 
@@ -10,6 +11,25 @@ type fakeCommandRunner struct { paths map[string]string; outputs map[string][]by
 func (f *fakeCommandRunner) LookPath(name string) (string,error) { if path,ok:=f.paths[name]; ok { return path,nil }; return "",context.DeadlineExceeded }
 func (f *fakeCommandRunner) Run(_ context.Context,name string,args ...string)([]byte,error) { call:=append([]string{name},args...); f.calls=append(f.calls,call); key:=name+" "+joinArgs(args); if out,ok:=f.outputs[key];ok{return out,nil};return []byte("[]"),nil }
 func joinArgs(args []string)string{out:="";for i,arg:=range args{if i>0{out+=" "};out+=arg};return out}
+
+func TestParseProcSocketListeners(t *testing.T) {
+	directory := t.TempDir()
+	fixtures := map[string]string{
+		"tcp": "sl local_address rem_address st tx_queue rx_queue tr tm->when retrnsmt uid timeout inode\n0: 0100007F:1F90 00000000:0000 0A 00000000:00000000 00:00000000 00000000 1000 0 12345\n",
+		"tcp6": "sl local_address rem_address st tx_queue rx_queue tr tm->when retrnsmt uid timeout inode\n0: 00000000000000000000000000000000:01BB 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000 1000 0 12346\n",
+		"udp": "sl local_address rem_address st tx_queue rx_queue tr tm->when retrnsmt uid timeout inode\n0: 00000000:0035 00000000:0000 07 00000000:00000000 00:00000000 00000000 1000 0 12347\n",
+		"udp6": "sl local_address rem_address st tx_queue rx_queue tr tm->when retrnsmt uid timeout inode\n0: 00000000000000000000000001000000:0035 00000000000000000000000000000000:0000 07 00000000:00000000 00:00000000 00000000 1000 0 12348\n",
+	}
+	for name, content := range fixtures {
+		if err := os.WriteFile(filepath.Join(directory,name),[]byte(content),0600); err != nil { t.Fatal(err) }
+	}
+	listeners, err := parseProcSocketListeners(directory)
+	if err != nil { t.Fatal(err) }
+	if len(listeners)!=4 { t.Fatalf("got %d listeners, want 4: %#v",len(listeners),listeners) }
+	want := map[string]bool{"tcp|127.0.0.1|8080":false,"tcp|::|443":false,"udp|0.0.0.0|53":false,"udp|::1|53":false}
+	for _, listener := range listeners { key:=string(listener.Protocol)+"|"+listener.Address+"|"+strconv.Itoa(listener.Port); if _,ok:=want[key];!ok{t.Fatalf("unexpected listener %s",key)};want[key]=true }
+	for key,found:=range want{if !found{t.Errorf("missing listener %s",key)}}
+}
 
 func TestHostInspectorCapturesRoutesRulesAndDockerNetworks(t *testing.T) {
 	if runtime.GOOS != "linux" { t.Skip("iproute2 and Docker inventory test is Linux-specific") }

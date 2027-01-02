@@ -163,7 +163,7 @@ func (d *featherProxyTopologyDriver) Rollback(ctx context.Context, plan DriverPl
 	if err != nil { return fmt.Errorf("decode current FeatherProxy topology during rollback: %w", err) }
 	previous, err := decodeFeatherProxyTopology(prepared.Before)
 	if err != nil { return fmt.Errorf("decode previous FeatherProxy topology for rollback: %w", err) }
-	if sameFeatherProxyTopologyContent(current, previous) && current.Revision == prepared.BeforeRevision { return nil }
+	if sameFeatherProxyTopologyContent(current, previous) && (current.Revision == prepared.BeforeRevision || current.Revision > prepared.AfterRevision) { return nil }
 	desired, err := decodeFeatherProxyTopology(prepared.After)
 	if err != nil { return fmt.Errorf("decode desired FeatherProxy topology for rollback: %w", err) }
 	if current.Revision != prepared.AfterRevision { return fmt.Errorf("FeatherProxy topology revision changed after apply (expected %d, got %d); refusing to overwrite a later write", prepared.AfterRevision, current.Revision) }
@@ -186,6 +186,10 @@ func (d *featherProxyTopologyDriver) Rollback(ctx context.Context, plan DriverPl
 }
 
 // RecoverContract records the new monotonic revision after the agent confirms that the prior topology content was restored.
+func (d *featherProxyTopologyDriver) RepairRecoveryPlan(ctx context.Context, previous Contract, plan DriverPlan) error {
+	return d.Rollback(ctx, plan, nil)
+}
+
 func (d *featherProxyTopologyDriver) RecoverContract(ctx context.Context, previous Contract, plans []DriverPlan) (Contract, error) {
 	var driverPlan *DriverPlan
 	for i := range plans { if plans[i].Driver == d.Name() { driverPlan = &plans[i]; break } }

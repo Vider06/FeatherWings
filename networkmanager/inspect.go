@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -135,7 +136,17 @@ func (h hostInspector) Inspect(ctx context.Context) (HostSnapshot, error) {
 		snapshot.Tools = append(snapshot.Tools, tool)
 	}
 	if runtime.GOOS == "linux" {
-		if _, ok := toolPath(snapshot.Tools, "ss"); ok { h.inspectListeners(ctx, &snapshot) } else { snapshot.Warnings = append(snapshot.Warnings, "ss is unavailable; host listening sockets were not inventoried") }
+		if _, ok := toolPath(snapshot.Tools, "ss"); ok { h.inspectListeners(ctx, &snapshot) }
+		if !snapshot.ListenerInventoryComplete {
+			snapshot.Listeners = nil
+			filtered := snapshot.Warnings[:0]
+			for _, warning := range snapshot.Warnings {
+				if warning == "ss is unavailable; host listening sockets were not inventoried" || strings.HasPrefix(warning, "host ") && strings.HasSuffix(warning, " listeners could not be inventoried") { continue }
+				filtered = append(filtered, warning)
+			}
+			snapshot.Warnings = filtered
+			h.inspectProcListeners(ctx, &snapshot)
+		}
 		h.inspectFirewall(ctx, &snapshot)
 		if _, ok := toolPath(snapshot.Tools, "ip"); !ok { snapshot.Warnings = append(snapshot.Warnings, "iproute2 is unavailable; route and policy-rule inventory is incomplete") } else {
 			byName := make(map[string]int, len(snapshot.Interfaces)); for i, item := range snapshot.Interfaces { byName[item.Name] = i }
@@ -198,6 +209,77 @@ func (h hostInspector) inspectListeners(ctx context.Context, snapshot *HostSnaps
 	})
 }
 
+
+func (h hostInspector) inspectProcListeners(ctx context.Context, snapshot *HostSnapshot) {
+	if err := ctx.Err(); err != nil { snapshot.Warnings = append(snapshot.Warnings, "procfs socket inventory was interrupted"); return }
+	listeners, err := parseProcSocketListeners("/proc/net")
+	if err != nil {
+		snapshot.ListenerInventoryComplete = false
+		snapshot.Warnings = append(snapshot.Warnings, "procfs socket inventory is incomplete: "+err.Error())
+		return
+	}
+	snapshot.Listeners = listeners
+	snapshot.ListenerInventoryComplete = true
+}
+
+func parseProcSocketListeners(netDirectory string) ([]Listener, error) {
+	files := []struct { name string; protocol Protocol; ipv6 bool; tcp bool }{
+		{name:"tcp",protocol:ProtocolTCP,tcp:true},
+		{name:"tcp6",protocol:ProtocolTCP,ipv6:true,tcp:true},
+		{name:"udp",protocol:ProtocolUDP},
+		{name:"udp6",protocol:ProtocolUDP,ipv6:true},
+	}
+	listeners := make(map[string]Listener)
+	for _, file := range files {
+		data, err := os.ReadFile(netDirectory + "/" + file.name)
+		if err != nil {
+			if file.ipv6 && errors.Is(err, os.ErrNotExist) { continue }
+			return nil, fmt.Errorf("read %s: %w", file.name, err)
+		}
+		scanner := bufio.NewScanner(bytes.NewReader(data))
+		if scanner.Scan() { /* skip header */ }
+		for scanner.Scan() {
+			fields := strings.Fields(scanner.Text())
+			if len(fields) < 4 { continue }
+			state := strings.ToUpper(fields[3])
+			if file.tcp && state != "0A" { continue }
+			if !file.tcp && state != "07" { continue }
+			localIP, localPort, err := parseProcSocketEndpoint(fields[1], file.ipv6)
+			if err != nil { return nil, fmt.Errorf("parse %s local endpoint: %w", file.name, err) }
+			if localPort == 0 { continue }
+			if !file.tcp {
+				remoteIP, remotePort, err := parseProcSocketEndpoint(fields[2], file.ipv6)
+				if err != nil { return nil, fmt.Errorf("parse %s remote endpoint: %w", file.name, err) }
+				if remotePort != 0 || !remoteIP.IsUnspecified() { continue }
+			}
+			listener := Listener{Address:localIP.String(),Port:localPort,Protocol:file.protocol}
+			key := string(listener.Protocol)+"|"+listener.Address+"|"+strconv.Itoa(listener.Port)
+			listeners[key] = listener
+		}
+		if err := scanner.Err(); err != nil { return nil, fmt.Errorf("scan %s: %w", file.name, err) }
+	}
+	result := make([]Listener,0,len(listeners))
+	for _, listener := range listeners { result = append(result,listener) }
+	sort.Slice(result,func(i,j int)bool{
+		if result[i].Protocol!=result[j].Protocol{return result[i].Protocol<result[j].Protocol}
+		if result[i].Port!=result[j].Port{return result[i].Port<result[j].Port}
+		return result[i].Address<result[j].Address
+	})
+	return result,nil
+}
+
+func parseProcSocketEndpoint(value string, ipv6 bool) (net.IP, int, error) {
+	parts := strings.Split(value, ":")
+	if len(parts)!=2 { return nil,0,fmt.Errorf("invalid endpoint %q",value) }
+	address,err:=hex.DecodeString(parts[0]);if err!=nil{return nil,0,err}
+	want:=4;if ipv6{want=16}
+	if len(address)!=want{return nil,0,fmt.Errorf("invalid address length %d",len(address))}
+	for start:=0;start<len(address);start+=4 {
+		for left,right:=start,start+3;left<right;left,right=left+1,right-1 { address[left],address[right]=address[right],address[left] }
+	}
+	port,err:=strconv.ParseUint(parts[1],16,16);if err!=nil{return nil,0,err}
+	return net.IP(address),int(port),nil
+}
 
 func ruleSelector(address string, prefixLength *int) string {
 	if address == "" || address == "all" {
