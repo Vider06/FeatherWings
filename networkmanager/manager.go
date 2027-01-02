@@ -99,6 +99,7 @@ type Manager struct {
 	recoveryPending []TransactionRecord
 	failoverMu sync.RWMutex
 	failoverStatus map[string]FailoverStatus
+ rollbackStageFor string
 }
 
 func New(options Options) (*Manager, error) {
@@ -673,7 +674,7 @@ func (m *Manager) applyContractLocked(ctx context.Context, coordinator *Coordina
 		phase="rolled_back"
 		if len(result.RollbackErrors)>0 || m.persistencePending { phase="recovery_required" }
 	}
-	record := TransactionRecord{ID:transaction.ID,Phase:phase,StartedAt:startedAt,CompletedAt:time.Now().UTC(),Previous:cloneContract(previous),Desired:cloneContract(desired),DriverPlans:cloneDriverPlans(transaction.DriverPlans),Result:result}
+	record := TransactionRecord{ID:transaction.ID,Phase:phase,StartedAt:startedAt,CompletedAt:time.Now().UTC(),Previous:cloneContract(previous),Desired:cloneContract(desired),DriverPlans:cloneDriverPlans(transaction.DriverPlans),Result:result,RollbackOfTransactionID:m.rollbackStageFor}
 	if err != nil { record.Error = err.Error() }
 	if historyErr := m.appendTransactionRecord(context.WithoutCancel(ctx), record); historyErr != nil {
 		result.Warnings = append(result.Warnings, fmt.Sprintf("transaction history could not be persisted: %v", historyErr))

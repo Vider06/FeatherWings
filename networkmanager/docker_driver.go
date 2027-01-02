@@ -301,6 +301,18 @@ func (d *DockerNetworkDriver) reconcile(ctx context.Context,from,to Contract)err
 	return nil
 }
 
+func (d *DockerNetworkDriver) BridgeName(ctx context.Context, spec ManagedDockerNetwork) (string, error) {
+ if !strings.EqualFold(strings.TrimSpace(spec.Driver), "bridge") { return "", nil }
+ if name := strings.TrimSpace(spec.Options["com.docker.network.bridge.name"]); name != "" { return name, nil }
+ if d == nil || d.api == nil { return "", fmt.Errorf("Docker Engine API client is unavailable while resolving bridge %q", spec.Name) }
+ live, found, err := d.inspectByName(ctx, spec.Name)
+ if err != nil { return "", err }
+ if !found { return "", nil }
+ if !dockerNetworkOwnedBy(live, spec.ID) { return "", fmt.Errorf("Docker network %q is not owned by the historical contract", spec.Name) }
+ if len(live.ID) < 12 { return "", fmt.Errorf("Docker network %q returned an invalid ID for bridge resolution", spec.Name) }
+ return "br-" + live.ID[:12], nil
+}
+
 func (d *DockerNetworkDriver) inspectByName(ctx context.Context,name string)(network.Inspect,bool,error){
 	live,err:=d.api.NetworkInspect(ctx,name,network.InspectOptions{})
 	if err!=nil{if client.IsErrNotFound(err){return network.Inspect{},false,nil};return network.Inspect{},false,fmt.Errorf("inspect Docker network %q: %w",name,err)}

@@ -31,6 +31,7 @@ type TransactionRecord struct {
  DriverPlans []DriverPlan `json:"driver_plans,omitempty"`
  Result TransactionResult `json:"result"`
  Error string `json:"error,omitempty"`
+ RollbackOfTransactionID string `json:"rollback_of_transaction_id,omitempty"`
 }
 
 type TransactionHistoryStore interface {
@@ -81,6 +82,11 @@ func (s *FileTransactionHistoryStore) Load(ctx context.Context) ([]TransactionRe
 func (s *FileTransactionHistoryStore) Save(ctx context.Context,records []TransactionRecord) error {
  if s==nil{return fmt.Errorf("transaction history store is not initialized")}
  if err:=ctx.Err();err!=nil{return err}
+ for _, record := range records {
+  if strings.TrimSpace(record.ID)=="" { return fmt.Errorf("transaction history entry has no ID") }
+  if err:=ValidateContractStructure(record.Previous);err!=nil{return fmt.Errorf("invalid previous contract in transaction %s: %w",record.ID,err)}
+  if err:=ValidateContractStructure(record.Desired);err!=nil{return fmt.Errorf("invalid desired contract in transaction %s: %w",record.ID,err)}
+ }
  if len(records)>maxTransactionHistoryEntries{records=records[:maxTransactionHistoryEntries]}
  var data []byte
  for {
@@ -415,6 +421,31 @@ func (m *Manager) RollbackTransaction(ctx context.Context,id string)(Transaction
   }
   if !retained{linksToRemove[link.Name]=struct{}{}}
  }
+ // Docker bridge removal has the same kernel-route dependency as virtual-link
+ // removal. Resolve the live bridge name before constructing the drain stage.
+ for _, network := range record.Desired.ManagedDockerNetworks {
+  var previous *ManagedDockerNetwork
+  for i := range record.Previous.ManagedDockerNetworks {
+   if record.Previous.ManagedDockerNetworks[i].ID == network.ID { previous = &record.Previous.ManagedDockerNetworks[i]; break }
+  }
+  if previous != nil && sameManagedDockerNetworkSpec(*previous, network) { continue }
+  if !strings.EqualFold(strings.TrimSpace(network.Driver), "bridge") { continue }
+  bridgeName := strings.TrimSpace(network.Options["com.docker.network.bridge.name"])
+  if bridgeName == "" {
+   resolved := false
+   for _, driver := range m.coordinator.drivers {
+    if resolver, ok := driver.(interface { BridgeName(context.Context, ManagedDockerNetwork) (string, error) }); ok {
+     var bridgeErr error
+     bridgeName, bridgeErr = resolver.BridgeName(ctx, network)
+     if bridgeErr != nil { return TransactionResult{}, fmt.Errorf("resolve Docker bridge for historical rollback: %w", bridgeErr) }
+     resolved = true
+     break
+    }
+   }
+   if !resolved { return TransactionResult{}, fmt.Errorf("cannot safely drain routes for Docker bridge %q without its network driver", network.Name) }
+  }
+  if bridgeName != "" { linksToRemove[bridgeName] = struct{}{} }
+ }
  intermediate:=cloneContract(record.Desired)
  intermediate.Reservations=append([]Reservation(nil),current.Reservations...)
  removedRoutes:=make(map[string]struct{})
@@ -446,6 +477,18 @@ func (m *Manager) RollbackTransaction(ctx context.Context,id string)(Transaction
  if !atDesired&&!atDrainedStage{
   return TransactionResult{},fmt.Errorf("network contract changed since transaction %q; refusing stale rollback",id)
  }
+ if atDesired && len(records) > 0 && records[0].ID != record.ID {
+  return TransactionResult{}, fmt.Errorf("a later transaction superseded %q; refusing historical rollback", id)
+ }
+ if atDrainedStage {
+  if len(records) == 0 || records[0].RollbackOfTransactionID != id || !records[0].Result.Committed ||
+   !contractsPersistedEqualIgnoringReservations(records[0].Desired, intermediate) {
+   return TransactionResult{}, fmt.Errorf("the current drained state was not produced by the requested historical rollback; refusing to resume")
+  }
+ }
+ if atDesired && len(current.FeatherProxyTopology) > 0 && len(intermediate.FeatherProxyTopology) > 0 {
+  intermediate.FeatherProxyTopology = append([]byte(nil), current.FeatherProxyTopology...)
+ }
  if atDesired&&len(removedRoutes)>0{
   stageApprovals:=make([]string,0,len(removedRoutes)*2)
   for routeID:=range removedRoutes{stageApprovals=append(stageApprovals,"route:"+routeID)}
@@ -454,10 +497,16 @@ func (m *Manager) RollbackTransaction(ctx context.Context,id string)(Transaction
    _,backupRemoved:=removedRoutes[group.BackupRouteID]
    if primaryRemoved||backupRemoved{stageApprovals=append(stageApprovals,"failover:"+group.ID)}
   }
-  if _,stageErr:=m.applyContractLocked(ctx,nil,intermediate,stageApprovals);stageErr!=nil{
+  m.rollbackStageFor = id
+  stageResult, stageErr := m.applyContractLocked(ctx,nil,intermediate,stageApprovals)
+  m.rollbackStageFor = ""
+  if stageErr != nil {
    return TransactionResult{},fmt.Errorf("drain routes before historical rollback: %w",stageErr)
   }
+  if !stageResult.Committed { return TransactionResult{}, fmt.Errorf("route-drain stage for historical rollback %q did not commit", id) }
   current=cloneContract(m.contract)
+  records, err = m.historyStore.Load(ctx)
+  if err != nil { return TransactionResult{}, fmt.Errorf("reload transaction history after route drain: %w", err) }
  }else if atDrainedStage{
   // A previous attempt committed this exact drain. Continue from it
   // instead of rejecting it as a stale contract or draining twice.
