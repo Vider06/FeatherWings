@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -36,7 +35,7 @@ func main() {
 
 	docBytes, err := os.ReadFile(goPath)
 	if err != nil { fail(err) }
-	updatedDoc, err := mutateDocTemplate(string(docBytes))
+	updatedDoc, err := mutateDocTemplate(string(docBytes), spec)
 	if err != nil { fail(err) }
 	if err := os.WriteFile(goPath, []byte(updatedDoc), 0644); err != nil { fail(err) }
 
@@ -169,34 +168,39 @@ func mutateYAMLSpec(source string) (string,int,error) {
 	return strings.Join(lines,"\n"),count,nil
 }
 
-func mutateDocTemplate(source string) (string,error) {
-	const marker = "const docTemplate = `"
-	start:=strings.Index(source,marker)
-	if start<0{return "",fmt.Errorf("docs.go docTemplate constant not found")}
-	contentStart:=start+len(marker)
-	endRelative:=strings.Index(source[contentStart:],"\x60")
-	if endRelative<0{return "",fmt.Errorf("docs.go docTemplate terminator not found")}
-	contentEnd:=contentStart+endRelative
-	template:=source[contentStart:contentEnd]
-	placeholders:=[]struct{ expression,sentinel string }{
-		{"{{ marshal .Schemes }}","__SWAG_SCHEMES__"},
-		{"{{escape .Description}}","__SWAG_DESCRIPTION__"},
-		{"{{.Title}}","__SWAG_TITLE__"},
-		{"{{.Version}}","__SWAG_VERSION__"},
-		{"{{.Host}}","__SWAG_HOST__"},
-		{"{{.BasePath}}","__SWAG_BASEPATH__"},
+func mutateDocTemplate(source string, spec map[string]any) (string,error) {
+	docSpecBytes,err:=json.Marshal(spec)
+	if err!=nil{return "",err}
+	var docSpec map[string]any
+	if err:=json.Unmarshal(docSpecBytes,&docSpec);err!=nil{return "",err}
+	info,ok:=docSpec["info"].(map[string]any)
+	if !ok{return "",fmt.Errorf("Swagger info object not found")}
+	docSpec["schemes"]="__SWAG_SCHEMES__"
+	info["description"]="__SWAG_DESCRIPTION__"
+	info["title"]="__SWAG_TITLE__"
+	info["version"]="__SWAG_VERSION__"
+	docSpec["host"]="__SWAG_HOST__"
+	docSpec["basePath"]="__SWAG_BASEPATH__"
+	updated,err:=json.MarshalIndent(docSpec,"","    ")
+	if err!=nil{return "",err}
+	placeholders:=[]struct{sentinel,expression string}{
+		{"__SWAG_SCHEMES__","{{ marshal .Schemes }}"},
+		{"__SWAG_DESCRIPTION__","{{escape .Description}}"},
+		{"__SWAG_TITLE__","{{.Title}}"},
+		{"__SWAG_VERSION__","{{.Version}}"},
+		{"__SWAG_HOST__","{{.Host}}"},
+		{"__SWAG_BASEPATH__","{{.BasePath}}"},
 	}
 	for _,p:=range placeholders{
-		replacement:=p.sentinel
-		if p.sentinel=="__SWAG_SCHEMES__"{replacement="\""+p.sentinel+"\""}
-		template=strings.ReplaceAll(template,p.expression,replacement)
+		replacement:=p.expression
+		if p.sentinel=="__SWAG_SCHEMES__"{updated=strings.ReplaceAll(string(updated),"\""+p.sentinel+"\"",replacement);continue}
+		updated=strings.ReplaceAll(string(updated),"\""+p.sentinel+"\"",replacement)
 	}
-	var spec map[string]any
-	if err:=json.Unmarshal([]byte(template),&spec);err!=nil{return "",fmt.Errorf("parse docs.go template for post-processing: %w",err)}
-	mutateJSONSpec(spec)
-	updated,err:=json.MarshalIndent(spec,"","    ")
-	if err!=nil{return "",err}
-	for _,p:=range placeholders{updated=bytes.ReplaceAll(updated,[]byte("\""+p.sentinel+"\""),[]byte(p.expression))}
-	quoted:=strconv.Quote(string(updated))
-	return source[:contentStart]+quoted+source[contentEnd+1:],nil
+	const marker="const docTemplate = "
+	start:=strings.Index(source,marker)
+	if start<0{return "",fmt.Errorf("docs.go docTemplate constant not found")}
+	endRelative:=strings.Index(source[start:], "\n\n// SwaggerInfo")
+	if endRelative<0{return "",fmt.Errorf("docs.go SwaggerInfo boundary not found")}
+	end:=start+endRelative
+	return source[:start]+marker+strconv.Quote(string(updated))+source[end:],nil
 }
