@@ -60,6 +60,8 @@ func TestFailoverPrimaryRouteIsAllowedMissingOnlyWhenBackupIsActive(t *testing.T
 	if len(primary)!=1||primary[0].ID!="primary"{t.Fatalf("expected primary failover route, got %#v",primary)}
 	missing:=missingFailoverPrimaryRouteKeys(routeDriverState{},primary)
 	if len(missing)==0{t.Fatal("missing primary interface should permit the inactive primary route to be absent")}
+	withAvailablePrimary:=[]ManagedRoute{{ID:"primary",Destination:"10.80.0.0/16",Device:"lo",Table:10080,Metric:10}}
+	if got:=missingFailoverPrimaryRouteKeys(routeDriverState{},withAvailablePrimary);len(got)!=0{t.Fatal("an existing interface with a missing route should be repaired rather than skipped")}
 	if len(withoutFailoverPrimaryRoutes(routeStateFromContract(previous),missing).Routes)!=1{t.Fatal("inactive primary route should be omitted from kernel reconciliation")}
 	desired.ManagedFailoverGroups[0].ActiveRouteID="primary"
 	if got:=failoverPrimaryRoutes(previous,desired);len(got)!=0{t.Fatalf("primary-active route must not be optional: %#v",got)}

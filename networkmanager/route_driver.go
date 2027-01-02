@@ -168,7 +168,7 @@ func (d *IPRouteDriver) Rollback(ctx context.Context,_ DriverPlan,token Rollback
 	live,err:=d.inspectManagedState(ctx,ipPath,allowed);if err!=nil{return err}
 	live,err=correlateRouteDriverState(live,rollback.Previous,rollback.Desired);if err!=nil{return fmt.Errorf("refusing iproute rollback because live state is not part of this transaction: %w",err)}
 	skip:=missingFailoverPrimaryRouteKeys(live,rollback.FailoverPrimaryRoutes)
-	return d.applyStateDelta(ctx,ipPath,live,withoutFailoverPrimaryRoutes(rollback.Previous,skip))
+	return d.applyStateDelta(ctx,ipPath,withoutFailoverPrimaryRoutes(live,skip),withoutFailoverPrimaryRoutes(rollback.Previous,skip))
 }
 func decodeRouteDriverPlan(plan DriverPlan)(routeDriverPlan,error){
 	var payload routeDriverPlan
@@ -401,14 +401,12 @@ func isFailoverPrimaryRoute(routes []ManagedRoute,id string) bool { for _,route:
 func missingFailoverPrimaryRouteKeys(live routeDriverState,routes []ManagedRoute) map[string]struct{} {
 	missing:=make(map[string]struct{})
 	for _,route:=range routes {
-		_,interfaceErr:=net.InterfaceByName(route.Device)
-		present:=false
-		for _,actual:=range live.Routes {
-			if actual.Table==route.Table&&actual.Device==route.Device&&canonicalPrefix(actual.Destination)==canonicalPrefix(route.Destination){present=true;break}
+		if _,interfaceErr:=net.InterfaceByName(route.Device);interfaceErr!=nil {
+			// A missing primary device cannot accept a route yet. If the
+			// interface exists but the route disappeared, Apply restores it;
+			// a down interface will retain the kernel's linkdown flag.
+			missing[managedRouteKernelKey(route)]=struct{}{}
 		}
-		// A failed primary may be absent from the kernel even while the
-		// backup route is active. Only this validated primary route is optional.
-		if interfaceErr!=nil || !present { missing[managedRouteKernelKey(route)]=struct{}{} }
 	}
 	return missing
 }
