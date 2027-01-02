@@ -107,6 +107,8 @@ func New(options Options) (*Manager, error) {
 	if err:=ValidateContract(Contract{Reservations:protected});err!=nil{return nil,fmt.Errorf("invalid protected port configuration: %w",err)}
 	current:=Contract{Reservations:protected}
 	persistMergedReservations := false
+	var migrationPrevious Contract
+	migrationValidationPending := false
 	var coordinator *Coordinator
 	if len(options.Drivers)>0 {
 		configuredCoordinator,err:=NewCoordinator(options.Drivers...)
@@ -120,14 +122,14 @@ func New(options Options) (*Manager, error) {
 		current.Reservations=merged
 		if err:=cacheContractTopology(&stored);err!=nil{return nil,fmt.Errorf("validate stored FeatherProxy topology: %w",err)}
 		if err:=cacheContractTopology(&current);err!=nil{return nil,fmt.Errorf("validate current FeatherProxy topology: %w",err)}
-		if err:=ValidateContract(current);err!=nil{return nil,fmt.Errorf("stored network contract conflicts with current configuration: %w",err)}
-		migrationPrevious := cloneContract(stored)
+		if err:=ValidateContractStructure(current);err!=nil{return nil,fmt.Errorf("stored network contract structure is invalid: %w",err)}
+		migrationPrevious = cloneContract(stored)
 		customReservations := make([]Reservation, 0, len(stored.Reservations))
 		for _, reservation := range stored.Reservations {
 			if !isBuiltInWingsReservation(reservation) { customReservations = append(customReservations, reservation) }
 		}
 		migrationPrevious.Reservations = customReservations
-		if err:=ValidateTransition(migrationPrevious,current,nil);err!=nil{return nil,fmt.Errorf("network contract migration is required: %w",err)}
+		migrationValidationPending = true
 		persistMergedReservations = !contractsPersistedEqual(Contract{Reservations: merged}, Contract{Reservations: stored.Reservations})
 	}
 	localNodeID := ""
@@ -157,18 +159,42 @@ func New(options Options) (*Manager, error) {
 	}
 	reservationNodeID := localNodeID
 	if reservationNodeID == "" { reservationNodeID = provisionalNodeID }
+	if reservationNodeID != "" {
+		if err := ValidateContract(current, reservationNodeID); err != nil {
+			return nil, fmt.Errorf("stored network contract conflicts with this node's configuration: %w", err)
+		}
+		if migrationValidationPending {
+			if err := ValidateTransition(migrationPrevious, current, nil, reservationNodeID); err != nil {
+				return nil, fmt.Errorf("network contract migration is required: %w", err)
+			}
+		}
+	} else if len(current.FeatherProxyTopology) > 0 || len(liveTopology) > 0 {
+		// Without a confirmed identity, retain conservative allocation denial
+		// rather than validating remote listeners as if they were local.
+		proxyBaselineUnavailable = true
+	} else {
+		if err := ValidateContract(current); err != nil {
+			return nil, fmt.Errorf("stored network contract conflicts with current configuration: %w", err)
+		}
+		if migrationValidationPending {
+			if err := ValidateTransition(migrationPrevious, current, nil); err != nil {
+				return nil, fmt.Errorf("network contract migration is required: %w", err)
+			}
+		}
+	}
 
-	// Keep the contract's explicit reservations/endpoints and add listeners from
-	// both the persisted baseline and the live agent. The live topology is
-	// authoritative for admission when a baseline is missing or a commit was
-	// interrupted. If identity is unavailable, reserve all topology listeners
-	// conservatively instead of preventing Wings from starting.
+	// The live agent topology is authoritative when its inventory is complete.
+	// Fall back to the persisted checkpoint only when live state is unavailable.
 	baseContract := cloneContract(current)
 	baseContract.FeatherProxyTopology = nil
 	effective, err := EffectiveReservations(baseContract)
 	if err != nil { return nil, fmt.Errorf("derive protected network listeners: %w", err) }
 	seenProxyReservations := make(map[string]struct{})
-	for _, raw := range [][]byte{current.FeatherProxyTopology, liveTopology} {
+	topologies := [][]byte{current.FeatherProxyTopology, liveTopology}
+	if len(liveTopology) > 0 && inspectErr == nil && host.FeatherProxy != nil && host.FeatherProxy.Enabled && host.FeatherProxy.Available {
+		topologies = [][]byte{liveTopology}
+	}
+	for _, raw := range topologies {
 		if len(raw) == 0 { continue }
 		proxyReservations, reservationErr := featherProxyReservationsForKnownNode(raw, reservationNodeID)
 		if reservationErr != nil {
@@ -184,8 +210,16 @@ func New(options Options) (*Manager, error) {
 	}
 	effective, err = resolveReservationAddresses(context.Background(), effective)
 	if err != nil { return nil, fmt.Errorf("resolve protected network listeners: %w", err) }
-	if err := validateEffectiveReservationOverlaps(effective, reservationNodeID); err != nil { return nil, fmt.Errorf("resolved protected network listeners conflict: %w", err) }
-	if persistMergedReservations && options.Store != nil { if err := options.Store.Save(context.Background(), current); err != nil { return nil, fmt.Errorf("persist protected network listeners: %w", err) } }
+	if reservationNodeID != "" || (len(current.FeatherProxyTopology) == 0 && len(liveTopology) == 0) {
+		if err := validateEffectiveReservationOverlaps(effective, reservationNodeID); err != nil {
+			return nil, fmt.Errorf("resolved protected network listeners conflict: %w", err)
+		}
+	}
+	if persistMergedReservations && options.Store != nil && (reservationNodeID != "" || (len(current.FeatherProxyTopology) == 0 && len(liveTopology) == 0)) {
+		if err := options.Store.Save(context.Background(), current); err != nil {
+			return nil, fmt.Errorf("persist protected network listeners: %w", err)
+		}
+	}
 	var historyLoadErr error
 	var recoveryPending []TransactionRecord
 	if options.HistoryStore != nil {
