@@ -1702,6 +1702,9 @@ const docTemplate = `{
                 "topology": {
                     "type": "object"
                 },
+                "topology_retrieved": {
+                    "type": "boolean"
+                },
                 "version": {
                     "type": "string"
                 },
