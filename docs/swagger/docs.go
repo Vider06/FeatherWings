@@ -6552,20 +6552,20 @@ const docTemplate = `{
         "backup.AdapterType": {
             "type": "string",
             "enum": [
-                "kopia",
                 "wings",
                 "s3",
                 "pbs",
                 "resumable",
-                "restic"
+                "restic",
+                "kopia"
             ],
             "x-enum-varnames": [
-                "KopiaAdapter",
                 "LocalBackupAdapter",
                 "S3BackupAdapter",
                 "PBSBackupAdapter",
                 "ResumableBackupAdapter",
-                "ResticAdapter"
+                "ResticAdapter",
+                "KopiaAdapter"
             ]
         },
         "bandwidth.Config": {
