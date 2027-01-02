@@ -6552,19 +6552,19 @@ const docTemplate = `{
         "backup.AdapterType": {
             "type": "string",
             "enum": [
+                "kopia",
                 "wings",
                 "s3",
                 "pbs",
                 "resumable",
-                "kopia",
                 "restic"
             ],
             "x-enum-varnames": [
+                "KopiaAdapter",
                 "LocalBackupAdapter",
                 "S3BackupAdapter",
                 "PBSBackupAdapter",
                 "ResumableBackupAdapter",
-                "KopiaAdapter",
                 "ResticAdapter"
             ]
         },
@@ -8840,6 +8840,9 @@ const docTemplate = `{
                 },
                 "result": {
                     "$ref": "#/definitions/networkmanager.TransactionResult"
+                },
+                "rollback_of_transaction_id": {
+                    "type": "string"
                 },
                 "started_at": {
                     "type": "string"
