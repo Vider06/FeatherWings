@@ -193,8 +193,8 @@ func mutateDocTemplate(source string, spec map[string]any) (string,error) {
 	}
 	for _,p:=range placeholders{
 		replacement:=p.expression
-		if p.sentinel=="__SWAG_SCHEMES__"{updated=strings.ReplaceAll(string(updated),"\""+p.sentinel+"\"",replacement);continue}
-		updated=strings.ReplaceAll(string(updated),"\""+p.sentinel+"\"",replacement)
+		if p.sentinel=="__SWAG_SCHEMES__"{updated=[]byte(strings.ReplaceAll(string(updated),"\""+p.sentinel+"\"",replacement));continue}
+		updated=[]byte(strings.ReplaceAll(string(updated),"\""+p.sentinel+"\"",replacement))
 	}
 	const marker="const docTemplate = "
 	start:=strings.Index(source,marker)
