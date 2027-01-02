@@ -151,7 +151,9 @@ jobs:
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       - name: Generate Swagger docs
-        run: go generate ./router
+        run: |
+          go generate ./router
+          go run ./scripts/ci/postprocess-swagger.go
 
       - name: Upload generated Swagger docs
         uses: actions/upload-artifact@v4
