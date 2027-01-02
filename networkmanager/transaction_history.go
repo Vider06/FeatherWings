@@ -478,18 +478,15 @@ func (m *Manager) RollbackTransaction(ctx context.Context,id string)(Transaction
  needsBridgeStage:=!contractsPersistedEqualIgnoringReservations(bridgeStage,intermediate)
  stageRecordMatches:=false
  if len(records)>0&&records[0].RollbackOfTransactionID==id{
-  stageRecordMatches=contractsMatchRollbackStage(records[0].Desired,intermediate)||contractsMatchRollbackStage(records[0].Desired,bridgeStage)
+  stageRecordMatches=contractsMatchRollbackStage(records[0].Desired,intermediate)||contractsMatchRollbackStage(records[0].Desired,bridgeStage)||contractsMatchRollbackStage(records[0].Desired,record.Previous)
  }
- atDrainedStage:=needsDrainStage&&stageRecordMatches&&contractsMatchRollbackStage(current,intermediate)
- atBridgeStage:=needsBridgeStage&&stageRecordMatches&&contractsMatchRollbackStage(current,bridgeStage)
+ atDrainedStage:=needsDrainStage&&stageRecordMatches&&contractsMatchRollbackStage(current,intermediate)&&hasCommittedHistoricalRollbackStage(records,id,intermediate)
+ atBridgeStage:=needsBridgeStage&&stageRecordMatches&&contractsMatchRollbackStage(current,bridgeStage)&&hasCommittedHistoricalRollbackStage(records,id,bridgeStage)
  if atDesired&&len(records)>0&&records[0].ID!=record.ID&&!stageRecordMatches{
   return TransactionResult{},fmt.Errorf("a later transaction superseded %q; refusing historical rollback",id)
  }
  if !atDesired&&!atDrainedStage&&!atBridgeStage{
   return TransactionResult{},fmt.Errorf("network contract changed since transaction %q; refusing stale rollback",id)
- }
- if (atDrainedStage||atBridgeStage)&&(len(records)==0||records[0].RollbackOfTransactionID!=id||!records[0].Result.Committed){
-  return TransactionResult{},fmt.Errorf("historical rollback stage for %q is not backed by a committed provenance record",id)
  }
  if atDesired&&needsDrainStage{
   stageApprovals:=make([]string,0,len(removedRoutes)*2)
@@ -606,7 +603,10 @@ func (m *Manager) RollbackTransaction(ctx context.Context,id string)(Transaction
  if topologyErr != nil { return TransactionResult{}, topologyErr }
  if topologyDocument != nil { rollbackTarget.FeatherProxyTopology = topologyDocument }
  allowed = append(allowed, topologyApprovals...)
- return m.applyContractLocked(ctx,nil,rollbackTarget,allowed)
+ m.rollbackStageFor=id
+ result,rollbackErr:=m.applyContractLocked(ctx,nil,rollbackTarget,allowed)
+ m.rollbackStageFor=""
+ return result,rollbackErr
 }
 
 // RepairInterruptedTransaction performs an explicitly requested mutating repair,
@@ -673,5 +673,14 @@ func contractsMatchRollbackStage(actual,expected Contract) bool {
  if contractsPersistedEqualIgnoringReservations(actual,expected){return true}
  matches,actualRevision,expectedRevision,err:=contractsEqualExceptFeatherProxyRevision(actual,expected)
  return err==nil&&matches&&actualRevision>expectedRevision
+}
+
+
+
+func hasCommittedHistoricalRollbackStage(records []TransactionRecord,rollbackID string,expected Contract) bool {
+ for _,record:=range records{
+  if record.RollbackOfTransactionID==rollbackID&&record.Result.Committed&&contractsMatchRollbackStage(record.Desired,expected){return true}
+ }
+ return false
 }
 
