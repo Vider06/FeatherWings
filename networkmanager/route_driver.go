@@ -89,6 +89,8 @@ func (d *IPRouteDriver) HealthCheck(ctx context.Context,desired Contract)error{
 }
 func (d *IPRouteDriver) HealthCheckPlan(ctx context.Context,desired Contract,plan DriverPlan)error{
 	routeMutationMu.RLock();defer routeMutationMu.RUnlock()
+	payload,err:=decodeRouteDriverPlan(plan);if err!=nil{return err}
+	if len(payload.Previous.Routes)==0&&len(payload.Previous.Rules)==0&&len(payload.Desired.Routes)==0&&len(payload.Desired.Rules)==0{return nil}
 	if runtime.GOOS!="linux"{return fmt.Errorf("managed routes and policy rules are supported only on Linux")}
 	if _,err:=d.runner.LookPath("ip");err!=nil{return fmt.Errorf("iproute2 is unavailable; cannot verify a transaction that changed routes or policy rules: %w",err)}
 	return d.HealthCheck(ctx,desired)
@@ -233,7 +235,11 @@ func validateManagedKernelRouteRecord(record ipRouteRecord,raw map[string]json.R
 	if record.Scope!=""{
 		expectedScope:="link"
 		if record.Gateway!=""{expectedScope="global"}
-		if record.Scope!=expectedScope{return fmt.Errorf("unsupported route scope %q (expected %q)",record.Scope,expectedScope)}
+		expectedNumericScope := "253"
+		if record.Gateway != "" { expectedNumericScope = "0" }
+		if record.Scope != expectedScope && record.Scope != expectedNumericScope {
+			return fmt.Errorf("unsupported route scope %q (expected %q or numeric %q)", record.Scope, expectedScope, expectedNumericScope)
+		}
 	}
 	if rawPrefsrc,ok:=raw["prefsrc"];ok{
 		var preferred string
@@ -257,7 +263,12 @@ func validateManagedKernelRuleRecord(raw map[string]json.RawMessage)error{
 func managedRuleFromInventory(family int,r ipRuleRecord,rawInventory ...map[string]json.RawMessage)(ManagedRule,error){
 	priority,table:=parseJSONInt(r.Priority),parseJSONInt(r.Table)
 	if table<managedRouteTableMin||table>managedRouteTableMax{return ManagedRule{},fmt.Errorf("reserved rule priority %d points outside FeatherWings routing tables",priority)}
-	if r.Not{return ManagedRule{},fmt.Errorf("reserved rule priority %d uses unsupported inverted selector",priority)}
+	if r.Not { return ManagedRule{}, fmt.Errorf("reserved rule priority %d uses unsupported inverted selector", priority) }
+	if len(rawInventory) > 0 {
+		if _, inverted := rawInventory[0]["not"]; inverted {
+			return ManagedRule{}, fmt.Errorf("reserved rule priority %d uses an inverted selector", priority)
+		}
+	}
 	mark:=parseJSONUint(r.FwMark)
 	markMask:=parseJSONUint(r.FwMask)
 	if len(r.FwMark)>0&&len(r.FwMask)==0{
@@ -386,6 +397,11 @@ func validManagedID(s string)bool{if len(s)<1||len(s)>63{return false};for i,r:=
 func validInterfaceName(s string)bool{return len(s)>0&&len(s)<=15&&validOptionalInterfaceName(s)}
 func validOptionalInterfaceName(s string)bool{if len(s)>15{return false};for _,r:=range s{if r>='a'&&r<='z'||r>='A'&&r<='Z'||r>='0'&&r<='9'||r=='_'||r=='-'||r=='.'||r==':'{continue};return false};return true}
 func canonicalPrefix(s string)string{p,e:=netip.ParsePrefix(strings.TrimSpace(s));if e!=nil{return strings.TrimSpace(s)};return p.Masked().String()}
-func canonicalOptionalPrefix(s string)string{if strings.TrimSpace(s)==""{return ""};return canonicalPrefix(s)}
+func canonicalOptionalPrefix(s string)string{
+	if strings.TrimSpace(s)=="" { return "" }
+	prefix := canonicalPrefix(s)
+	if prefix == "0.0.0.0/0" || prefix == "::/0" { return "" }
+	return prefix
+}
 func normalizeIPString(s string)string{if strings.TrimSpace(s)==""{return ""};a,e:=netip.ParseAddr(strings.TrimSpace(s));if e!=nil{return strings.TrimSpace(s)};return a.String()}
 func familyForAddr(a netip.Addr)int{if a.Is4(){return 4};return 6}

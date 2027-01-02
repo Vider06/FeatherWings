@@ -75,14 +75,14 @@ jobs:
 
       - name: Upload Release Artifact
         uses: actions/upload-artifact@v4
-        if: ${{ (github.ref == 'refs/heads/main' || github.event_name == 'pull_request') && matrix.go == '1.27.4' }}
+        if: ${{ (github.ref == 'refs/heads/main' || github.event_name == 'pull_request') && matrix.go == '1.27.5' }}
         with:
           name: wings_linux_${{ matrix.goarch }}
           path: dist/wings
 
       - name: Upload Debug Artifact
         uses: actions/upload-artifact@v4
-        if: ${{ (github.ref == 'refs/heads/main' || github.event_name == 'pull_request') && matrix.go == '1.27.4' }}
+        if: ${{ (github.ref == 'refs/heads/main' || github.event_name == 'pull_request') && matrix.go == '1.27.5' }}
         with:
           name: wings_linux_${{ matrix.goarch }}_debug
           path: dist/wings_debug
@@ -132,13 +132,13 @@ jobs:
     if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feat/') }}
     runs-on: ubuntu-22.04
     permissions:
-      contents: write
-      actions: write
+      contents: read
     steps:
       - name: Code checkout
         uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
+          persist-credentials: false
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -153,9 +153,33 @@ jobs:
       - name: Generate Swagger docs
         run: go generate ./router
 
+      - name: Upload generated Swagger docs
+        uses: actions/upload-artifact@v4
+        with:
+          name: swagger-generated
+          path: docs/swagger/
+          if-no-files-found: error
+
+  publish-swagger:
+    name: Publish Swagger
+    needs: generate-swagger
+    if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feat/') }}
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Download generated Swagger docs
+        uses: actions/download-artifact@v4
+        with:
+          name: swagger-generated
+          path: docs/swagger/
+
       - name: Commit generated Swagger docs
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           if git diff --quiet -- docs/swagger; then
             echo "Swagger documentation is already up to date."
@@ -164,6 +188,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/swagger
-          git commit -m "docs(api): regenerate Swagger specification"
+          git commit -m "docs(api): regenerate Swagger specification [skip ci]"
           git push origin "HEAD:${GITHUB_REF_NAME}"
-          gh workflow run push.yaml --ref "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}"

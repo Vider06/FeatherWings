@@ -116,7 +116,7 @@ func (s *FileContractStore) Load(ctx context.Context) (Contract, error) {
 	if document.Version != contractSchemaVersion {
 		return Contract{}, fmt.Errorf("unsupported network contract schema version %d", document.Version)
 	}
-	if err := ValidateContract(document.Contract); err != nil {
+	if err := ValidateContractStructure(document.Contract); err != nil {
 		return Contract{}, fmt.Errorf("stored network contract is invalid: %w", err)
 	}
 	return cloneContract(document.Contract), nil

@@ -180,7 +180,9 @@ func (d *NFTablesDriver) RecoveryCheckPlan(ctx context.Context, previous Contrac
 	if err != nil { return fmt.Errorf("locate nftables for recovery: %w", err) }
 	if err := d.verifyTable(ctx, path, previous); err == nil { return nil }
 	snapshot, structureErr := d.verifyTableStructure(ctx, path, previous)
-	if structureErr == nil && snapshot.StoredSemanticFingerprint == "pending:"+mustNFTContractFingerprint(previous) { return nil }
+	if structureErr == nil && snapshot.StoredSemanticFingerprint == "pending:"+mustNFTContractFingerprint(previous) {
+		return fmt.Errorf("nftables previous state has an unsealed semantic fingerprint; run explicit recovery repair before verification")
+	}
 	return fmt.Errorf("nftables has not been verified against the previous contract; use the explicit recovery repair operation")
 }
 

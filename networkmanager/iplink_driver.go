@@ -126,7 +126,11 @@ func (d *IPLinkDriver) HealthCheck(ctx context.Context,desired Contract)error{
 	if !sameIPLinkState(live,linkStateFromContract(desired)){return fmt.Errorf("managed virtual links or addresses do not match the desired contract")}
 	return nil
 }
-func (d *IPLinkDriver) HealthCheckPlan(ctx context.Context,desired Contract,plan DriverPlan)error{return d.HealthCheck(ctx,desired)}
+func (d *IPLinkDriver) HealthCheckPlan(ctx context.Context,desired Contract,plan DriverPlan)error{
+	payload,err:=decodeIPLinkPlan(plan);if err!=nil{return err}
+	if len(payload.Previous.Links)==0&&len(payload.Previous.Addresses)==0&&len(payload.Desired.Links)==0&&len(payload.Desired.Addresses)==0{return nil}
+	return d.HealthCheck(ctx,desired)
+}
 
 func (d *IPLinkDriver) RecoveryCheckPlan(ctx context.Context,previous Contract,plan DriverPlan)error{
 	payload,err:=decodeIPLinkPlan(plan);if err!=nil{return err}

@@ -179,7 +179,7 @@ func (p *CloudflareDNSProvider) List(ctx context.Context, name, recordType strin
 }
 
 func (p *CloudflareDNSProvider) Create(ctx context.Context, record ManagedDNSRecord, comment string) (DNSProviderRecord, error) {
-	input := cloudflareDNSRecordInput{Type: record.Type, Name: record.Name, Content: record.Content, TTL: record.TTL, Proxied: record.Proxied, Comment: comment}
+	input := cloudflareDNSRecordInput{Type: record.Type, Name: record.Name, Content: canonicalDNSContent(record.Type, record.Content), TTL: cloudflareDNSProviderTTL(record.Proxied, record.TTL), Proxied: record.Proxied, Comment: comment}
 	var created DNSProviderRecord
 	if err := p.request(ctx, http.MethodPost, "", nil, input, &created, nil); err != nil {
 		return DNSProviderRecord{}, err
@@ -188,7 +188,7 @@ func (p *CloudflareDNSProvider) Create(ctx context.Context, record ManagedDNSRec
 }
 
 func (p *CloudflareDNSProvider) Update(ctx context.Context, id string, record ManagedDNSRecord, comment string) (DNSProviderRecord, error) {
-	input := cloudflareDNSRecordInput{Type: record.Type, Name: record.Name, Content: record.Content, TTL: record.TTL, Proxied: record.Proxied, Comment: comment}
+	input := cloudflareDNSRecordInput{Type: record.Type, Name: record.Name, Content: canonicalDNSContent(record.Type, record.Content), TTL: cloudflareDNSProviderTTL(record.Proxied, record.TTL), Proxied: record.Proxied, Comment: comment}
 	var updated DNSProviderRecord
 	if err := p.request(ctx, http.MethodPut, "/"+url.PathEscape(id), nil, input, &updated, nil); err != nil {
 		return DNSProviderRecord{}, err
@@ -559,13 +559,18 @@ func ownedDNSRecords(records []DNSProviderRecord, id string) []DNSProviderRecord
 
 func canonicalDNSContent(recordType,content string)string{
 	if recordType=="A"||recordType=="AAAA"{if ip:=net.ParseIP(strings.TrimSpace(content));ip!=nil{return ip.String()}}
+	if recordType=="CNAME" { return strings.TrimSuffix(strings.ToLower(strings.TrimSpace(content)), ".") }
 	return content
+}
+func cloudflareDNSProviderTTL(proxied bool, ttl int) int {
+	if proxied { return 1 }
+	return ttl
 }
 func sameDNSProviderSnapshot(a, b DNSProviderRecord) bool {
 	return a.ID == b.ID && a.Name == b.Name && a.Type == b.Type && canonicalDNSContent(a.Type,a.Content) == canonicalDNSContent(b.Type,b.Content) && a.TTL == b.TTL && a.Proxied == b.Proxied && a.Comment == b.Comment
 }
 func sameDNSProviderRecord(live DNSProviderRecord, desired ManagedDNSRecord, comment string) bool {
-	return live.Name == desired.Name && live.Type == desired.Type && canonicalDNSContent(live.Type,live.Content) == canonicalDNSContent(desired.Type,desired.Content) && live.TTL == desired.TTL && live.Proxied == desired.Proxied && live.Comment == comment
+	return live.Name == desired.Name && live.Type == desired.Type && canonicalDNSContent(live.Type,live.Content) == canonicalDNSContent(desired.Type,desired.Content) && cloudflareDNSProviderTTL(live.Proxied, live.TTL) == cloudflareDNSProviderTTL(desired.Proxied, desired.TTL) && live.Proxied == desired.Proxied && live.Comment == comment
 }
 func sameManagedDNSRecord(a, b ManagedDNSRecord) bool {
 	return a.ID == b.ID && a.Name == b.Name && a.Type == b.Type && canonicalDNSContent(a.Type,a.Content) == canonicalDNSContent(b.Type,b.Content) && a.TTL == b.TTL && a.Proxied == b.Proxied

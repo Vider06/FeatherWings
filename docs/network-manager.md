@@ -173,7 +173,7 @@ system:
       api_token: "$CLOUDFLARE_API_TOKEN"
 ```
 
-The contract can declare `managed_dns_records` with stable IDs, lowercase fully-qualified names **without a trailing dot**, record types `A`, `AAAA`, `CNAME`, or `TXT`, content, TTL (`1` for automatic or `60`–`86400` seconds), and optional Cloudflare proxying for A/AAAA/CNAME records. TXT owner labels may begin with an underscore (for example `_acme-challenge.example.com`); CNAME targets must remain hostnames. Example:
+The contract can declare `managed_dns_records` with stable IDs, lowercase fully-qualified names **without a trailing dot**, record types `A`, `AAAA`, `CNAME`, or `TXT`, content, TTL (`1` for automatic or `60`–`86400` seconds), and optional Cloudflare proxying for A/AAAA/CNAME records. Proxied records always use Cloudflare's automatic TTL (`1`); the provider normalizes this value during create, update, and health checks. TXT owner labels may begin with an underscore (for example `_acme-challenge.example.com`); CNAME targets must remain hostnames. Example:
 
 ```json
 {
@@ -183,7 +183,7 @@ The contract can declare `managed_dns_records` with stable IDs, lowercase fully-
       "name": "panel.example.com",
       "type": "A",
       "content": "203.0.113.10",
-      "ttl": 300,
+      "ttl": 1,
       "proxied": true
     }
   ]

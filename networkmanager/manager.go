@@ -597,6 +597,11 @@ func (m *Manager) applyContractLocked(ctx context.Context, coordinator *Coordina
 			} else {
 				// The driver has confirmed this baseline even if storage is temporarily unavailable.
 				// Keep it in memory and retry persistence before the next mutation.
+				proxyPlanChanged := false
+				for _, plan := range transaction.DriverPlans {
+					if plan.Driver == "featherproxy-topology" && len(plan.Changes) > 0 { proxyPlanChanged = true; break }
+				}
+				effectiveRecovered = preserveLiveProxyReservations(m.protected, effectiveRecovered, len(recovered.FeatherProxyTopology) == 0 && !proxyPlanChanged)
 				m.contract = cloneContract(recovered)
 				m.protected = effectiveRecovered
 				if m.store != nil {
@@ -632,7 +637,7 @@ func (m *Manager) applyContractLocked(ctx context.Context, coordinator *Coordina
 	phase:="committed"
 	if !result.Committed{
 		phase="rolled_back"
-		if len(result.RollbackErrors)>0{phase="recovery_required"}
+		if len(result.RollbackErrors)>0 || m.persistencePending { phase="recovery_required" }
 	}
 	record := TransactionRecord{ID:transaction.ID,Phase:phase,StartedAt:startedAt,CompletedAt:time.Now().UTC(),Previous:cloneContract(previous),Desired:cloneContract(desired),DriverPlans:cloneDriverPlans(transaction.DriverPlans),Result:result}
 	if err != nil { record.Error = err.Error() }

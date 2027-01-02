@@ -72,8 +72,8 @@ func (s *FileTransactionHistoryStore) Load(ctx context.Context) ([]TransactionRe
  if len(doc.Transactions)>maxTransactionHistoryEntries{return nil,fmt.Errorf("transaction history contains too many entries")}
  for _,record:=range doc.Transactions {
   if strings.TrimSpace(record.ID)==""{return nil,fmt.Errorf("transaction history entry has no ID")}
-  if err:=ValidateContract(record.Previous);err!=nil{return nil,fmt.Errorf("invalid previous contract in transaction %s: %w",record.ID,err)}
-  if err:=ValidateContract(record.Desired);err!=nil{return nil,fmt.Errorf("invalid desired contract in transaction %s: %w",record.ID,err)}
+  if err:=ValidateContractStructure(record.Previous);err!=nil{return nil,fmt.Errorf("invalid previous contract in transaction %s: %w",record.ID,err)}
+  if err:=ValidateContractStructure(record.Desired);err!=nil{return nil,fmt.Errorf("invalid desired contract in transaction %s: %w",record.ID,err)}
  }
  return doc.Transactions,nil
 }
@@ -208,7 +208,8 @@ func (m *Manager) VerifyInterruptedTransaction(ctx context.Context,id string)(Tr
 		}
 	}
 	featherProxyRevisionRecovery:=false
-	if !contractsPersistedEqualIgnoringReservations(m.contract,record.Previous) {
+	persistedDesiredNeedsRestore := contractsPersistedEqualIgnoringReservations(m.contract, record.Desired)
+	if !contractsPersistedEqualIgnoringReservations(m.contract,record.Previous) && !persistedDesiredNeedsRestore {
 		matches, currentRevision, previousRevision, compareErr := contractsEqualExceptFeatherProxyRevisionWithPlans(m.contract,record.Previous,record.DriverPlans)
 		if compareErr != nil { return TransactionRecoveryStatus{},fmt.Errorf("compare FeatherProxy recovery baseline: %w",compareErr) }
 		if !matches || currentRevision < previousRevision {
@@ -252,7 +253,13 @@ func (m *Manager) VerifyInterruptedTransaction(ctx context.Context,id string)(Tr
 	if featherProxyRevisionRecovery && contractsPersistedEqualIgnoringReservations(recovered,record.Previous) {
 		return TransactionRecoveryStatus{},fmt.Errorf("FeatherProxy rollback revision was accepted but no driver supplied the confirmed monotonic baseline")
 	}
-	if err:=ValidateContract(recovered);err!=nil{return TransactionRecoveryStatus{},fmt.Errorf("verified recovery contract is invalid: %w",err)}
+	var validationErr error
+	if m.localNodeID != "" {
+		validationErr = ValidateContract(recovered, m.localNodeID)
+	} else {
+		validationErr = ValidateContractStructure(recovered)
+	}
+	if validationErr != nil { return TransactionRecoveryStatus{}, fmt.Errorf("verified recovery contract is invalid: %w", validationErr) }
 	if !contractsPersistedEqual(recovered,m.contract) {
 		if m.store==nil{return TransactionRecoveryStatus{},fmt.Errorf("verified recovery baseline requires persistence, but the network contract store is unavailable")}
 		if err:=m.store.Save(context.WithoutCancel(ctx),recovered);err!=nil{return TransactionRecoveryStatus{},fmt.Errorf("persist verified recovery baseline before completing journal: %w",err)}

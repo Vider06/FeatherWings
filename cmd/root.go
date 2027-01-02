@@ -305,7 +305,7 @@ func rootCmdRun(cmd *cobra.Command, _ []string) {
 			autoTLS = false
 		}
 	}
-	if autoTLS {
+	if autoTLS && !(config.Get().System.FastDL.Enabled && config.Get().System.FastDL.Port == 80) {
 		protectedPorts = append(protectedPorts, networkmanager.Reservation{
 			Name: "wings-auto-tls-http-challenge", Address: "::", Port: 80, Protocol: networkmanager.ProtocolTCP, Owner: "featherwings",
 		})
