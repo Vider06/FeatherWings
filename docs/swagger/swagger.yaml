@@ -115,20 +115,20 @@ definitions:
     type: object
   backup.AdapterType:
     enum:
-    - restic
     - wings
     - s3
     - pbs
     - resumable
     - kopia
+    - restic
     type: string
     x-enum-varnames:
-    - ResticAdapter
     - LocalBackupAdapter
     - S3BackupAdapter
     - PBSBackupAdapter
     - ResumableBackupAdapter
     - KopiaAdapter
+    - ResticAdapter
   bandwidth.Config:
     properties:
       bonus_bytes:
@@ -204,6 +204,7 @@ definitions:
       line:
         type: string
     type: object
+    additionalProperties: false
   completion.Response:
     properties:
       cursor:
@@ -1992,6 +1993,7 @@ definitions:
     required:
     - updates
     type: object
+    additionalProperties: false
   router.ConfigPutRequest:
     properties:
       content:
@@ -2003,6 +2005,7 @@ definitions:
     required:
     - content
     type: object
+    additionalProperties: false
   router.ConfigSchemaField:
     properties:
       default: {}
@@ -2100,6 +2103,7 @@ definitions:
     - server_port
     - type
     type: object
+    additionalProperties: false
   router.FirewallRuleResponse:
     properties:
       data:
@@ -2138,6 +2142,7 @@ definitions:
     required:
     - config
     type: object
+    additionalProperties: false
   router.ModuleInfo:
     properties:
       config: {}
@@ -2168,14 +2173,39 @@ definitions:
           type: string
         type: array
       servers:
-        description: Servers accepts "all", "*", an array of UUIDs, or an object with
-          type "all" or "uuids" and a uuids array.
-        type: object
+        description: 'Accepts the string "all" or "*", an array of UUIDs, or an object with type "all" or "uuids" (the latter requires a uuids array). Swagger 2 has no native union keyword; x-anyOf documents the accepted alternatives.'
+        x-anyOf:
+          - type: string
+            enum: [all, '*']
+          - type: array
+            items:
+              type: string
+              format: uuid
+          - type: object
+            properties:
+              type:
+                type: string
+                enum: [all]
+            required: [type]
+            additionalProperties: false
+          - type: object
+            properties:
+              type:
+                type: string
+                enum: [uuids]
+              uuids:
+                type: array
+                items:
+                  type: string
+                  format: uuid
+            required: [type, uuids]
+            additionalProperties: false
       users:
         items:
           type: string
         type: array
     type: object
+    additionalProperties: false
   router.RemoteDownloadAcceptedResponse:
     properties:
       identifier:
@@ -2205,6 +2235,7 @@ definitions:
       version:
         type: string
     type: object
+    additionalProperties: false
   router.SelfUpdateResponse:
     properties:
       checksum_skipped:
@@ -2240,6 +2271,7 @@ definitions:
       root:
         type: string
     type: object
+    additionalProperties: false
   router.ServerArchiveRequest:
     properties:
       extension:
@@ -2264,6 +2296,7 @@ definitions:
       root:
         type: string
     type: object
+    additionalProperties: false
   router.ServerBackupCreateRequest:
     properties:
       adapter:
@@ -2284,6 +2317,7 @@ definitions:
     - adapter
     - uuid
     type: object
+    additionalProperties: false
   router.ServerBackupDescriptor:
     properties:
       created_at:
@@ -2337,6 +2371,7 @@ definitions:
     required:
     - adapter
     type: object
+    additionalProperties: false
   router.ServerBandwidthResponse:
     properties:
       days:
@@ -2368,6 +2403,7 @@ definitions:
       root:
         type: string
     type: object
+    additionalProperties: false
   router.ServerCommandsRequest:
     properties:
       commands:
@@ -2375,11 +2411,13 @@ definitions:
           type: string
         type: array
     type: object
+    additionalProperties: false
   router.ServerCopyRequest:
     properties:
       location:
         type: string
     type: object
+    additionalProperties: false
   router.ServerCreateDirectoryRequest:
     properties:
       name:
@@ -2387,6 +2425,7 @@ definitions:
       path:
         type: string
     type: object
+    additionalProperties: false
   router.ServerCreateSymlinkRequest:
     properties:
       link:
@@ -2401,6 +2440,7 @@ definitions:
     - link
     - target
     type: object
+    additionalProperties: false
   router.ServerDecompressRequest:
     properties:
       file:
@@ -2417,6 +2457,7 @@ definitions:
       root:
         type: string
     type: object
+    additionalProperties: false
   router.ServerDeleteRequest:
     properties:
       files:
@@ -2432,6 +2473,7 @@ definitions:
       use_trash:
         type: boolean
     type: object
+    additionalProperties: false
   router.ServerDenyTokenRequest:
     properties:
       jtis:
@@ -2439,6 +2481,7 @@ definitions:
           type: string
         type: array
     type: object
+    additionalProperties: false
   router.ServerExecRequest:
     properties:
       command:
@@ -2446,6 +2489,7 @@ definitions:
       timeout_seconds:
         type: integer
     type: object
+    additionalProperties: false
   router.ServerExecResponse:
     properties:
       duration_ms:
@@ -2470,6 +2514,7 @@ definitions:
     required:
     - files
     type: object
+    additionalProperties: false
   router.ServerInstallLogResponse:
     properties:
       data:
@@ -2497,6 +2542,7 @@ definitions:
       user:
         type: string
     type: object
+    additionalProperties: false
   router.ServerPatchSource:
     properties:
       data:
@@ -2513,6 +2559,7 @@ definitions:
       wait_seconds:
         type: integer
     type: object
+    additionalProperties: false
   router.ServerPullRemoteRequest:
     properties:
       directory:
@@ -2530,6 +2577,7 @@ definitions:
     required:
     - url
     type: object
+    additionalProperties: false
   router.ServerPullStatusResponse:
     properties:
       downloads:
@@ -2553,6 +2601,7 @@ definitions:
       root:
         type: string
     type: object
+    additionalProperties: false
   router.ServerShareFileRequest:
     properties:
       background:
@@ -2573,6 +2622,7 @@ definitions:
     - file
     - ttl_days
     type: object
+    additionalProperties: false
   router.ServerShareStatusResponse:
     properties:
       shares:
@@ -2594,6 +2644,7 @@ definitions:
     - file
     - query
     type: object
+    additionalProperties: false
   router.ServerTransferRequest:
     properties:
       backups:
@@ -2610,6 +2661,7 @@ definitions:
     - token
     - url
     type: object
+    additionalProperties: false
   router.ServerWSPermissionsRequest:
     properties:
       user_permissions:
@@ -2628,6 +2680,7 @@ definitions:
           type: object
         type: array
     type: object
+    additionalProperties: false
   router.SystemBackupDestinationsResponse:
     properties:
       default_adapter:
@@ -2704,6 +2757,7 @@ definitions:
     required:
     - command
     type: object
+    additionalProperties: false
   router.hostCommandResponse:
     properties:
       duration_ms:
@@ -2759,6 +2813,7 @@ definitions:
       contract:
         $ref: '#/definitions/networkmanager.Contract'
     type: object
+    additionalProperties: false
   router.nodeBackupCreateRequest:
     properties:
       migration:
@@ -2768,11 +2823,13 @@ definitions:
       quiesce:
         type: boolean
     type: object
+    additionalProperties: false
   router.nodeBackupRestoreRequest:
     properties:
       uuid:
         type: string
     type: object
+    additionalProperties: false
   router.postUpdateConfigurationResponse:
     properties:
       applied:
@@ -2786,6 +2843,7 @@ definitions:
           conditions of the schedule are not met.
         type: boolean
     type: object
+    additionalProperties: false
   router.serverSchedulesSwaggerRequest:
     properties:
       schedules:
@@ -2794,6 +2852,7 @@ definitions:
           type: object
         type: array
     type: object
+    additionalProperties: false
   server.APIResponse:
     properties:
       configuration:
