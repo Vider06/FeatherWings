@@ -86,6 +86,21 @@ func Execute() {
 	}
 }
 
+func appendDualStackReservation(reservations []networkmanager.Reservation, reservation networkmanager.Reservation) []networkmanager.Reservation {
+	host := strings.TrimSpace(strings.Trim(reservation.Address, "[]"))
+	if host == "" { host = "::" }
+	reservation.Address = host
+	reservations = append(reservations, reservation)
+	ip := net.ParseIP(host)
+	if ip != nil && ip.To4() == nil && ip.IsUnspecified() {
+		ipv4 := reservation
+		ipv4.Name = strings.TrimSpace(reservation.Name) + "-ipv4"
+		ipv4.Address = "0.0.0.0"
+		reservations = append(reservations, ipv4)
+	}
+	return reservations
+}
+
 func shouldReserveAutoTLSHTTPChallenge(autoTLS, fastDLEnabled bool, fastDLPort int) bool {
 	return autoTLS && !(fastDLEnabled && fastDLPort == 80)
 }
@@ -287,18 +302,21 @@ func rootCmdRun(cmd *cobra.Command, _ []string) {
 	// creating a competing firewall implementation.
 	// Protect FeatherWings infrastructure listeners from server allocation and
 	// future network reconciliation. Values are read from the active config.
-	protectedPorts := []networkmanager.Reservation{
-		{Name: "wings-api", Address: config.Get().Api.Host, Port: config.Get().Api.Port, Protocol: networkmanager.ProtocolTCP, Owner: "featherwings"},
-		{Name: "wings-sftp", Address: config.Get().System.Sftp.Address, Port: config.Get().System.Sftp.Port, Protocol: networkmanager.ProtocolTCP, Owner: "featherwings"},
-	}
+	protectedPorts := make([]networkmanager.Reservation, 0, 16)
+	protectedPorts = appendDualStackReservation(protectedPorts, networkmanager.Reservation{
+		Name: "wings-api", Address: config.Get().Api.Host, Port: config.Get().Api.Port, Protocol: networkmanager.ProtocolTCP, Owner: "featherwings",
+	})
+	protectedPorts = appendDualStackReservation(protectedPorts, networkmanager.Reservation{
+		Name: "wings-sftp", Address: config.Get().System.Sftp.Address, Port: config.Get().System.Sftp.Port, Protocol: networkmanager.ProtocolTCP, Owner: "featherwings",
+	})
 	if config.Get().System.FastDL.Enabled {
-		protectedPorts = append(protectedPorts, networkmanager.Reservation{
+		protectedPorts = appendDualStackReservation(protectedPorts, networkmanager.Reservation{
 			Name: "wings-fastdl", Address: "::", Port: config.Get().System.FastDL.Port, Protocol: networkmanager.ProtocolTCP, Owner: "featherwings",
 		})
 	}
 	metrics := config.Get().Metrics
 	if metrics.Enabled && metrics.Port > 0 {
-		protectedPorts = append(protectedPorts, networkmanager.Reservation{
+		protectedPorts = appendDualStackReservation(protectedPorts, networkmanager.Reservation{
 			Name: "wings-metrics", Address: metrics.Host, Port: metrics.Port, Protocol: networkmanager.ProtocolTCP, Owner: "featherwings",
 		})
 	}
@@ -310,7 +328,7 @@ func rootCmdRun(cmd *cobra.Command, _ []string) {
 		}
 	}
 	if shouldReserveAutoTLSHTTPChallenge(autoTLS,config.Get().System.FastDL.Enabled,config.Get().System.FastDL.Port) {
-		protectedPorts = append(protectedPorts, networkmanager.Reservation{
+		protectedPorts = appendDualStackReservation(protectedPorts, networkmanager.Reservation{
 			Name: "wings-auto-tls-http-challenge", Address: "::", Port: 80, Protocol: networkmanager.ProtocolTCP, Owner: "featherwings",
 		})
 	}
@@ -326,7 +344,7 @@ func rootCmdRun(cmd *cobra.Command, _ []string) {
 		if protocol == "" {
 			protocol = networkmanager.ProtocolTCP
 		}
-		protectedPorts = append(protectedPorts, networkmanager.Reservation{
+		protectedPorts = appendDualStackReservation(protectedPorts, networkmanager.Reservation{
 			Name: configured.Name, Address: configured.Address, Port: configured.Port, Protocol: protocol, Owner: configured.Owner,
 		})
 	}
