@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/netip"
 	"strconv"
+	"strings"
 )
 
 type fakeIPCommandRunner struct {
@@ -213,7 +214,12 @@ func (r *fakeIPCommandRunner) mutateRule(family int,action string,args []string)
 			i++
 		}
 	}
-	item:=ipRuleRecord{Priority:json.RawMessage(strconv.Itoa(priority)),Table:json.RawMessage(strconv.Itoa(table)),Src:source,Dst:destination,FwMark:json.RawMessage(strconv.Quote(mark)),IIF:iif,OIF:oif}
+	markParts:=strings.SplitN(mark,"/",2)
+	markValue:=mark
+	maskValue:=""
+	if len(markParts)==2 { markValue=markParts[0]; maskValue=markParts[1] }
+	item:=ipRuleRecord{Priority:json.RawMessage(strconv.Itoa(priority)),Table:json.RawMessage(strconv.Itoa(table)),Src:source,Dst:destination,FwMark:json.RawMessage(strconv.Quote(markValue)),IIF:iif,OIF:oif}
+	if maskValue!="" { item.FwMask=json.RawMessage(strconv.Quote(maskValue)) }
 	list:=&r.rules4;if family==6{list=&r.rules6}
 	for i,existing:=range *list{
 		if parseJSONInt(existing.Priority)==priority{

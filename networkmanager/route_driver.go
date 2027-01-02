@@ -54,6 +54,15 @@ func (d *IPRouteDriver) Plan(_ context.Context, previous, desired Contract) (Dri
 	return DriverPlan{Driver:d.Name(),Changes:changes,Opaque:opaque},nil
 }
 
+func (d *IPRouteDriver) CleanupStaleFailoverProbeRules(ctx context.Context) error {
+	if runtime.GOOS != "linux" { return nil }
+	ipPath, err := d.runner.LookPath("ip")
+	if err != nil { return nil }
+	routeMutationMu.Lock()
+	defer routeMutationMu.Unlock()
+	return cleanupStaleFailoverProbeRules(ctx, d.runner, ipPath)
+}
+
 func (d *IPRouteDriver) Preflight(ctx context.Context,plan DriverPlan)error{
 	routeMutationMu.RLock();defer routeMutationMu.RUnlock()
 	payload,err:=decodeRouteDriverPlan(plan);if err!=nil{return err}

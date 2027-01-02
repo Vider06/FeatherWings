@@ -68,6 +68,25 @@ func TestEvaluateFailoverThresholds(t *testing.T) {
 	if got:=evaluateFailoverSwitch("backup",group,state,failoverProbeResult{Available:true},failoverProbeResult{Available:true});got!="primary"{t.Fatalf("expected failback, got %s",got)}
 }
 
+func TestFailoverProbeMarkIsStableAndNamespaced(t *testing.T) {
+	first:=failoverProbeMark("wg-primary","203.0.113.10",10080,4)
+	if first!=failoverProbeMark("wg-primary","203.0.113.10",10080,4){t.Fatal("probe mark must be deterministic for the same path")}
+	if first&failoverProbeMarkMask!=failoverProbeMarkPrefix{t.Fatalf("probe mark %#x is outside the owned namespace",first)}
+	if first==failoverProbeMark("wg-backup","203.0.113.10",10080,4){t.Fatal("different probe paths must not share a mark")}
+}
+
+func TestCleanupStaleFailoverProbeRulesOnlyRemovesOwnedRules(t *testing.T) {
+	runner:=newFakeIPCommandRunner()
+	runner.rules4=[]ipRuleRecord{
+		{Priority:json.RawMessage("1"),Table:json.RawMessage("10080"),FwMark:json.RawMessage(`"0x57000001"`),FwMask:json.RawMessage(`"0xffffffff"`)},
+		{Priority:json.RawMessage("1"),Table:json.RawMessage("10080"),FwMark:json.RawMessage(`"0x12345678"`),FwMask:json.RawMessage(`"0xffffffff"`)},
+	}
+	driver:=NewIPRouteDriver(runner)
+	if err:=driver.CleanupStaleFailoverProbeRules(context.Background());err!=nil{t.Fatal(err)}
+	if len(runner.rules4)!=1{t.Fatalf("expected only the unrelated rule to remain, got %#v",runner.rules4)}
+	if rawString(runner.rules4[0].FwMark)!="0x12345678"{t.Fatalf("cleanup removed or changed the unrelated rule: %#v",runner.rules4)}
+}
+
 func TestParseFailoverProbe(t *testing.T) {
 	latency,loss,err:=ParseFailoverProbe("3 packets transmitted, 2 received, 33% packet loss\nrtt min/avg/max/mdev = 10.0/12.5/15.0/1.0 ms")
 	if err!=nil{t.Fatal(err)}

@@ -116,6 +116,15 @@ func New(options Options) (*Manager, error) {
 		if err!=nil{return nil,fmt.Errorf("initialize network drivers: %w",err)}
 		coordinator=configuredCoordinator
 	}
+	if coordinator != nil {
+		for _, driver := range coordinator.drivers {
+			if cleaner, ok := driver.(interface { CleanupStaleFailoverProbeRules(context.Context) error }); ok {
+				if err := cleaner.CleanupStaleFailoverProbeRules(context.Background()); err != nil {
+					return nil, fmt.Errorf("clean stale failover probe rules before startup: %w", err)
+				}
+			}
+		}
+	}
 	if options.Store!=nil {
 		stored,err:=options.Store.Load(context.Background());if err!=nil{return nil,fmt.Errorf("load network contract: %w",err)}
 		merged,err:=mergeProtectedReservations(stored.Reservations,protected);if err!=nil{return nil,err}

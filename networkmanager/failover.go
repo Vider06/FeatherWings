@@ -2,8 +2,10 @@ package networkmanager
 
 import (
 	"context"
-	"crypto/rand"
+	"crypto/sha256"
 	"encoding/binary"
+	"encoding/json"
+	"strings"
 	"fmt"
 	"net"
 	"net/netip"
@@ -73,13 +75,14 @@ func (p ICMPFailoverProbeRunner) probe(ctx context.Context, interfaceName, targe
 	if table > 0 {
 		ipPath, lookupErr := runner.LookPath("ip")
 		if lookupErr != nil { return false, 0, 100, fmt.Errorf("iproute2 is required for table-bound failover probes: %w", lookupErr) }
-		var rawMark [4]byte
-		if _, err := rand.Read(rawMark[:]); err != nil { return false, 0, 100, fmt.Errorf("generate failover probe mark: %w", err) }
-		mark := binary.BigEndian.Uint32(rawMark[:])
-		if mark == 0 { mark = 1 }
+		mark := failoverProbeMark(interfaceName, address.String(), table, familyForAddr(address))
 		markValue := fmt.Sprintf("%#x/0xffffffff", mark)
 		family := familyForAddr(address)
 		routeMutationMu.Lock()
+		if err := cleanupStaleFailoverProbeRules(ctx, runner, ipPath); err != nil {
+			routeMutationMu.Unlock()
+			return false, 0, 100, fmt.Errorf("clean stale failover probe rules before probing: %w", err)
+		}
 		ruleArgs := []string{"-" + strconv.Itoa(family), "rule", "add", "priority", "1", "fwmark", markValue, "table", strconv.Itoa(table)}
 		if _, err := runner.Run(ctx, ipPath, ruleArgs...); err != nil { routeMutationMu.Unlock(); return false, 0, 100, fmt.Errorf("select managed failover routing table %d: %w", table, err) }
 		defer func() {
@@ -150,6 +153,50 @@ func validateManagedFailoverGroup(group ManagedFailoverGroup,routes map[string]M
 	if active==group.BackupRouteID{primaryMetric,backupMetric=backupMetric,primaryMetric}
 	if primary.Metric!=primaryMetric||backup.Metric!=backupMetric{return fmt.Errorf("failover group %q route metrics do not match active_route_id",group.ID)}
 	return nil
+}
+
+const failoverProbeMarkPrefix uint32 = 0x57000000
+const failoverProbeMarkMask uint32 = 0xff000000
+
+func failoverProbeMark(interfaceName, target string, table, family int) uint32 {
+	sum := sha256.Sum256([]byte(fmt.Sprintf("%d|%d|%s|%s", family, table, interfaceName, target)))
+	return failoverProbeMarkPrefix | (binary.BigEndian.Uint32(sum[:4]) &^ failoverProbeMarkMask)
+}
+
+func cleanupStaleFailoverProbeRules(ctx context.Context, runner CommandRunner, ipPath string) error {
+	for _, family := range []int{4, 6} {
+		args := []string{"-"+strconv.Itoa(family), "-N", "-j", "rule", "show"}
+		output, err := runner.Run(ctx, ipPath, args...)
+		if err != nil { return fmt.Errorf("inspect IPv%d policy rules: %w", family, err) }
+		var records []ipRuleRecord
+		if err := json.Unmarshal(output, &records); err != nil { return fmt.Errorf("decode IPv%d policy rules: %w", family, err) }
+		for _, record := range records {
+			priority, priorityErr := parseProbeRuleUint(record.Priority)
+			table, tableErr := parseProbeRuleUint(record.Table)
+			mark, markErr := parseProbeRuleUint(record.FwMark)
+			mask, maskErr := parseProbeRuleUint(record.FwMask)
+			if priorityErr != nil || tableErr != nil || markErr != nil || maskErr != nil { continue }
+			if priority != 1 || table < managedRouteTableMin || table > managedRouteTableMax ||
+				uint32(mark)&failoverProbeMarkMask != failoverProbeMarkPrefix || uint32(mask) != 0xffffffff { continue }
+			deleteArgs := []string{"-"+strconv.Itoa(family), "rule", "del", "priority", "1", "fwmark", fmt.Sprintf("%#x/0xffffffff", uint32(mark)), "table", strconv.FormatUint(table, 10)}
+			if _, err := runner.Run(ctx, ipPath, deleteArgs...); err != nil {
+				return fmt.Errorf("remove stale owned IPv%d failover probe rule for table %d: %w", family, table, err)
+			}
+		}
+	}
+	return nil
+}
+
+func parseProbeRuleUint(raw json.RawMessage) (uint64, error) {
+	if len(raw)==0 { return 0, fmt.Errorf("empty numeric field") }
+	var number uint64
+	if err:=json.Unmarshal(raw,&number);err==nil{return number,nil}
+	var value string
+	if err:=json.Unmarshal(raw,&value);err!=nil{return 0,err}
+	base:=10
+	value=strings.TrimSpace(value)
+	if strings.HasPrefix(strings.ToLower(value),"0x"){base=16;value=value[2:]}
+	return strconv.ParseUint(value,base,64)
 }
 
 func sameManagedFailoverConfig(a,b ManagedFailoverGroup)bool {
