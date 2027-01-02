@@ -220,10 +220,21 @@ func postTransfers(c *gin.Context) {
 			}
 		}
 
-		// Serialize quota initialization and registration with server creation.
-		// The same lock protects allocation preflight and topology commits.
+		// Build the transfer context and fetch the remote configuration without the
+		// host-wide lock. A slow Panel response must not block unrelated servers.
+		trnsfr = transfer.New(c, nil)
+		ctx, cancel = context.WithCancel(trnsfr.Context())
+		defer cancel()
+		details := installer.ServerDetails{UUID: id, StartOnCompletion: false}
+		configuration, err := installer.FetchConfiguration(ctx, manager, details)
+		if err != nil {
+			trnsfr.Log().WithError(err).Error("failed to fetch server configuration before incoming transfer")
+			middleware.CaptureAndAbort(c, err)
+			return
+		}
+
+		// Serialize only local quota initialization, server creation and allocation admission.
 		unlockAllocations := networkmanager.LockAllocationMutation()
-		// Check ownership only after serialization with server creation and other transfers.
 		quotaOwned = cfg.System.Quotas.Enabled && !quotas.HasQuotaProject(id)
 		if _, ok := manager.Get(id); ok {
 			unlockAllocations()
@@ -233,16 +244,7 @@ func postTransfers(c *gin.Context) {
 			return
 		}
 
-		// TODO: should this use the request context?
-		trnsfr = transfer.New(c, nil)
-
-		ctx, cancel = context.WithCancel(trnsfr.Context())
-		defer cancel()
-
-		i, err := installer.New(ctx, manager, installer.ServerDetails{
-			UUID:              id,
-			StartOnCompletion: false,
-		})
+		i, err := installer.NewFromConfiguration(manager, details, configuration)
 		if err != nil {
 			// Initializing the server can fail after its data directory and quota
 			// were created. Neither existed before (see above), so remove them.
@@ -664,18 +666,19 @@ func completeIncomingTransfer(manager *server.Manager, trnsfr *transfer.Transfer
 		if err := firewall.NewManager().DeleteAllRulesForServer(trnsfr.Server.ID()); err != nil {
 			trnsfr.Log().WithError(err).Warn("failed to delete firewall rules for failed transfer")
 		}
-		unlockAllocations := networkmanager.LockAllocationMutation()
-		manager.Remove(func(match *server.Server) bool {
-			return match == trnsfr.Server
-		})
+		// Keep the server registered (and transferring) while cleanup runs so a
+		// same-UUID registration cannot race the recursive filesystem removal.
 		trnsfr.Server.CleanupForDestroy()
-		// Remove the partial copy before telling the Panel, so a retry cannot race
-		// the cleanup or delete a replacement server's quota project.
+		// Remove the partial copy before releasing the UUID claim. Recursive
+		// os.RemoveAll and quota cleanup intentionally run outside the global lock.
 		if !cleanupFailedIncomingTransfer(trnsfr, written) {
 			cleanedUp = false
 			trnsfr.Log().Error("could not remove everything a failed transfer left on this node; new transfers of this server are refused until Wings is restarted")
+		} else {
+			unlockAllocations := networkmanager.LockAllocationMutation()
+			manager.Remove(func(match *server.Server) bool { return match == trnsfr.Server })
+			unlockAllocations()
 		}
-		unlockAllocations()
 	}
 
 	// Clear the transferring flag before telling the Panel, so the Panel can send

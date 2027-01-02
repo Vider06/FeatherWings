@@ -119,10 +119,36 @@ func (d *DockerNetworkDriver) Rollback(ctx context.Context,_ DriverPlan,token Ro
 	if d==nil||d.api==nil{return fmt.Errorf("Docker Engine API client is unavailable during rollback")}
 	var payload dockerNetworkRollbackToken
 	if err:=json.Unmarshal(token,&payload);err!=nil{return fmt.Errorf("decode Docker network rollback token: %w",err)}
-	if err:=d.verifyTransitionLiveState(ctx,payload.Previous,payload.Desired);err!=nil{
-		return fmt.Errorf("refusing Docker rollback because live state is not attributable to this transaction: %w",err)
+	return d.rollbackIndependent(ctx, payload)
+}
+
+func (d *DockerNetworkDriver) rollbackIndependent(ctx context.Context, payload dockerNetworkRollbackToken) error {
+	ids := make(map[string]struct{})
+	for _, network := range payload.Desired.ManagedDockerNetworks { ids[network.ID] = struct{}{} }
+	for _, network := range payload.Previous.ManagedDockerNetworks { ids[network.ID] = struct{}{} }
+	var failures []string
+	for _, id := range sortedDockerIDs(ids) {
+		from := dockerNetworkScope(payload.Desired, id)
+		to := dockerNetworkScope(payload.Previous, id)
+		if err := d.reconcile(ctx, from, to); err != nil {
+			failures = append(failures, fmt.Sprintf("network %s: %v", id, err))
+		}
 	}
-	return d.reconcile(ctx,payload.Desired,payload.Previous)
+	if len(failures) > 0 {
+		return fmt.Errorf("Docker rollback could not restore every independent network: %s", strings.Join(failures, "; "))
+	}
+	return d.HealthCheck(ctx, payload.Previous)
+}
+
+func dockerNetworkScope(contract Contract, id string) Contract {
+	var scoped Contract
+	for _, network := range contract.ManagedDockerNetworks {
+		if network.ID == id { scoped.ManagedDockerNetworks = append(scoped.ManagedDockerNetworks, network) }
+	}
+	for _, attachment := range contract.ManagedDockerAttachments {
+		if attachment.NetworkID == id { scoped.ManagedDockerAttachments = append(scoped.ManagedDockerAttachments, attachment) }
+	}
+	return scoped
 }
 
 func (d *DockerNetworkDriver) verifyManagedState(ctx context.Context,expected Contract)error{
@@ -324,7 +350,22 @@ func dockerAttachmentSummary(v ManagedDockerAttachment)string{b,_:=json.Marshal(
 func sameManagedDockerNetworkSpec(a,b ManagedDockerNetwork)bool{
 	return a.ID==b.ID&&a.Name==b.Name&&a.Driver==b.Driver&&a.EnableIPv6==b.EnableIPv6&&a.Internal==b.Internal&&a.Attachable==b.Attachable&&
 		normalizedIPAMDriver(a.IPAMDriver)==normalizedIPAMDriver(b.IPAMDriver)&&equalStringMap(a.IPAMOptions,b.IPAMOptions)&&
-		equalStringMap(a.Options,b.Options)&&equalStringMap(a.Labels,b.Labels)&&sameDockerIPAMConfig(a.IPAM,b.IPAM)
+		equalStringMap(a.Options,b.Options)&&equalStringMap(a.Labels,b.Labels)&&sameManagedDockerIPAMSpec(a.IPAM,b.IPAM)
+}
+func sameManagedDockerIPAMSpec(a,b []ManagedDockerIPAMConfig)bool{
+	if len(a)!=len(b){return false}
+	used:=make([]bool,len(b))
+	for _,left:=range a{
+		matched:=-1
+		for i,right:=range b{
+			if used[i]{continue}
+			if canonicalPrefix(left.Subnet)!=canonicalPrefix(right.Subnet)||canonicalOptionalPrefix(left.IPRange)!=canonicalOptionalPrefix(right.IPRange)||normalizeIPString(left.Gateway)!=normalizeIPString(right.Gateway){continue}
+			matched=i;break
+		}
+		if matched<0{return false}
+		used[matched]=true
+	}
+	return true
 }
 func sameManagedDockerAttachment(a,b ManagedDockerAttachment)bool{return a.ID==b.ID&&a.NetworkID==b.NetworkID&&a.ContainerID==b.ContainerID&&normalizeIPString(a.IPv4)==normalizeIPString(b.IPv4)&&normalizeIPString(a.IPv6)==normalizeIPString(b.IPv6)}
 func sameDockerIPAMConfig(actual,requested []ManagedDockerIPAMConfig)bool{

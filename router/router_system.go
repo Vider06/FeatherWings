@@ -299,8 +299,17 @@ func postCreateServer(c *gin.Context) {
 		return
 	}
 
-	// Serialize registration with topology commits so allocation preflight and
-	// insertion cannot race a newly protected public listener.
+	configuration, err := installer.FetchConfiguration(c.Request.Context(), manager, details)
+	if err != nil {
+		if installer.IsValidationError(err) {
+			c.AbortWithStatusJSON(http.StatusUnprocessableEntity, gin.H{"error": "The data provided in the request could not be validated."})
+			return
+		}
+		middleware.CaptureAndAbort(c, err)
+		return
+	}
+
+	// Serialize local initialization and registration with topology commits.
 	unlockAllocations := networkmanager.LockAllocationMutation()
 	var allocationUnlockOnce sync.Once
 	releaseAllocationLock := func() { allocationUnlockOnce.Do(unlockAllocations) }
@@ -322,7 +331,7 @@ func postCreateServer(c *gin.Context) {
 		middleware.CaptureAndAbort(c, fmt.Errorf("inspect server data directory before registration: %w", statErr)); return
 	}
 
-	install, err := installer.New(c.Request.Context(), manager, details)
+	install, err := installer.NewFromConfiguration(manager, details, configuration)
 	if err != nil {
 		if installer.IsValidationError(err) {
 			c.AbortWithStatusJSON(http.StatusUnprocessableEntity, gin.H{

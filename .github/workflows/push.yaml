@@ -167,6 +167,7 @@ jobs:
     runs-on: ubuntu-22.04
     permissions:
       contents: write
+      actions: write
     steps:
       - name: Code checkout
         uses: actions/checkout@v4
@@ -180,6 +181,8 @@ jobs:
           path: docs/swagger/
 
       - name: Commit generated Swagger docs
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if git diff --quiet -- docs/swagger; then
             echo "Swagger documentation is already up to date."
@@ -188,5 +191,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/swagger
-          git commit -m "docs(api): regenerate Swagger specification [skip ci]"
+          git commit -m "docs(api): regenerate Swagger specification"
           git push origin "HEAD:${GITHUB_REF_NAME}"
+          gh workflow run push.yaml --ref "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}"
