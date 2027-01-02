@@ -94,7 +94,7 @@ func (d *IPRouteDriver) Apply(ctx context.Context,plan DriverPlan)(RollbackToken
 		if !sameRouteDriverState(liveComparable,previousState){return nil,fmt.Errorf("managed route baseline could not be restored")}
 	}
 	if len(plan.Changes)==0{return nil,nil}
-	token,err:=json.Marshal(routeRollbackToken{Previous:previousState,Desired:desiredState,FailoverPrimaryRoutes:payload.FailoverPrimaryRoutes});if err!=nil{return nil,fmt.Errorf("encode iproute rollback token: %w",err)}
+	token,err:=json.Marshal(routeRollbackToken{Previous:payload.Previous,Desired:payload.Desired,FailoverPrimaryRoutes:payload.FailoverPrimaryRoutes});if err!=nil{return nil,fmt.Errorf("encode iproute rollback token: %w",err)}
 	if err:=d.applyStateDelta(ctx,ipPath,previousState,desiredState);err!=nil{return RollbackToken(token),err}
 	return RollbackToken(token),nil
 }
@@ -143,7 +143,7 @@ func (d *IPRouteDriver) RepairRecoveryPlan(ctx context.Context, previous Contrac
 	live,err=correlateRouteDriverState(live,payload.Previous,payload.Desired);if err!=nil{return err}
 	skip:=missingFailoverPrimaryRouteKeys(live,payload.FailoverPrimaryRoutes)
 	expected:=withoutFailoverPrimaryRoutes(payload.Previous,skip)
-	if err:=d.applyStateDelta(ctx,ipPath,withoutFailoverPrimaryRoutes(live,skip),expected);err!=nil{return fmt.Errorf("restore previous managed route state: %w",err)}
+	if err:=d.applyStateDelta(ctx,ipPath,live,expected);err!=nil{return fmt.Errorf("restore previous managed route state: %w",err)}
 	actual,err:=d.inspectManagedState(ctx,ipPath,allowed);if err!=nil{return err}
 	if !sameRouteDriverState(withoutFailoverPrimaryRoutes(actual,skip),expected){return fmt.Errorf("previous managed route state was not restored")}
 	return nil
@@ -159,7 +159,7 @@ func (d *IPRouteDriver) Rollback(ctx context.Context,_ DriverPlan,token Rollback
 	live,err:=d.inspectManagedState(ctx,ipPath,allowed);if err!=nil{return err}
 	live,err=correlateRouteDriverState(live,rollback.Previous,rollback.Desired);if err!=nil{return fmt.Errorf("refusing iproute rollback because live state is not part of this transaction: %w",err)}
 	skip:=missingFailoverPrimaryRouteKeys(live,rollback.FailoverPrimaryRoutes)
-	return d.applyStateDelta(ctx,ipPath,withoutFailoverPrimaryRoutes(live,skip),withoutFailoverPrimaryRoutes(rollback.Previous,skip))
+	return d.applyStateDelta(ctx,ipPath,live,withoutFailoverPrimaryRoutes(rollback.Previous,skip))
 }
 func decodeRouteDriverPlan(plan DriverPlan)(routeDriverPlan,error){
 	var payload routeDriverPlan
@@ -392,12 +392,14 @@ func isFailoverPrimaryRoute(routes []ManagedRoute,id string) bool { for _,route:
 func missingFailoverPrimaryRouteKeys(live routeDriverState,routes []ManagedRoute) map[string]struct{} {
 	missing:=make(map[string]struct{})
 	for _,route:=range routes {
-		if _,err:=net.InterfaceByName(route.Device);err==nil{continue}
+		_,interfaceErr:=net.InterfaceByName(route.Device)
 		present:=false
 		for _,actual:=range live.Routes {
 			if actual.Table==route.Table&&actual.Device==route.Device&&canonicalPrefix(actual.Destination)==canonicalPrefix(route.Destination){present=true;break}
 		}
-		if !present{missing[managedRouteKernelKey(route)]=struct{}{}}
+		// A failed primary may be absent from the kernel even while the
+		// backup route is active. Only this validated primary route is optional.
+		if interfaceErr!=nil || !present { missing[managedRouteKernelKey(route)]=struct{}{} }
 	}
 	return missing
 }
