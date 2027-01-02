@@ -153,7 +153,7 @@ func New(options Options) (*Manager, error) {
 	if inspectErr == nil && host.FeatherProxy != nil {
 		localNodeID = strings.TrimSpace(host.FeatherProxy.NodeID)
 		liveTopology = append([]byte(nil), host.FeatherProxy.Topology...)
-		if host.FeatherProxy.Enabled && (!host.FeatherProxy.Available || (host.FeatherProxy.Revision > 0 && len(liveTopology) == 0)) {
+		if host.FeatherProxy.Enabled && (!host.FeatherProxy.Available || !featherProxyTopologyRetrieved(host.FeatherProxy) || (len(current.FeatherProxyTopology) > 0 && len(liveTopology) == 0)) {
 			proxyBaselineUnavailable = true
 		}
 	}
@@ -341,7 +341,9 @@ func (m *Manager) Status(ctx context.Context)(Status,error){
 		}
 	}
 	if status.Host.FeatherProxy != nil && status.Host.FeatherProxy.Enabled && status.Host.FeatherProxy.Available {
-		if len(contract.FeatherProxyTopology) == 0 {
+		if !featherProxyTopologyRetrieved(status.Host.FeatherProxy) {
+			status.Warnings = append(status.Warnings, "FeatherProxy topology inventory is unavailable; listener admission remains deferred")
+		} else if len(contract.FeatherProxyTopology) == 0 {
 			if status.Host.FeatherProxy.Revision > 0 { status.Warnings = append(status.Warnings, "FeatherProxy has a live topology but no persisted Network Manager baseline; the first managed update will validate against the live agent") }
 		} else if stored, decodeErr := topologyForContract(contract); decodeErr != nil {
 			status.Warnings = append(status.Warnings, "persisted FeatherProxy topology is invalid")
@@ -752,7 +754,7 @@ func (m *Manager) refreshProxyProtection(ctx context.Context, host HostSnapshot)
 		m.mu.Lock(); m.proxyBaselineUnavailable = false; m.mu.Unlock()
 		return nil
 	}
-	if !host.FeatherProxy.Available || (host.FeatherProxy.Revision > 0 && len(host.FeatherProxy.Topology) == 0) {
+	if !host.FeatherProxy.Available || !featherProxyTopologyRetrieved(host.FeatherProxy) {
 		m.markProxyBaselineUnavailable()
 		return fmt.Errorf("FeatherProxy agent is unavailable or its topology inventory is incomplete")
 	}
@@ -763,7 +765,7 @@ func (m *Manager) refreshProxyProtection(ctx context.Context, host HostSnapshot)
 	defer m.mu.Unlock()
 	freshHost, freshErr := inspectFresh(m.inspector, ctx)
 	if freshErr != nil { m.proxyBaselineUnavailable = true; return fmt.Errorf("refresh host inventory under allocation admission: %w", freshErr) }
-	if freshHost.FeatherProxy == nil || !freshHost.FeatherProxy.Enabled || !freshHost.FeatherProxy.Available || ((freshHost.FeatherProxy.Revision > 0 || len(m.contract.FeatherProxyTopology) > 0) && len(freshHost.FeatherProxy.Topology) == 0) {
+	if freshHost.FeatherProxy == nil || !freshHost.FeatherProxy.Enabled || !freshHost.FeatherProxy.Available || !featherProxyTopologyRetrieved(freshHost.FeatherProxy) || (len(m.contract.FeatherProxyTopology) > 0 && len(freshHost.FeatherProxy.Topology) == 0) {
 		m.proxyBaselineUnavailable = true
 		return fmt.Errorf("FeatherProxy agent became unavailable while refreshing listener protection")
 	}
@@ -849,11 +851,11 @@ func (m *Manager) refreshProtectedAfterRecoveryLocked(ctx context.Context,recove
 	}
 	host,err:=inspectFresh(m.inspector,ctx)
 	if err!=nil{m.proxyBaselineUnavailable=true;return fmt.Errorf("refresh protected listeners after recovery: %w",err)}
-	if host.FeatherProxy==nil||!host.FeatherProxy.Enabled||!host.FeatherProxy.Available{
+	if host.FeatherProxy==nil||!host.FeatherProxy.Enabled||!host.FeatherProxy.Available||!featherProxyTopologyRetrieved(host.FeatherProxy){
 		m.proxyBaselineUnavailable=true
 		return fmt.Errorf("FeatherProxy listener baseline is unavailable after recovery")
 	}
-	if (host.FeatherProxy.Revision>0||len(recovered.FeatherProxyTopology)>0)&&len(host.FeatherProxy.Topology)==0{
+	if len(recovered.FeatherProxyTopology)>0&&len(host.FeatherProxy.Topology)==0{
 		m.proxyBaselineUnavailable=true
 		return fmt.Errorf("FeatherProxy topology inventory is incomplete after recovery")
 	}
@@ -975,4 +977,9 @@ func appendUniqueReservations(existing, additions []Reservation) []Reservation {
 		out = append(out, reservation)
 	}
 	return out
+}
+
+
+func featherProxyTopologyRetrieved(status *FeatherProxySnapshot) bool {
+	return status != nil && (status.TopologyRetrieved || len(status.Topology) > 0)
 }

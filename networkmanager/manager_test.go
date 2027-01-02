@@ -2,6 +2,7 @@ package networkmanager
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"path/filepath"
 	"strings"
@@ -154,4 +155,17 @@ func TestManagerStatusReportsReadOnlyDriverHealth(t *testing.T){
 	}
 	if driver.calls!=1{t.Fatalf("expected one read-only health check, got %d",driver.calls)}
 	if len(status.Warnings)==0{t.Fatal("driver health drift should be visible in status warnings")}
+}
+
+
+func TestNewDefersAdmissionWhenTopologyFetchFailsAtRevisionZero(t *testing.T) {
+	manager,err:=New(Options{Inspector:fakeInspector{snapshot:HostSnapshot{FeatherProxy:&FeatherProxySnapshot{Enabled:true,Available:true}}}})
+	if err!=nil{t.Fatalf("New: %v",err)}
+	if !manager.proxyBaselineUnavailable{t.Fatal("missing topology inventory at revision zero must keep proxy admission deferred")}
+}
+
+func TestNewAcceptsConfirmedEmptyTopologyAtRevisionZero(t *testing.T) {
+	manager,err:=New(Options{Inspector:fakeInspector{snapshot:HostSnapshot{FeatherProxy:&FeatherProxySnapshot{Enabled:true,Available:true,TopologyRetrieved:true,Topology:json.RawMessage(`{"peers":[]}`)}}}})
+	if err!=nil{t.Fatalf("New: %v",err)}
+	if manager.proxyBaselineUnavailable{t.Fatal("successfully retrieved empty topology must not be treated as an unavailable inventory")}
 }

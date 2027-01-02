@@ -468,6 +468,7 @@ func (h hostInspector) inspectFeatherProxy(ctx context.Context, snapshot *HostSn
 			continue
 		}
 		*resource.target = append(json.RawMessage(nil), data...)
+		if resource.path == "/api/v1/topology" { status.TopologyRetrieved = true }
 	}
 	snapshot.FeatherProxy = status
 }

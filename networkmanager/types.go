@@ -285,6 +285,7 @@ type FirewallSnapshot struct {
 type FeatherProxySnapshot struct {
 	Enabled       bool            `json:"enabled"`
 	Available     bool            `json:"available"`
+	TopologyRetrieved bool       `json:"topology_retrieved,omitempty"`
 	Version       string          `json:"version,omitempty"`
 	NodeID        string          `json:"node_id,omitempty"`
 	PublicKey     string          `json:"public_key,omitempty"`

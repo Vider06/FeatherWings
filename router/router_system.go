@@ -360,6 +360,7 @@ func postCreateServer(c *gin.Context) {
 	if network := networkmanager.Default(); network != nil {
 		bindings := networkmanager.BindingsFromAllocations(install.Server().ID(), install.Server().Config().AllocationsSnapshot())
 		if conflicts := network.CheckAllocationBindings(bindings); len(conflicts) > 0 {
+			releaseAllocationLock()
 			cleanupRejectedRegistration()
 			c.AbortWithStatusJSON(http.StatusConflict, gin.H{
 				"error": "The requested server allocations conflict with protected FeatherWings infrastructure ports.",
@@ -372,6 +373,7 @@ func postCreateServer(c *gin.Context) {
 	// Plop that server instance onto the request so that it can be referenced in
 	// requests from here-on out.
 	if !manager.AddIfMissing(install.Server()) {
+		releaseAllocationLock()
 		cleanupRejectedRegistration()
 		c.AbortWithStatusJSON(http.StatusConflict, gin.H{
 			"error": "A server with this identifier already exists on this instance.",
