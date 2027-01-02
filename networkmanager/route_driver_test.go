@@ -75,6 +75,19 @@ func TestRouteStateSubsetAllowsMissingManagedRoutesButRejectsDrift(t *testing.T)
 	if routeStateIsSubset(unexpected,expected){t.Fatal("unexpected route must not be adopted as the managed baseline")}
 }
 
+func TestManagedRuleWildcardSelectorsMatchExplicitZeroPrefixes(t *testing.T) {
+	wildcard:=ManagedRule{Family:4,Priority:10080,Table:10080}
+	explicit:=wildcard
+	explicit.Source="0.0.0.0/0"
+	explicit.Destination="0.0.0.0/0"
+	if !sameManagedRuleConfig(wildcard,explicit){t.Fatal("IPv4 /0 selectors must match the effective wildcard selector")}
+	wildcard6:=ManagedRule{Family:6,Priority:10080,Table:10080}
+	explicit6:=wildcard6
+	explicit6.Source="::/0"
+	explicit6.Destination="::/0"
+	if !sameManagedRuleConfig(wildcard6,explicit6){t.Fatal("IPv6 /0 selectors must match the effective wildcard selector")}
+}
+
 func TestManagedRuleInventoryAcceptsNullInversionMarker(t *testing.T) {
 	record:=ipRuleRecord{Priority:json.RawMessage("10080"),Table:json.RawMessage("10080")}
 	raw:=map[string]json.RawMessage{"priority":json.RawMessage("10080"),"table":json.RawMessage("10080"),"not":json.RawMessage("null")}
