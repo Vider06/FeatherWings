@@ -2,6 +2,7 @@ package networkmanager
 
 import (
 	"encoding/json"
+	"runtime"
 	"strings"
 	"context"
 	"fmt"
@@ -77,6 +78,7 @@ func TestFailoverProbeMarkIsStableAndNamespaced(t *testing.T) {
 }
 
 func TestCleanupStaleFailoverProbeRulesOnlyRemovesOwnedRules(t *testing.T) {
+	if runtime.GOOS != "linux" { t.Skip("iproute2 policy rule cleanup is Linux-only") }
 	runner:=newFakeIPCommandRunner()
 	runner.rules4=[]ipRuleRecord{
 		{Priority:json.RawMessage("1"),Table:json.RawMessage("10080"),FwMark:json.RawMessage(`"0x57000001"`),FwMask:json.RawMessage(`"0xffffffff"`)},
