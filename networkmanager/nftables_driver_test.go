@@ -248,9 +248,9 @@ func TestNFTablesDriverRecoverySealsInterruptedRollbackBaseline(t *testing.T) {
 	if err := driver.sealSemanticFingerprint(context.Background(),path); err != nil { t.Fatal(err) }
 	reverse, err := driver.buildScript(context.Background(),path,payload.Desired,payload.Previous); if err != nil { t.Fatal(err) }
 	if _, err := runner.RunWithInput(context.Background(),path,reverse,"-f","-"); err != nil { t.Fatal(err) }
-	if err := driver.RecoveryCheckPlan(context.Background(),previous,plan); err != nil { t.Fatalf("read-only recovery verification should accept the captured pending baseline: %v",err) }
-	if err := driver.HealthCheck(context.Background(),previous); err == nil { t.Fatal("pending semantic fingerprint must not be silently sealed by verification") }
+	if err := driver.RecoveryCheckPlan(context.Background(),previous,plan); err == nil { t.Fatal("read-only recovery verification must reject an unsealed semantic baseline") }
 	if err:=driver.RepairRecoveryPlan(context.Background(),previous,plan);err!=nil{t.Fatalf("explicit repair should seal the confirmed previous baseline: %v",err)}
+	if err:=driver.RecoveryCheckPlan(context.Background(),previous,plan);err!=nil{t.Fatalf("read-only recovery verification should pass after explicit repair: %v",err)}
 	if err:=driver.HealthCheck(context.Background(),previous);err!=nil{t.Fatalf("repaired previous baseline should pass health check: %v",err)}
 }
 
