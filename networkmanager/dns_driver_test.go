@@ -173,10 +173,10 @@ func TestDNSDriverRollbackContinuesAfterUnownedConflict(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	token, err := driver.Apply(context.Background(), plan)
 	if err != nil { t.Fatal(err) }
-	provider.records = append(provider.records, DNSProviderRecord{ID:"manual", Name:"a.example.com", Type:"A", Content:"203.0.113.99", TTL:300})
+	provider.records = append(provider.records, DNSProviderRecord{ID:"manual", Name:"b.example.com", Type:"A", Content:"203.0.113.99", TTL:300})
 	if err := driver.Rollback(context.Background(), plan, token); err == nil { t.Fatal("expected the unowned collision to be reported") }
 	for _, record := range provider.records {
-		if record.ID == "b-record" || record.Name == "b.example.com" { t.Fatalf("independent DNS operation was not rolled back: %#v", provider.records) }
+		if record.ID == "a-record" || record.Name == "a.example.com" { t.Fatalf("rollback stopped at the conflicting record and failed to clean the independent record: %#v", provider.records) }
 	}
 	if len(provider.records) != 2 { t.Fatalf("expected only the conflicted managed record and unowned record to remain, got %#v", provider.records) }
 }

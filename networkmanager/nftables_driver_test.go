@@ -204,7 +204,9 @@ func TestNFTablesDriverPreflightApplyHealthAndRollback(t *testing.T){
 	token,err:=driver.Apply(context.Background(),plan)
 	if err!=nil{t.Fatal(err)}
 	if runner.applyScripts!=2||!runner.exists{t.Fatalf("nftables table was not atomically applied: %#v",runner)}
-	if strings.Contains(runner.lastScript,"flush ruleset"){t.Fatal("driver must not flush the global ruleset")}
+	for index, script := range runner.scripts {
+		if strings.Contains(script,"flush ruleset") { t.Fatalf("driver script %d flushes the global ruleset: %s",index,script) }
+	}
 	if err:=driver.HealthCheck(context.Background(),desired);err!=nil{t.Fatal(err)}
 	if err:=driver.Rollback(context.Background(),plan,token);err!=nil{t.Fatal(err)}
 	if runner.exists{t.Fatal("rollback did not remove the manager-owned nftables table")}

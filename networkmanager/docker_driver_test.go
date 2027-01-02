@@ -2,6 +2,7 @@ package networkmanager
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -56,6 +57,32 @@ func TestManagedDockerAttachmentRemovalRequiresApproval(t *testing.T) {
 	}
 	if err:=ValidateTransition(previous,Contract{ManagedDockerNetworks:previous.ManagedDockerNetworks},nil);err==nil||!strings.Contains(err.Error(),"docker-attachment:server-a"){t.Fatalf("expected attachment removal approval, got %v",err)}
 	if err:=ValidateTransition(previous,Contract{ManagedDockerNetworks:previous.ManagedDockerNetworks},[]string{"docker-attachment:server-a"});err!=nil{t.Fatalf("approved attachment removal rejected: %v",err)}
+}
+
+func TestManagedDockerIPAMSpecComparisonIsStrict(t *testing.T) {
+	base:=ManagedDockerNetwork{ID:"net",Name:"net",Driver:"bridge",IPAM:[]ManagedDockerIPAMConfig{{Subnet:"10.80.0.0/16",Gateway:"10.80.0.1"}}}
+	if !sameManagedDockerNetworkSpec(base,base){t.Fatal("identical managed Docker network specs should match")}
+	changed:=base;changed.IPAM=[]ManagedDockerIPAMConfig{{Subnet:"10.80.0.0/16"}}
+	if sameManagedDockerNetworkSpec(base,changed){t.Fatal("omitted gateway and explicit gateway must not compare as identical contract specs")}
+	changed=base;changed.IPAM=nil
+	if sameManagedDockerNetworkSpec(base,changed){t.Fatal("explicit IPAM and Docker auto-assigned IPAM must not compare as identical contract specs")}
+}
+
+func TestDockerRollbackContinuesIndependentNetworkCleanupAfterConflict(t *testing.T) {
+	api:=newFakeDockerNetworkAPI()
+	driver:=NewDockerNetworkDriver(api)
+	api.networks["conflict"]=network.Inspect{ID:"conflict-live",Name:"conflict",Driver:"bridge",Labels:map[string]string{}}
+	api.networks["owned"]=network.Inspect{ID:"owned-live",Name:"owned",Driver:"bridge",Labels:map[string]string{dockerNetworkManagerLabel:"true",dockerNetworkIDLabel:"z-owned"},Containers:map[string]network.EndpointResource{}}
+	previous:=Contract{}
+	desired:=Contract{ManagedDockerNetworks:[]ManagedDockerNetwork{
+		{ID:"a-conflict",Name:"conflict",Driver:"bridge"},
+		{ID:"z-owned",Name:"owned",Driver:"bridge"},
+	}}
+	encoded,err:=json.Marshal(dockerNetworkRollbackToken{Previous:previous,Desired:desired});if err!=nil{t.Fatal(err)}
+	err=driver.Rollback(context.Background(),DriverPlan{},RollbackToken(encoded))
+	if err==nil{t.Fatal("expected rollback to report the unowned network conflict")}
+	if _,ok:=api.networks["owned"];ok{t.Fatal("rollback stopped at the conflict and failed to remove the independent owned network")}
+	if _,ok:=api.networks["conflict"];!ok{t.Fatal("rollback removed a network it did not own")}
 }
 
 func TestDockerAutoAssignedIPAMIsAccepted(t *testing.T) {
