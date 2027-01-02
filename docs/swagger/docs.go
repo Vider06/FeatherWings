@@ -3,7 +3,10912 @@ package swagger
 
 import "github.com/swaggo/swag"
 
-const docTemplate = "{\n    \"basePath\": {{.BasePath}},\n    \"definitions\": {\n        \"allocfw.Family\": {\n            \"enum\": [\n                \"ipv4\",\n                \"ipv6\"\n            ],\n            \"type\": \"string\",\n            \"x-enum-varnames\": [\n                \"IPv4\",\n                \"IPv6\"\n            ]\n        },\n        \"allocfw.FamilyPlan\": {\n            \"properties\": {\n                \"actions\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"add\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"applied_rules\": {\n                    \"type\": \"integer\"\n                },\n                \"available\": {\n                    \"type\": \"boolean\"\n                },\n                \"chain\": {\n                    \"type\": \"string\"\n                },\n                \"chain_present\": {\n                    \"type\": \"boolean\"\n                },\n                \"desired_rules\": {\n                    \"type\": \"integer\"\n                },\n                \"family\": {\n                    \"$ref\": \"#/definitions/allocfw.Family\"\n                },\n                \"in_sync\": {\n                    \"type\": \"boolean\"\n                },\n                \"jump_count\": {\n                    \"type\": \"integer\"\n                },\n                \"reason\": {\n                    \"type\": \"string\"\n                },\n                \"remove\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"allocfw.Plan\": {\n            \"properties\": {\n                \"backend\": {\n                    \"type\": \"string\"\n                },\n                \"changed\": {\n                    \"type\": \"boolean\"\n                },\n                \"desired_rules\": {\n                    \"type\": \"integer\"\n                },\n                \"dry_run\": {\n                    \"type\": \"boolean\"\n                },\n                \"effective_backend\": {\n                    \"type\": \"string\"\n                },\n                \"enabled\": {\n                    \"type\": \"boolean\"\n                },\n                \"error\": {\n                    \"type\": \"string\"\n                },\n                \"families\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/allocfw.FamilyPlan\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"frontends\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"in_sync\": {\n                    \"type\": \"boolean\"\n                },\n                \"notes\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"reason\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"allocfw.Status\": {\n            \"properties\": {\n                \"backend\": {\n                    \"type\": \"string\"\n                },\n                \"changed\": {\n                    \"type\": \"boolean\"\n                },\n                \"desired_rules\": {\n                    \"type\": \"integer\"\n                },\n                \"dry_run\": {\n                    \"type\": \"boolean\"\n                },\n                \"effective_backend\": {\n                    \"type\": \"string\"\n                },\n                \"enabled\": {\n                    \"type\": \"boolean\"\n                },\n                \"error\": {\n                    \"type\": \"string\"\n                },\n                \"families\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/allocfw.FamilyPlan\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"frontends\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"in_sync\": {\n                    \"type\": \"boolean\"\n                },\n                \"last_change_at\": {\n                    \"type\": \"string\"\n                },\n                \"last_error\": {\n                    \"type\": \"string\"\n                },\n                \"last_reconcile_at\": {\n                    \"type\": \"string\"\n                },\n                \"notes\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"reason\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"backup.AdapterType\": {\n            \"enum\": [\n                \"kopia\",\n                \"wings\",\n                \"s3\",\n                \"pbs\",\n                \"resumable\",\n                \"restic\"\n            ],\n            \"type\": \"string\",\n            \"x-enum-varnames\": [\n                \"KopiaAdapter\",\n                \"LocalBackupAdapter\",\n                \"S3BackupAdapter\",\n                \"PBSBackupAdapter\",\n                \"ResumableBackupAdapter\",\n                \"ResticAdapter\"\n            ]\n        },\n        \"bandwidth.Config\": {\n            \"properties\": {\n                \"bonus_bytes\": {\n                    \"description\": \"BonusBytes is extra traffic an admin granted on top of QuotaBytes. It\\nonly counts in the period named by BonusPeriod, so it ends by itself.\",\n                    \"type\": \"integer\"\n                },\n                \"bonus_period\": {\n                    \"description\": \"BonusPeriod is the PeriodKey of the period BonusBytes is for, such as\\n2026-12 or 2026-12-10.\",\n                    \"type\": \"string\"\n                },\n                \"quota_action\": {\n                    \"description\": \"QuotaAction runs when the quota is used up: \\\"notify\\\" (default, the Panel\\ntells the owner), \\\"throttle\\\" (ThrottleMbit until the period ends) or \\\"stop\\\"\\n(the server is stopped and cannot start until the period ends).\",\n                    \"type\": \"string\"\n                },\n                \"quota_bytes\": {\n                    \"description\": \"QuotaBytes is the traffic allowed per period. 0 means unlimited.\",\n                    \"type\": \"integer\"\n                },\n                \"quota_count\": {\n                    \"description\": \"QuotaCount is the traffic that counts towards the quota: \\\"both\\\" (default),\\n\\\"in\\\" (received by the server) or \\\"out\\\" (sent by the server).\",\n                    \"type\": \"string\"\n                },\n                \"quota_period\": {\n                    \"description\": \"QuotaPeriod is \\\"day\\\" or \\\"month\\\" (calendar, UTC). Defaults to month.\",\n                    \"type\": \"string\"\n                },\n                \"rate_limit_in_mbit\": {\n                    \"description\": \"RateLimitInMbit caps the traffic the server receives (its download), in\\nMbit/s. When set it replaces RateLimitMbit for that direction.\",\n                    \"type\": \"integer\"\n                },\n                \"rate_limit_mbit\": {\n                    \"description\": \"RateLimitMbit caps the server's network speed in both directions, in Mbit/s.\",\n                    \"type\": \"integer\"\n                },\n                \"rate_limit_out_mbit\": {\n                    \"description\": \"RateLimitOutMbit caps the traffic the server sends (its upload), in\\nMbit/s. When set it replaces RateLimitMbit for that direction.\",\n                    \"type\": \"integer\"\n                },\n                \"throttle_mbit\": {\n                    \"description\": \"ThrottleMbit is the speed applied by the throttle action.\",\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"bandwidth.Day\": {\n            \"properties\": {\n                \"date\": {\n                    \"type\": \"string\"\n                },\n                \"rx_bytes\": {\n                    \"type\": \"integer\"\n                },\n                \"tx_bytes\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"bandwidth.Rates\": {\n            \"properties\": {\n                \"in_mbit\": {\n                    \"description\": \"In is the traffic the server receives.\",\n                    \"type\": \"integer\"\n                },\n                \"out_mbit\": {\n                    \"description\": \"Out is the traffic the server sends.\",\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"completion.Request\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"cursor\": {\n                    \"type\": \"integer\"\n                },\n                \"id\": {\n                    \"type\": \"string\"\n                },\n                \"line\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"completion.Response\": {\n            \"properties\": {\n                \"cursor\": {\n                    \"type\": \"integer\"\n                },\n                \"end\": {\n                    \"type\": \"integer\"\n                },\n                \"id\": {\n                    \"type\": \"string\"\n                },\n                \"line\": {\n                    \"type\": \"string\"\n                },\n                \"start\": {\n                    \"type\": \"integer\"\n                },\n                \"suggestions\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"config.AllocationFirewallConfiguration\": {\n            \"properties\": {\n                \"backend\": {\n                    \"default\": \"auto\",\n                    \"description\": \"Backend selects the firewall layer: auto or iptables. Other values are\\nreserved for later versions and leave no rules in place.\",\n                    \"type\": \"string\"\n                },\n                \"enabled\": {\n                    \"default\": false,\n                    \"description\": \"Enabled adds an ACCEPT rule for every port allocated to a server on this\\nnode to the FEATHER-ALLOC chains, reached from Docker's DOCKER-USER chain.\\nThe rules are removed again when an allocation goes away or this is\\nturned off. Rules never drop or reject traffic.\",\n                    \"type\": \"boolean\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"config.ApiConfiguration\": {\n            \"properties\": {\n                \"docs\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/config.DocsConfiguration\"\n                        }\n                    ],\n                    \"description\": \"Docs controls whether the auto-generated Swagger/OpenAPI documentation is served.\"\n                },\n                \"host\": {\n                    \"default\": \"0.0.0.0\",\n                    \"description\": \"The interface that the internal webserver should bind to.\",\n                    \"type\": \"string\"\n                },\n                \"ignore_certificate_errors\": {\n                    \"description\": \"If set to true, TLS certificate verification errors will be ignored when making\\nAPI calls to the Panel. This is useful for development environments with self-signed\\ncertificates. The command line flag --ignore-certificate-errors takes precedence.\",\n                    \"type\": \"boolean\"\n                },\n                \"port\": {\n                    \"default\": 8080,\n                    \"description\": \"The port that the internal webserver should bind to.\",\n                    \"type\": \"integer\"\n                },\n                \"remote_download\": {\n                    \"description\": \"RemoteDownload defines settings specific to server remote file downloads.\",\n                    \"properties\": {\n                        \"max_redirects\": {\n                            \"default\": 10,\n                            \"description\": \"MaxRedirects specifies the maximum number of HTTP redirects to follow during a remote file download. Defaults to 10.\",\n                            \"type\": \"integer\"\n                        }\n                    },\n                    \"type\": \"object\"\n                },\n                \"ssl\": {\n                    \"description\": \"SSL configuration for the daemon.\",\n                    \"properties\": {\n                        \"cert\": {\n                            \"type\": \"string\"\n                        },\n                        \"enabled\": {\n                            \"type\": \"boolean\"\n                        },\n                        \"key\": {\n                            \"type\": \"string\"\n                        }\n                    },\n                    \"type\": \"object\"\n                },\n                \"trusted_proxies\": {\n                    \"description\": \"A list of IP address of proxies that may send a X-Forwarded-For header to set the true clients IP\",\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"upload_limit\": {\n                    \"default\": 100,\n                    \"description\": \"The maximum size for files uploaded through the Panel in MiB.\",\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"config.BackupRetention\": {\n            \"properties\": {\n                \"keep_daily\": {\n                    \"type\": \"integer\"\n                },\n                \"keep_hourly\": {\n                    \"type\": \"integer\"\n                },\n                \"keep_last\": {\n                    \"type\": \"integer\"\n                },\n                \"keep_monthly\": {\n                    \"type\": \"integer\"\n                },\n                \"keep_weekly\": {\n                    \"type\": \"integer\"\n                },\n                \"keep_yearly\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"config.Backups\": {\n            \"properties\": {\n                \"compressionLevel\": {\n                    \"default\": \"best_speed\",\n                    \"description\": \"CompressionLevel determines how much backups created by wings should be compressed.\\n\\n\\\"none\\\" -\\u003e no compression will be applied\\n\\\"best_speed\\\" -\\u003e uses gzip level 1 for fast speed\\n\\\"best_compression\\\" -\\u003e uses gzip level 9 for minimal disk space useage\\n\\nDefaults to \\\"best_speed\\\" (level 1)\",\n                    \"type\": \"string\"\n                },\n                \"kopia\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/config.KopiaBackups\"\n                        }\n                    ],\n                    \"description\": \"Kopia configures the optional \\\"kopia\\\" adapter, which stores deduplicated,\\nincremental snapshots of server files in a kopia repository.\"\n                },\n                \"pbs\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/config.PBSBackups\"\n                        }\n                    ],\n                    \"description\": \"PBS configures the optional Proxmox Backup Server destination. When enabled,\\nthe panel may request adapter \\\"pbs\\\" so server files are streamed with\\nproxmox-backup-client (pxar) instead of writing local tar.gz archives.\"\n                },\n                \"removeBackupsOnServerDelete\": {\n                    \"default\": true,\n                    \"description\": \"RemoveBackupsOnServerDelete deletes backups associated with a server when the server is deleted\",\n                    \"type\": \"boolean\"\n                },\n                \"restic\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/config.ResticBackups\"\n                        }\n                    ],\n                    \"description\": \"Restic configures the optional \\\"restic\\\" adapter, which stores\\ndeduplicated, incremental snapshots of server files in a restic\\nrepository instead of writing local tar.gz archives.\"\n                },\n                \"restoreHostAllowlist\": {\n                    \"description\": \"RestoreHostAllowlist allows backup restore downloads to connect to otherwise blocked\\nprivate/internal destinations. Entries may be hostnames, IP addresses, or CIDR ranges.\",\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"writeLimit\": {\n                    \"default\": 0,\n                    \"description\": \"WriteLimit imposes a Disk I/O write limit on backups to the disk, this affects all\\nbackup drivers as the archiver must first write the file to the disk in order to\\nupload it to any external storage provider.\\n\\nIf the value is less than 1, the write speed is unlimited,\\nif the value is greater than 0, the write speed is the value in MiB/s.\\n\\nDefaults to 0 (unlimited)\",\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"config.Configuration\": {\n            \"type\": \"object\"\n        },\n        \"config.CrashDetection\": {\n            \"properties\": {\n                \"crashDetectionEnabled\": {\n                    \"default\": true,\n                    \"description\": \"CrashDetectionEnabled sets if crash detection is enabled globally for all servers on this node.\",\n                    \"type\": \"boolean\"\n                },\n                \"detectCleanExitAsCrash\": {\n                    \"default\": true,\n                    \"description\": \"Determines if Wings should detect a server that stops with a normal exit code of\\n\\\"0\\\" as being crashed if the process stopped without any Wings interaction. E.g.\\nthe user did not press the stop button, but the process stopped cleanly.\",\n                    \"type\": \"boolean\"\n                },\n                \"maxRestarts\": {\n                    \"default\": 0,\n                    \"description\": \"MaxRestarts specifies how many times a server may be automatically restarted\\nafter a crash before Wings stops attempting to recover it. The counter resets\\nwhen the server is manually started. A value of 0 disables this limit.\",\n                    \"type\": \"integer\"\n                },\n                \"timeout\": {\n                    \"default\": 60,\n                    \"description\": \"Timeout specifies the timeout between crashes that will not cause the server\\nto be automatically restarted, this value is used to prevent servers from\\nbecoming stuck in a boot-loop after multiple consecutive crashes.\",\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"config.DocsConfiguration\": {\n            \"properties\": {\n                \"enabled\": {\n                    \"default\": true,\n                    \"type\": \"boolean\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"config.FastDLConfiguration\": {\n            \"properties\": {\n                \"bind_port\": {\n                    \"default\": 80,\n                    \"description\": \"The bind port for the nginx FastDL server.\",\n                    \"type\": \"integer\"\n                },\n                \"enabled\": {\n                    \"default\": false,\n                    \"description\": \"Enabled controls whether FastDL is enabled. When enabled, nginx configuration\\nwill be generated for servers that have FastDL enabled. Requires nginx to be installed.\",\n                    \"type\": \"boolean\"\n                },\n                \"nginx_config_path\": {\n                    \"default\": \"/etc/nginx/sites-available/featherwings-fastdl\",\n                    \"description\": \"NginxConfigPath is the path where nginx config files will be written.\\nDefaults to /etc/nginx/sites-available/featherwings-fastdl\",\n                    \"type\": \"string\"\n                },\n                \"public_hostname\": {\n                    \"description\": \"PublicHostname is the hostname clients use in sv_downloadurl (node FQDN).\\nWhen empty, falls back to extracting a host from PanelLocation (legacy).\",\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"config.FileCollaboration\": {\n            \"properties\": {\n                \"enabled\": {\n                    \"default\": true,\n                    \"description\": \"Enabled turns collaborative editing on or off for this node.\",\n                    \"type\": \"boolean\"\n                },\n                \"file_size_cap\": {\n                    \"default\": 1048576,\n                    \"description\": \"FileSizeCap is the maximum file size in bytes that can be collaboratively edited.\",\n                    \"type\": \"integer\"\n                },\n                \"max_cursors_per_connection\": {\n                    \"default\": 64,\n                    \"description\": \"MaxCursorsPerConnection limits awareness cursors tracked per connection.\",\n                    \"type\": \"integer\"\n                },\n                \"max_editors_per_session\": {\n                    \"default\": 32,\n                    \"description\": \"MaxEditorsPerSession limits editor tabs for the same file on one connection.\",\n                    \"type\": \"integer\"\n                },\n                \"max_sessions_per_connection\": {\n                    \"default\": 8,\n                    \"description\": \"MaxSessionsPerConnection limits how many files one websocket may edit at once.\",\n                    \"type\": \"integer\"\n                },\n                \"max_sessions_per_server\": {\n                    \"default\": 16,\n                    \"description\": \"MaxSessionsPerServer limits concurrent collab sessions (files) per server.\",\n                    \"type\": \"integer\"\n                },\n                \"session_grace_period\": {\n                    \"default\": 30,\n                    \"description\": \"SessionGracePeriod is how long (seconds) an empty session is kept before teardown.\",\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"config.FileHistory\": {\n            \"properties\": {\n                \"anchorInterval\": {\n                    \"default\": 4,\n                    \"type\": \"integer\"\n                },\n                \"enabled\": {\n                    \"default\": true,\n                    \"type\": \"boolean\"\n                },\n                \"fileSizeCap\": {\n                    \"default\": 1048576,\n                    \"type\": \"integer\"\n                },\n                \"keepChains\": {\n                    \"default\": 5,\n                    \"type\": \"integer\"\n                },\n                \"maintenanceInterval\": {\n                    \"default\": 3600,\n                    \"type\": \"integer\"\n                },\n                \"perFileDiskBudget\": {\n                    \"default\": 5242880,\n                    \"type\": \"integer\"\n                },\n                \"perServerDiskBudget\": {\n                    \"default\": 209715200,\n                    \"type\": \"integer\"\n                },\n                \"zstdLevel\": {\n                    \"default\": 3,\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"config.HostTerminalConfiguration\": {\n            \"properties\": {\n                \"disabledCommands\": {\n                    \"description\": \"DisabledCommands is a list of commands (full command or executable name) that cannot be executed.\",\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"enabled\": {\n                    \"default\": true,\n                    \"description\": \"Enabled toggles whether the host terminal websocket is available.\",\n                    \"type\": \"boolean\"\n                },\n                \"shell\": {\n                    \"default\": \"/bin/bash\",\n                    \"description\": \"Shell specifies the shell executable to launch for terminal sessions.\",\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"config.KopiaBackups\": {\n            \"properties\": {\n                \"auto_create\": {\n                    \"default\": true,\n                    \"description\": \"AutoCreate creates the repository when connecting to it fails.\",\n                    \"type\": \"boolean\"\n                },\n                \"binary\": {\n                    \"default\": \"kopia\",\n                    \"description\": \"Binary is the kopia executable path or name.\",\n                    \"type\": \"string\"\n                },\n                \"compression\": {\n                    \"description\": \"Compression is the compression algorithm set in the policy of every\\nserver directory, e.g. \\\"zstd\\\" or \\\"s2-default\\\". Empty keeps kopia's default.\",\n                    \"type\": \"string\"\n                },\n                \"config_file\": {\n                    \"description\": \"ConfigFile is the kopia repository connection file used by the daemon.\\nWhen empty, \\\"kopia/repository.config\\\" in the root directory is used.\",\n                    \"type\": \"string\"\n                },\n                \"enabled\": {\n                    \"default\": false,\n                    \"description\": \"Enabled marks this node as able to use kopia as a backup destination.\",\n                    \"type\": \"boolean\"\n                },\n                \"env\": {\n                    \"additionalProperties\": {\n                        \"type\": \"string\"\n                    },\n                    \"description\": \"Env holds extra environment variables for kopia.\",\n                    \"type\": \"object\"\n                },\n                \"parallel\": {\n                    \"description\": \"Parallel is passed as --parallel to snapshot create when greater than zero.\",\n                    \"type\": \"integer\"\n                },\n                \"password\": {\n                    \"description\": \"Password is the repository password (KOPIA_PASSWORD). PasswordEnv, the\\nname of an environment variable of the daemon holding it, may be used instead.\",\n                    \"type\": \"string\"\n                },\n                \"password_env\": {\n                    \"type\": \"string\"\n                },\n                \"repository_flags\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"repository_type\": {\n                    \"description\": \"RepositoryType and RepositoryFlags describe the repository to connect to\\nwhen ConfigFile does not exist yet, e.g. \\\"filesystem\\\" with\\n[\\\"--path=/var/lib/featherpanel/kopia\\\"], or \\\"s3\\\" with\\n[\\\"--bucket=backups\\\", \\\"--endpoint=s3.example.com\\\"]. Every flag must start\\nwith \\\"--\\\". Credentials belong in Env (AWS_SECRET_ACCESS_KEY, B2_KEY, ...).\",\n                    \"type\": \"string\"\n                },\n                \"retention\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/config.BackupRetention\"\n                        }\n                    ],\n                    \"description\": \"Retention is an optional keep policy set on every server directory. When\\nit is not set, snapshots are pinned so kopia never expires them itself.\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"config.NetworkManagerConfiguration\": {\n            \"properties\": {\n                \"dns\": {\n                    \"$ref\": \"#/definitions/config.NetworkManagerDNSConfiguration\"\n                },\n                \"protected_ports\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/config.NetworkPortReservation\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"config.NetworkManagerDNSConfiguration\": {\n            \"properties\": {\n                \"provider\": {\n                    \"type\": \"string\"\n                },\n                \"zone_id\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"config.NetworkPortReservation\": {\n            \"properties\": {\n                \"address\": {\n                    \"type\": \"string\"\n                },\n                \"name\": {\n                    \"type\": \"string\"\n                },\n                \"owner\": {\n                    \"type\": \"string\"\n                },\n                \"port\": {\n                    \"type\": \"integer\"\n                },\n                \"protocol\": {\n                    \"default\": \"tcp\",\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"config.PBSBackups\": {\n            \"properties\": {\n                \"archive_name\": {\n                    \"default\": \"root.pxar\",\n                    \"description\": \"ArchiveName is the pxar archive name inside each snapshot (without path).\\nDefaults to root.pxar so PBS file browser matches PVE CT backups (root.pxar.didx).\",\n                    \"type\": \"string\"\n                },\n                \"auth_id\": {\n                    \"type\": \"string\"\n                },\n                \"binary\": {\n                    \"default\": \"proxmox-backup-client\",\n                    \"description\": \"Binary is the proxmox-backup-client executable path/name.\",\n                    \"type\": \"string\"\n                },\n                \"change_detection_mode\": {\n                    \"default\": \"metadata\",\n                    \"description\": \"ChangeDetectionMode is passed to proxmox-backup-client (--change-detection-mode).\\n\\\"metadata\\\" is recommended so unchanged files are not re-read when possible.\",\n                    \"type\": \"string\"\n                },\n                \"datastore\": {\n                    \"type\": \"string\"\n                },\n                \"enabled\": {\n                    \"default\": false,\n                    \"description\": \"Enabled marks this node as capable of using PBS as a backup destination.\\nThe panel reads this via Wings config to choose adapter \\\"pbs\\\" automatically.\",\n                    \"type\": \"boolean\"\n                },\n                \"encryption_password\": {\n                    \"description\": \"EncryptionPassword unlocks KeyFile when set (PBS_ENCRYPTION_PASSWORD).\",\n                    \"type\": \"string\"\n                },\n                \"fingerprint\": {\n                    \"description\": \"Fingerprint is an optional TLS certificate pin (PBS_FINGERPRINT). Leave empty\\nwhen the PBS cert is issued by a trusted CA (e.g. Let's Encrypt / ACME) —\\nproxmox-backup-client does not require it then, and pinning breaks on renewal.\\nSet only for self-signed or otherwise untrusted certificates.\",\n                    \"type\": \"string\"\n                },\n                \"keyfile\": {\n                    \"description\": \"KeyFile is an optional client-side encryption key file path.\",\n                    \"type\": \"string\"\n                },\n                \"namespace\": {\n                    \"default\": \"featherpanel\",\n                    \"description\": \"Namespace is the PBS namespace for FeatherPanel backups (default \\\"featherpanel\\\").\",\n                    \"type\": \"string\"\n                },\n                \"password\": {\n                    \"description\": \"Password is the PBS user password or API token secret (PBS_PASSWORD).\",\n                    \"type\": \"string\"\n                },\n                \"port\": {\n                    \"type\": \"integer\"\n                },\n                \"repository\": {\n                    \"description\": \"Repository is the PBS repository string, e.g.\\n\\\"backup@pbs!token@pbs.example.com:datastore\\\".\\nAlternative component fields below may be used instead.\",\n                    \"type\": \"string\"\n                },\n                \"server\": {\n                    \"description\": \"Server, Port, Datastore, and AuthID are optional alternatives to Repository.\",\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"config.ResticBackups\": {\n            \"properties\": {\n                \"auto_init\": {\n                    \"default\": true,\n                    \"description\": \"AutoInit initializes the repository when it does not exist yet.\",\n                    \"type\": \"boolean\"\n                },\n                \"binary\": {\n                    \"default\": \"restic\",\n                    \"description\": \"Binary is the restic executable path or name.\",\n                    \"type\": \"string\"\n                },\n                \"compression\": {\n                    \"default\": \"auto\",\n                    \"description\": \"Compression is passed as --compression (auto, off or max).\",\n                    \"type\": \"string\"\n                },\n                \"enabled\": {\n                    \"default\": false,\n                    \"description\": \"Enabled marks this node as able to use restic as a backup destination.\",\n                    \"type\": \"boolean\"\n                },\n                \"env\": {\n                    \"additionalProperties\": {\n                        \"type\": \"string\"\n                    },\n                    \"description\": \"Env holds extra environment variables for restic, such as\\nAWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, B2_ACCOUNT_ID or B2_ACCOUNT_KEY.\",\n                    \"type\": \"object\"\n                },\n                \"host\": {\n                    \"default\": \"featherwings\",\n                    \"description\": \"Host is the host name stored with each snapshot (--host).\",\n                    \"type\": \"string\"\n                },\n                \"pack_size\": {\n                    \"description\": \"PackSize is passed as --pack-size (MiB) when greater than zero.\",\n                    \"type\": \"integer\"\n                },\n                \"password\": {\n                    \"description\": \"Password is the repository password (RESTIC_PASSWORD). PasswordFile\\n(RESTIC_PASSWORD_FILE) or PasswordEnv, the name of an environment variable\\nof the daemon holding the password, may be used instead.\",\n                    \"type\": \"string\"\n                },\n                \"password_env\": {\n                    \"type\": \"string\"\n                },\n                \"password_file\": {\n                    \"type\": \"string\"\n                },\n                \"prune\": {\n                    \"default\": false,\n                    \"description\": \"Prune removes unreferenced data when snapshots are forgotten.\",\n                    \"type\": \"boolean\"\n                },\n                \"read_concurrency\": {\n                    \"description\": \"ReadConcurrency is passed as --read-concurrency when greater than zero.\",\n                    \"type\": \"integer\"\n                },\n                \"repository\": {\n                    \"description\": \"Repository is the restic repository, for example \\\"/var/lib/featherpanel/restic\\\",\\n\\\"s3:s3.amazonaws.com/bucket/path\\\", \\\"b2:bucket:path\\\", \\\"sftp:user@host:/path\\\"\\nor \\\"rclone:remote:path\\\". It is passed as RESTIC_REPOSITORY.\",\n                    \"type\": \"string\"\n                },\n                \"retention\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/config.BackupRetention\"\n                        }\n                    ],\n                    \"description\": \"Retention is an optional keep policy applied per server after each backup.\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"config.SftpConfiguration\": {\n            \"properties\": {\n                \"allowConsoleShell\": {\n                    \"default\": false,\n                    \"description\": \"AllowConsoleShell permits interactive SSH (shell/PTY) access to the game console for anyone\\nwho successfully authenticates on this listener. When false, the panel must include\\n\\\"control.console\\\" in SFTP validation permissions (file-only subusers cannot open a shell).\",\n                    \"type\": \"boolean\"\n                },\n                \"bind_address\": {\n                    \"default\": \"0.0.0.0\",\n                    \"description\": \"The bind address of the SFTP server.\",\n                    \"type\": \"string\"\n                },\n                \"bind_port\": {\n                    \"default\": 2022,\n                    \"description\": \"The bind port of the SFTP server.\",\n                    \"type\": \"integer\"\n                },\n                \"keyOnly\": {\n                    \"default\": false,\n                    \"description\": \"If set to true users won't be able to login using their password.\",\n                    \"type\": \"boolean\"\n                },\n                \"readOnly\": {\n                    \"default\": false,\n                    \"description\": \"If set to true, no write actions will be allowed on the SFTP server.\",\n                    \"type\": \"boolean\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"config.StoragePoolConfiguration\": {\n            \"properties\": {\n                \"enabled\": {\n                    \"default\": false,\n                    \"description\": \"Enabled signals that this node shares a common data volume with other nodes.\",\n                    \"type\": \"boolean\"\n                },\n                \"poolName\": {\n                    \"description\": \"PoolName is a per-node identifier used to compare shared storage pool membership across nodes.\",\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"config.SystemConfiguration\": {\n            \"properties\": {\n                \"activitySendCount\": {\n                    \"default\": 100,\n                    \"description\": \"ActivitySendCount is the number of activity events to send per batch.\",\n                    \"type\": \"integer\"\n                },\n                \"activitySendInterval\": {\n                    \"default\": 60,\n                    \"description\": \"ActivitySendInterval is the amount of time that should ellapse between aggregated server activity\\nbeing sent to the Panel. By default this will send activity collected over the last minute. Keep\\nin mind that only a fixed number of activity log entries, defined by ActivitySendCount, will be sent\\nin each run.\",\n                    \"type\": \"integer\"\n                },\n                \"allocation_firewall\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/config.AllocationFirewallConfiguration\"\n                        }\n                    ],\n                    \"description\": \"AllocationFirewall accepts the ports allocated to the servers on this node\\nin the host firewall. Off by default.\"\n                },\n                \"backups\": {\n                    \"$ref\": \"#/definitions/config.Backups\"\n                },\n                \"checkPermissionsOnBoot\": {\n                    \"default\": true,\n                    \"description\": \"If set to true, file ownership for a server will be synced to the Wings user when the\\nprocess is booted (recursive chown). On large trees this can still take noticeable time;\\nchown is skipped for files that already match the configured uid/gid. Set false if external\\ntools do not modify ownership, or use a dedicated repair action when needed.\",\n                    \"type\": \"boolean\"\n                },\n                \"check_install_exit_code\": {\n                    \"default\": false,\n                    \"description\": \"CheckInstallExitCode marks a server installation as failed when the install\\nscript exits with a non-zero code, or the container wait reports an error.\\nIt is disabled by default to keep the historic behaviour, where every\\ninstallation that ran to completion was reported to the Panel as successful.\",\n                    \"type\": \"boolean\"\n                },\n                \"crashActivityLogLines\": {\n                    \"default\": 2,\n                    \"description\": \"The ammount of lines the activity logs should log on server crash\",\n                    \"type\": \"integer\"\n                },\n                \"crashDetection\": {\n                    \"$ref\": \"#/definitions/config.CrashDetection\"\n                },\n                \"diskCheckInterval\": {\n                    \"default\": 150,\n                    \"description\": \"The amount of time in seconds that can elapse before a server's disk space calculation is\\nconsidered stale and a re-check should occur. DANGER: setting this value too low can seriously\\nimpact system performance and cause massive I/O bottlenecks and high CPU usage for the Wings\\nprocess.\\n\\nSet to 0 to disable disk checking entirely. This will always return 0 for the disk space used\\nby a server and should only be set in extreme scenarios where performance is critical and\\ndisk usage is not a concern.\",\n                    \"type\": \"integer\"\n                },\n                \"enableLogRotate\": {\n                    \"default\": true,\n                    \"description\": \"If set to false Wings will not attempt to write a log rotate configuration to the disk\\nwhen it boots and one is not detected.\",\n                    \"type\": \"boolean\"\n                },\n                \"fastDL\": {\n                    \"$ref\": \"#/definitions/config.FastDLConfiguration\"\n                },\n                \"fileCollaboration\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/config.FileCollaboration\"\n                        }\n                    ],\n                    \"description\": \"FileCollaboration controls real-time collaborative file editing over the\\nserver websocket (Yjs CRDT), compatible with Calagopus-style clients.\"\n                },\n                \"fileHistory\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/config.FileHistory\"\n                        }\n                    ],\n                    \"description\": \"FileHistory controls Calagopus-compatible file revision snapshots.\"\n                },\n                \"hostTerminal\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/config.HostTerminalConfiguration\"\n                        }\n                    ],\n                    \"description\": \"HostTerminal controls interactive shell access to the host over websockets.\"\n                },\n                \"machineID\": {\n                    \"description\": \"MachineID controls the mounting of a generated `/etc/machine-id` file into containers started by Wings.\",\n                    \"properties\": {\n                        \"directory\": {\n                            \"default\": \"/run/wings/machine-id\",\n                            \"description\": \"Directory is the directory on disk where the generated machine-id files will be stored.\\nThis directory may be temporary as it will be re-created whenever Wings is started.\\n\\nThis path **WILL** be both written to by Wings and mounted into containers created by\\nWings. If you are running Wings itself in a container, this path will need to be mounted\\ninto the Wings container as the exact path on the host, which should match the value\\nspecified here. If you are using SELinux, you will need to make sure this file has the\\ncorrect SELinux context in order for containers to use it.\",\n                            \"type\": \"string\"\n                        },\n                        \"enable\": {\n                            \"default\": true,\n                            \"description\": \"Enable controls whether a generated machine-id file should be mounted\\ninto containers.\\n\\nBy default this option is enabled and Wings will mount an additional\\nmachine-id file into containers.\",\n                            \"type\": \"boolean\"\n                        }\n                    },\n                    \"type\": \"object\"\n                },\n                \"network_manager\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/config.NetworkManagerConfiguration\"\n                        }\n                    ],\n                    \"description\": \"NetworkManager protects extra host listeners managed outside Wings.\"\n                },\n                \"openatMode\": {\n                    \"default\": \"auto\",\n                    \"type\": \"string\"\n                },\n                \"quotas\": {\n                    \"description\": \"Quotas define is quota management is enabled on the Data directory\",\n                    \"properties\": {\n                        \"enabled\": {\n                            \"default\": false,\n                            \"type\": \"boolean\"\n                        }\n                    },\n                    \"type\": \"object\"\n                },\n                \"sftp\": {\n                    \"$ref\": \"#/definitions/config.SftpConfiguration\"\n                },\n                \"statusSyncInterval\": {\n                    \"default\": 300,\n                    \"description\": \"StatusSyncInterval is how often (in seconds) Wings re-reports each server's power state to the\\nPanel. This keeps the Panel database accurate if a transition push was missed (daemon restart,\\ntemporary Panel outage, etc). Set to 0 to disable. Defaults to 300 (5 minutes).\",\n                    \"type\": \"integer\"\n                },\n                \"timezone\": {\n                    \"description\": \"The timezone for this Wings instance. This is detected by Wings automatically if possible,\\nand falls back to UTC if not able to be detected. If you need to set this manually, that\\ncan also be done.\\n\\nThis timezone value is passed into all containers created by Wings.\",\n                    \"type\": \"string\"\n                },\n                \"transfers\": {\n                    \"$ref\": \"#/definitions/config.Transfers\"\n                },\n                \"updates\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/config.UpdateConfiguration\"\n                        }\n                    ],\n                    \"description\": \"Updates controls runtime update capabilities.\"\n                },\n                \"user\": {\n                    \"description\": \"Definitions for the user that gets created to ensure that we can quickly access\\nthis information without constantly having to do a system lookup.\",\n                    \"properties\": {\n                        \"gid\": {\n                            \"type\": \"integer\"\n                        },\n                        \"group_file\": {\n                            \"default\": \"/etc/featherpanel/group\",\n                            \"type\": \"string\"\n                        },\n                        \"mount_passwd\": {\n                            \"default\": true,\n                            \"description\": \"Passwd controls whether generated passwd and group files are mounted\\nread-only in the container at /etc/passwd and /etc/group, so the\\ncontainer user has a name and a group.\",\n                            \"type\": \"boolean\"\n                        },\n                        \"passwd_file\": {\n                            \"default\": \"/etc/featherpanel/passwd\",\n                            \"type\": \"string\"\n                        },\n                        \"rootless\": {\n                            \"description\": \"Rootless controls settings related to rootless container daemons.\",\n                            \"properties\": {\n                                \"containerGID\": {\n                                    \"default\": 0,\n                                    \"description\": \"ContainerGID controls the GID of the user inside the container.\\nThis should likely be set to 0 so the container runs as the user\\nrunning Wings.\",\n                                    \"type\": \"integer\"\n                                },\n                                \"containerUID\": {\n                                    \"default\": 0,\n                                    \"description\": \"ContainerUID controls the UID of the user inside the container.\\nThis should likely be set to 0 so the container runs as the user\\nrunning Wings.\",\n                                    \"type\": \"integer\"\n                                },\n                                \"enabled\": {\n                                    \"default\": false,\n                                    \"description\": \"Enabled controls whether rootless containers are enabled.\",\n                                    \"type\": \"boolean\"\n                                }\n                            },\n                            \"type\": \"object\"\n                        },\n                        \"uid\": {\n                            \"type\": \"integer\"\n                        }\n                    },\n                    \"type\": \"object\"\n                },\n                \"username\": {\n                    \"default\": \"featherpanel\",\n                    \"description\": \"The user that should own all of the server files, and be used for containers.\",\n                    \"type\": \"string\"\n                },\n                \"websocketLogCount\": {\n                    \"default\": 150,\n                    \"description\": \"The number of lines to send when a server connects to the websocket.\",\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"config.Transfers\": {\n            \"properties\": {\n                \"downloadLimit\": {\n                    \"default\": 0,\n                    \"description\": \"DownloadLimit imposes a Network I/O read limit when downloading a transfer archive.\\n\\nIf the value is less than 1, the write speed is unlimited,\\nif the value is greater than 0, the write speed is the value in MiB/s.\\n\\nDefaults to 0 (unlimited)\",\n                    \"type\": \"integer\"\n                },\n                \"performChecksumChecks\": {\n                    \"default\": false,\n                    \"description\": \"PerformChecksumChecks controls whether incoming transfer archives are validated\\nagainst the provided SHA-256 checksum.\\n\\nIf set to false, the destination node will not enforce checksum verification –\\nthe archive will be extracted as received and the checksum part (if present)\\nis ignored. This can be useful for trusted networks or debugging, but reduces\\nprotection against corrupted or tampered archives.\\n\\nDefaults to false; set to true to enforce checksum validation.\",\n                    \"type\": \"boolean\"\n                },\n                \"storagePool\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/config.StoragePoolConfiguration\"\n                        }\n                    ],\n                    \"description\": \"StoragePool configures whether this node participates in a shared storage pool.\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"config.UpdateConfiguration\": {\n            \"properties\": {\n                \"allowAPI\": {\n                    \"default\": true,\n                    \"description\": \"AllowAPI controls whether the HTTP API may invoke self-updates.\",\n                    \"type\": \"boolean\"\n                },\n                \"defaultSHA256\": {\n                    \"description\": \"DefaultSHA256 optionally provides a checksum for DefaultURL.\",\n                    \"type\": \"string\"\n                },\n                \"defaultURL\": {\n                    \"description\": \"DefaultURL, when set, is used as the fallback direct download source for URL based updates.\",\n                    \"type\": \"string\"\n                },\n                \"disableChecksum\": {\n                    \"default\": false,\n                    \"description\": \"DisableChecksum skips checksum verification for all self-updates.\",\n                    \"type\": \"boolean\"\n                },\n                \"enableURL\": {\n                    \"default\": true,\n                    \"description\": \"EnableURL controls whether URL driven self-updates are permitted.\",\n                    \"type\": \"boolean\"\n                },\n                \"gitHubBinaryTemplate\": {\n                    \"default\": \"wings_linux_{arch}\",\n                    \"description\": \"GitHubBinaryTemplate defines the asset name template (supports {arch} placeholder).\",\n                    \"type\": \"string\"\n                },\n                \"repoName\": {\n                    \"default\": \"featherwings\",\n                    \"description\": \"RepoName defines the default GitHub repository name used for self-updates.\",\n                    \"type\": \"string\"\n                },\n                \"repoOwner\": {\n                    \"default\": \"mythicalltd\",\n                    \"description\": \"RepoOwner defines the default GitHub repository owner used for self-updates.\",\n                    \"type\": \"string\"\n                },\n                \"restartCommand\": {\n                    \"default\": \"systemctl restart featherwings\",\n                    \"description\": \"RestartCommand, when set, is executed after a successful self-update.\",\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"downloader.Download\": {\n            \"properties\": {\n                \"identifier\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"environment.Allocations\": {\n            \"properties\": {\n                \"default\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/environment.DefaultAllocationMapping\"\n                        }\n                    ],\n                    \"description\": \"Defines the default allocation that should be used for this server. This is\\nwhat will be used for {SERVER_IP} and {SERVER_PORT} when modifying configuration\\nfiles or the startup arguments for a server.\"\n                },\n                \"force_outgoing_ip\": {\n                    \"description\": \"ForceOutgoingIP causes a dedicated bridge network to be created for the\\nserver with a special option, causing Docker to SNAT outgoing traffic to\\nthe DefaultMapping's IP. This is important to servers which rely on external\\nservices that check the IP of the server (Source Engine servers, for example).\",\n                    \"type\": \"boolean\"\n                },\n                \"mappings\": {\n                    \"additionalProperties\": {\n                        \"items\": {\n                            \"type\": \"integer\"\n                        },\n                        \"type\": \"array\"\n                    },\n                    \"description\": \"Mappings contains all the ports that should be assigned to a given server\\nattached to the IP they correspond to.\",\n                    \"type\": \"object\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"environment.DefaultAllocationMapping\": {\n            \"properties\": {\n                \"ip\": {\n                    \"type\": \"string\"\n                },\n                \"port\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"environment.Device\": {\n            \"properties\": {\n                \"cgroup_permissions\": {\n                    \"description\": \"CgroupPermissions is accepted as another name for Permissions.\",\n                    \"type\": \"string\"\n                },\n                \"container_path\": {\n                    \"description\": \"ContainerPath is where the device appears in the container. It defaults\\nto HostPath when empty.\",\n                    \"type\": \"string\"\n                },\n                \"host_path\": {\n                    \"description\": \"HostPath is the device on the host, for example /dev/net/tun.\",\n                    \"type\": \"string\"\n                },\n                \"permissions\": {\n                    \"description\": \"Permissions are the cgroup permissions: any of \\\"r\\\" (read), \\\"w\\\" (write)\\nand \\\"m\\\" (mknod). They default to \\\"rwm\\\" when empty.\",\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"environment.DiskIoStats\": {\n            \"properties\": {\n                \"read_bytes\": {\n                    \"type\": \"integer\"\n                },\n                \"write_bytes\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"environment.Limits\": {\n            \"properties\": {\n                \"cpu_limit\": {\n                    \"description\": \"The percentage of CPU that this instance is allowed to consume relative to\\nthe host. A value of 200% represents complete utilization of two cores. This\\nshould be a value between 1 and THREAD_COUNT * 100.\",\n                    \"type\": \"integer\"\n                },\n                \"disk_space\": {\n                    \"description\": \"The amount of disk space in mebibytes that a server is allowed to use.\",\n                    \"type\": \"integer\"\n                },\n                \"io_weight\": {\n                    \"description\": \"The relative weight for IO operations in a container. This is relative to other\\ncontainers on the system and should be a value between 10 and 1000.\",\n                    \"type\": \"integer\"\n                },\n                \"memory_limit\": {\n                    \"description\": \"The total amount of memory in mebibytes that this server is allowed to\\nuse on the host system.\",\n                    \"type\": \"integer\"\n                },\n                \"oom_killer\": {\n                    \"type\": \"boolean\"\n                },\n                \"swap\": {\n                    \"description\": \"The amount of additional swap space to be provided to a container instance.\",\n                    \"type\": \"integer\"\n                },\n                \"threads\": {\n                    \"description\": \"Sets which CPU threads can be used by the docker instance.\",\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"environment.NetworkStats\": {\n            \"properties\": {\n                \"rx_bytes\": {\n                    \"type\": \"integer\"\n                },\n                \"tx_bytes\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"environment.Variables\": {\n            \"additionalProperties\": true,\n            \"type\": \"object\"\n        },\n        \"filesystem.LinesResult\": {\n            \"properties\": {\n                \"content\": {\n                    \"type\": \"string\"\n                },\n                \"end_line\": {\n                    \"type\": \"integer\"\n                },\n                \"eof\": {\n                    \"type\": \"boolean\"\n                },\n                \"start_line\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"filesystem.Stat\": {\n            \"properties\": {\n                \"mimetype\": {\n                    \"type\": \"string\"\n                },\n                \"ufs.FileInfo\": {}\n            },\n            \"type\": \"object\"\n        },\n        \"image.DeleteResponse\": {\n            \"properties\": {\n                \"Deleted\": {\n                    \"description\": \"The image ID of an image that was deleted\",\n                    \"type\": \"string\"\n                },\n                \"Untagged\": {\n                    \"description\": \"The image ID of an image that was untagged\",\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"installer.ServerDetails\": {\n            \"properties\": {\n                \"start_on_completion\": {\n                    \"type\": \"boolean\"\n                },\n                \"uuid\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"models.FirewallRule\": {\n            \"properties\": {\n                \"created_at\": {\n                    \"type\": \"string\"\n                },\n                \"id\": {\n                    \"type\": \"integer\"\n                },\n                \"priority\": {\n                    \"description\": \"Priority determines the order rules are applied (lower number = higher priority)\",\n                    \"type\": \"integer\"\n                },\n                \"protocol\": {\n                    \"description\": \"Protocol (tcp/udp/both) - defaults to tcp\",\n                    \"type\": \"string\"\n                },\n                \"remote_ip\": {\n                    \"description\": \"Remote IP address (CIDR notation supported, e.g., \\\"192.168.1.1/32\\\" or \\\"192.168.1.0/24\\\")\",\n                    \"type\": \"string\"\n                },\n                \"server_port\": {\n                    \"description\": \"Server port this rule applies to\",\n                    \"type\": \"integer\"\n                },\n                \"server_uuid\": {\n                    \"description\": \"Server UUID that this rule applies to\",\n                    \"type\": \"string\"\n                },\n                \"type\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/models.FirewallRuleType\"\n                        }\n                    ],\n                    \"description\": \"Type of rule: \\\"allow\\\" or \\\"block\\\"\"\n                },\n                \"updated_at\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"models.FirewallRuleType\": {\n            \"enum\": [\n                \"allow\",\n                \"block\"\n            ],\n            \"type\": \"string\",\n            \"x-enum-varnames\": [\n                \"FirewallRuleTypeAllow\",\n                \"FirewallRuleTypeBlock\"\n            ]\n        },\n        \"networkmanager.Change\": {\n            \"properties\": {\n                \"action\": {\n                    \"type\": \"string\"\n                },\n                \"after\": {\n                    \"type\": \"string\"\n                },\n                \"before\": {\n                    \"type\": \"string\"\n                },\n                \"resource\": {\n                    \"type\": \"string\"\n                },\n                \"risk\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.Contract\": {\n            \"properties\": {\n                \"endpoints\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.Endpoint\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"failover_groups\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.ManagedFailoverGroup\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"featherproxy_topology\": {\n                    \"type\": \"object\"\n                },\n                \"managed_addresses\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.ManagedAddress\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"managed_dns_records\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.ManagedDNSRecord\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"managed_docker_attachments\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.ManagedDockerAttachment\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"managed_docker_networks\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.ManagedDockerNetwork\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"managed_firewall_rules\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.ManagedFirewallRule\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"managed_forwarding\": {\n                    \"$ref\": \"#/definitions/networkmanager.ManagedForwardingPolicy\"\n                },\n                \"managed_links\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.ManagedLink\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"managed_nat_rules\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.ManagedNATRule\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"managed_routes\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.ManagedRoute\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"managed_rules\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.ManagedRule\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"managed_snat_rules\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.ManagedSNATRule\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"reservations\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.Reservation\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.DockerNetwork\": {\n            \"properties\": {\n                \"attachable\": {\n                    \"type\": \"boolean\"\n                },\n                \"driver\": {\n                    \"type\": \"string\"\n                },\n                \"gateways\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"id\": {\n                    \"type\": \"string\"\n                },\n                \"internal\": {\n                    \"type\": \"boolean\"\n                },\n                \"name\": {\n                    \"type\": \"string\"\n                },\n                \"scope\": {\n                    \"type\": \"string\"\n                },\n                \"subnets\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.DriverHealthStatus\": {\n            \"properties\": {\n                \"driver\": {\n                    \"type\": \"string\"\n                },\n                \"error\": {\n                    \"type\": \"string\"\n                },\n                \"healthy\": {\n                    \"type\": \"boolean\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.DriverPlan\": {\n            \"properties\": {\n                \"changes\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.Change\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"driver\": {\n                    \"type\": \"string\"\n                },\n                \"opaque\": {\n                    \"type\": \"object\"\n                },\n                \"warnings\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.Endpoint\": {\n            \"properties\": {\n                \"id\": {\n                    \"type\": \"string\"\n                },\n                \"public\": {\n                    \"$ref\": \"#/definitions/networkmanager.EndpointIdentity\"\n                },\n                \"target_address\": {\n                    \"type\": \"string\"\n                },\n                \"target_port\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.EndpointIdentity\": {\n            \"properties\": {\n                \"address\": {\n                    \"type\": \"string\"\n                },\n                \"port\": {\n                    \"type\": \"integer\"\n                },\n                \"protocol\": {\n                    \"$ref\": \"#/definitions/networkmanager.Protocol\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.FailoverStatus\": {\n            \"properties\": {\n                \"active_route_id\": {\n                    \"type\": \"string\"\n                },\n                \"backup_available\": {\n                    \"type\": \"boolean\"\n                },\n                \"backup_latency_millis\": {\n                    \"type\": \"number\"\n                },\n                \"backup_loss_percent\": {\n                    \"type\": \"number\"\n                },\n                \"consecutive_primary_failures\": {\n                    \"type\": \"integer\"\n                },\n                \"consecutive_primary_recoveries\": {\n                    \"type\": \"integer\"\n                },\n                \"group_id\": {\n                    \"type\": \"string\"\n                },\n                \"last_checked\": {\n                    \"type\": \"string\"\n                },\n                \"last_error\": {\n                    \"type\": \"string\"\n                },\n                \"primary_available\": {\n                    \"type\": \"boolean\"\n                },\n                \"primary_latency_millis\": {\n                    \"type\": \"number\"\n                },\n                \"primary_loss_percent\": {\n                    \"type\": \"number\"\n                },\n                \"switched\": {\n                    \"type\": \"boolean\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.FeatherProxySnapshot\": {\n            \"properties\": {\n                \"available\": {\n                    \"type\": \"boolean\"\n                },\n                \"capabilities\": {\n                    \"additionalProperties\": {\n                        \"type\": \"boolean\"\n                    },\n                    \"type\": \"object\"\n                },\n                \"enabled\": {\n                    \"type\": \"boolean\"\n                },\n                \"error\": {\n                    \"type\": \"string\"\n                },\n                \"listen_port\": {\n                    \"type\": \"integer\"\n                },\n                \"networks\": {\n                    \"type\": \"object\"\n                },\n                \"node_id\": {\n                    \"type\": \"string\"\n                },\n                \"peers\": {\n                    \"type\": \"object\"\n                },\n                \"public_key\": {\n                    \"type\": \"string\"\n                },\n                \"revision\": {\n                    \"type\": \"integer\"\n                },\n                \"topology\": {\n                    \"type\": \"object\"\n                },\n                \"version\": {\n                    \"type\": \"string\"\n                },\n                \"wireguard_mode\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.FirewallSnapshot\": {\n            \"properties\": {\n                \"docker_available\": {\n                    \"type\": \"boolean\"\n                },\n                \"firewalld_active\": {\n                    \"type\": \"boolean\"\n                },\n                \"iptables_variant\": {\n                    \"type\": \"string\"\n                },\n                \"ipv4_forwarding\": {\n                    \"type\": \"boolean\"\n                },\n                \"ipv4_forwarding_known\": {\n                    \"type\": \"boolean\"\n                },\n                \"ipv6_forwarding\": {\n                    \"type\": \"boolean\"\n                },\n                \"ipv6_forwarding_known\": {\n                    \"type\": \"boolean\"\n                },\n                \"ipv6_iptables_variant\": {\n                    \"type\": \"string\"\n                },\n                \"nftables_available\": {\n                    \"type\": \"boolean\"\n                },\n                \"ufw_active\": {\n                    \"type\": \"boolean\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.HostSnapshot\": {\n            \"properties\": {\n                \"arch\": {\n                    \"type\": \"string\"\n                },\n                \"captured_at\": {\n                    \"type\": \"string\"\n                },\n                \"docker_networks\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.DockerNetwork\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"featherproxy\": {\n                    \"$ref\": \"#/definitions/networkmanager.FeatherProxySnapshot\"\n                },\n                \"firewall\": {\n                    \"$ref\": \"#/definitions/networkmanager.FirewallSnapshot\"\n                },\n                \"hostname\": {\n                    \"type\": \"string\"\n                },\n                \"interfaces\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.Interface\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"listener_inventory_complete\": {\n                    \"type\": \"boolean\"\n                },\n                \"listeners\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.Listener\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"os\": {\n                    \"type\": \"string\"\n                },\n                \"routes\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.Route\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"rules\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.RoutingRule\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"tools\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.Tool\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"warnings\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.Interface\": {\n            \"properties\": {\n                \"addresses\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"flags\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"index\": {\n                    \"type\": \"integer\"\n                },\n                \"link_type\": {\n                    \"type\": \"string\"\n                },\n                \"master\": {\n                    \"type\": \"string\"\n                },\n                \"mtu\": {\n                    \"type\": \"integer\"\n                },\n                \"name\": {\n                    \"type\": \"string\"\n                },\n                \"oper_state\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.Listener\": {\n            \"properties\": {\n                \"address\": {\n                    \"type\": \"string\"\n                },\n                \"interface\": {\n                    \"type\": \"string\"\n                },\n                \"port\": {\n                    \"type\": \"integer\"\n                },\n                \"protocol\": {\n                    \"$ref\": \"#/definitions/networkmanager.Protocol\"\n                },\n                \"state\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.ManagedAddress\": {\n            \"properties\": {\n                \"id\": {\n                    \"type\": \"string\"\n                },\n                \"link_id\": {\n                    \"type\": \"string\"\n                },\n                \"prefix\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.ManagedDNSRecord\": {\n            \"properties\": {\n                \"content\": {\n                    \"type\": \"string\"\n                },\n                \"id\": {\n                    \"type\": \"string\"\n                },\n                \"name\": {\n                    \"type\": \"string\"\n                },\n                \"proxied\": {\n                    \"type\": \"boolean\"\n                },\n                \"ttl\": {\n                    \"type\": \"integer\"\n                },\n                \"type\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.ManagedDockerAttachment\": {\n            \"properties\": {\n                \"container_id\": {\n                    \"type\": \"string\"\n                },\n                \"id\": {\n                    \"type\": \"string\"\n                },\n                \"ipv4\": {\n                    \"type\": \"string\"\n                },\n                \"ipv6\": {\n                    \"type\": \"string\"\n                },\n                \"network_id\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.ManagedDockerIPAMConfig\": {\n            \"properties\": {\n                \"gateway\": {\n                    \"type\": \"string\"\n                },\n                \"ip_range\": {\n                    \"type\": \"string\"\n                },\n                \"subnet\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.ManagedDockerNetwork\": {\n            \"properties\": {\n                \"attachable\": {\n                    \"type\": \"boolean\"\n                },\n                \"driver\": {\n                    \"type\": \"string\"\n                },\n                \"enable_ipv6\": {\n                    \"type\": \"boolean\"\n                },\n                \"id\": {\n                    \"type\": \"string\"\n                },\n                \"internal\": {\n                    \"type\": \"boolean\"\n                },\n                \"ipam\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.ManagedDockerIPAMConfig\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"ipam_driver\": {\n                    \"type\": \"string\"\n                },\n                \"ipam_options\": {\n                    \"additionalProperties\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"object\"\n                },\n                \"labels\": {\n                    \"additionalProperties\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"object\"\n                },\n                \"name\": {\n                    \"type\": \"string\"\n                },\n                \"options\": {\n                    \"additionalProperties\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"object\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.ManagedFailoverGroup\": {\n            \"properties\": {\n                \"active_route_id\": {\n                    \"type\": \"string\"\n                },\n                \"backup_route_id\": {\n                    \"type\": \"string\"\n                },\n                \"failure_threshold\": {\n                    \"type\": \"integer\"\n                },\n                \"id\": {\n                    \"type\": \"string\"\n                },\n                \"interval_seconds\": {\n                    \"type\": \"integer\"\n                },\n                \"max_latency_millis\": {\n                    \"type\": \"integer\"\n                },\n                \"max_loss_percent\": {\n                    \"type\": \"integer\"\n                },\n                \"preferred_metric\": {\n                    \"type\": \"integer\"\n                },\n                \"primary_route_id\": {\n                    \"type\": \"string\"\n                },\n                \"probe_count\": {\n                    \"type\": \"integer\"\n                },\n                \"probe_target\": {\n                    \"type\": \"string\"\n                },\n                \"recovery_threshold\": {\n                    \"type\": \"integer\"\n                },\n                \"standby_metric\": {\n                    \"type\": \"integer\"\n                },\n                \"timeout_seconds\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.ManagedFirewallRule\": {\n            \"properties\": {\n                \"action\": {\n                    \"type\": \"string\"\n                },\n                \"destination\": {\n                    \"type\": \"string\"\n                },\n                \"destination_port\": {\n                    \"type\": \"integer\"\n                },\n                \"direction\": {\n                    \"type\": \"string\"\n                },\n                \"family\": {\n                    \"type\": \"integer\"\n                },\n                \"id\": {\n                    \"type\": \"string\"\n                },\n                \"input_interface\": {\n                    \"type\": \"string\"\n                },\n                \"output_interface\": {\n                    \"type\": \"string\"\n                },\n                \"priority\": {\n                    \"type\": \"integer\"\n                },\n                \"protocol\": {\n                    \"$ref\": \"#/definitions/networkmanager.Protocol\"\n                },\n                \"source\": {\n                    \"type\": \"string\"\n                },\n                \"source_port\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.ManagedForwardingPolicy\": {\n            \"properties\": {\n                \"ipv4\": {\n                    \"type\": \"boolean\"\n                },\n                \"ipv6\": {\n                    \"type\": \"boolean\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.ManagedLink\": {\n            \"properties\": {\n                \"id\": {\n                    \"type\": \"string\"\n                },\n                \"kind\": {\n                    \"type\": \"string\"\n                },\n                \"mtu\": {\n                    \"type\": \"integer\"\n                },\n                \"name\": {\n                    \"type\": \"string\"\n                },\n                \"parent\": {\n                    \"type\": \"string\"\n                },\n                \"up\": {\n                    \"type\": \"boolean\"\n                },\n                \"vlan_id\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.ManagedNATRule\": {\n            \"properties\": {\n                \"id\": {\n                    \"type\": \"string\"\n                },\n                \"input_interface\": {\n                    \"type\": \"string\"\n                },\n                \"protocol\": {\n                    \"$ref\": \"#/definitions/networkmanager.Protocol\"\n                },\n                \"public_address\": {\n                    \"type\": \"string\"\n                },\n                \"public_port\": {\n                    \"type\": \"integer\"\n                },\n                \"target_address\": {\n                    \"type\": \"string\"\n                },\n                \"target_port\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.ManagedRoute\": {\n            \"properties\": {\n                \"destination\": {\n                    \"type\": \"string\"\n                },\n                \"device\": {\n                    \"type\": \"string\"\n                },\n                \"gateway\": {\n                    \"type\": \"string\"\n                },\n                \"id\": {\n                    \"type\": \"string\"\n                },\n                \"metric\": {\n                    \"type\": \"integer\"\n                },\n                \"table\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.ManagedRule\": {\n            \"properties\": {\n                \"destination\": {\n                    \"type\": \"string\"\n                },\n                \"family\": {\n                    \"type\": \"integer\"\n                },\n                \"id\": {\n                    \"type\": \"string\"\n                },\n                \"input_interface\": {\n                    \"type\": \"string\"\n                },\n                \"mark\": {\n                    \"type\": \"integer\"\n                },\n                \"mark_mask\": {\n                    \"type\": \"integer\"\n                },\n                \"output_interface\": {\n                    \"type\": \"string\"\n                },\n                \"priority\": {\n                    \"type\": \"integer\"\n                },\n                \"source\": {\n                    \"type\": \"string\"\n                },\n                \"table\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.ManagedSNATRule\": {\n            \"properties\": {\n                \"destination\": {\n                    \"type\": \"string\"\n                },\n                \"id\": {\n                    \"type\": \"string\"\n                },\n                \"output_interface\": {\n                    \"type\": \"string\"\n                },\n                \"source\": {\n                    \"type\": \"string\"\n                },\n                \"to_address\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.PortConflict\": {\n            \"properties\": {\n                \"address\": {\n                    \"type\": \"string\"\n                },\n                \"owner\": {\n                    \"type\": \"string\"\n                },\n                \"port\": {\n                    \"type\": \"integer\"\n                },\n                \"protected_port\": {\n                    \"type\": \"string\"\n                },\n                \"protocol\": {\n                    \"$ref\": \"#/definitions/networkmanager.Protocol\"\n                },\n                \"server_id\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.PreparedTransaction\": {\n            \"properties\": {\n                \"changes\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.Change\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"desired\": {\n                    \"$ref\": \"#/definitions/networkmanager.Contract\"\n                },\n                \"drivers\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.DriverPlan\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"id\": {\n                    \"type\": \"string\"\n                },\n                \"previous\": {\n                    \"$ref\": \"#/definitions/networkmanager.Contract\"\n                },\n                \"warnings\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.Protocol\": {\n            \"enum\": [\n                \"tcp\",\n                \"udp\"\n            ],\n            \"type\": \"string\",\n            \"x-enum-varnames\": [\n                \"ProtocolTCP\",\n                \"ProtocolUDP\"\n            ]\n        },\n        \"networkmanager.Reservation\": {\n            \"properties\": {\n                \"address\": {\n                    \"type\": \"string\"\n                },\n                \"name\": {\n                    \"type\": \"string\"\n                },\n                \"owner\": {\n                    \"type\": \"string\"\n                },\n                \"port\": {\n                    \"type\": \"integer\"\n                },\n                \"protocol\": {\n                    \"$ref\": \"#/definitions/networkmanager.Protocol\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.Route\": {\n            \"properties\": {\n                \"destination\": {\n                    \"type\": \"string\"\n                },\n                \"device\": {\n                    \"type\": \"string\"\n                },\n                \"family\": {\n                    \"type\": \"string\"\n                },\n                \"gateway\": {\n                    \"type\": \"string\"\n                },\n                \"metric\": {\n                    \"type\": \"integer\"\n                },\n                \"protocol\": {\n                    \"type\": \"string\"\n                },\n                \"scope\": {\n                    \"type\": \"string\"\n                },\n                \"table\": {\n                    \"type\": \"string\"\n                },\n                \"type\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.RoutingRule\": {\n            \"properties\": {\n                \"destination\": {\n                    \"type\": \"string\"\n                },\n                \"family\": {\n                    \"type\": \"string\"\n                },\n                \"firewall_mark\": {\n                    \"type\": \"string\"\n                },\n                \"firewall_mark_mask\": {\n                    \"type\": \"string\"\n                },\n                \"input_interface\": {\n                    \"type\": \"string\"\n                },\n                \"inverted\": {\n                    \"type\": \"boolean\"\n                },\n                \"output_interface\": {\n                    \"type\": \"string\"\n                },\n                \"priority\": {\n                    \"type\": \"string\"\n                },\n                \"source\": {\n                    \"type\": \"string\"\n                },\n                \"table\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.Status\": {\n            \"properties\": {\n                \"allocation_conflicts\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.PortConflict\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"allocation_firewall\": {\n                    \"$ref\": \"#/definitions/allocfw.Status\"\n                },\n                \"contract\": {\n                    \"$ref\": \"#/definitions/networkmanager.Contract\"\n                },\n                \"discovery_read_only\": {\n                    \"type\": \"boolean\"\n                },\n                \"driver_health\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.DriverHealthStatus\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"failover_groups\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.FailoverStatus\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"host\": {\n                    \"$ref\": \"#/definitions/networkmanager.HostSnapshot\"\n                },\n                \"protected_ports\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.Reservation\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"ready\": {\n                    \"type\": \"boolean\"\n                },\n                \"recovery_pending\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.TransactionRecoveryStatus\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"warnings\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.Tool\": {\n            \"properties\": {\n                \"name\": {\n                    \"type\": \"string\"\n                },\n                \"path\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.TransactionRecord\": {\n            \"properties\": {\n                \"completed_at\": {\n                    \"type\": \"string\"\n                },\n                \"desired\": {\n                    \"$ref\": \"#/definitions/networkmanager.Contract\"\n                },\n                \"driver_plans\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/networkmanager.DriverPlan\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"error\": {\n                    \"type\": \"string\"\n                },\n                \"id\": {\n                    \"type\": \"string\"\n                },\n                \"phase\": {\n                    \"type\": \"string\"\n                },\n                \"previous\": {\n                    \"$ref\": \"#/definitions/networkmanager.Contract\"\n                },\n                \"result\": {\n                    \"$ref\": \"#/definitions/networkmanager.TransactionResult\"\n                },\n                \"rollback_of_transaction_id\": {\n                    \"type\": \"string\"\n                },\n                \"started_at\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.TransactionRecoveryStatus\": {\n            \"properties\": {\n                \"error\": {\n                    \"type\": \"string\"\n                },\n                \"phase\": {\n                    \"type\": \"string\"\n                },\n                \"started_at\": {\n                    \"type\": \"string\"\n                },\n                \"transaction_id\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"networkmanager.TransactionResult\": {\n            \"properties\": {\n                \"applied_drivers\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"committed\": {\n                    \"type\": \"boolean\"\n                },\n                \"revision\": {\n                    \"type\": \"integer\"\n                },\n                \"rollback_errors\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"rolled_back_drivers\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"transaction_id\": {\n                    \"type\": \"string\"\n                },\n                \"warnings\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"nodebackup.Info\": {\n            \"properties\": {\n                \"bytes\": {\n                    \"type\": \"integer\"\n                },\n                \"checksum\": {\n                    \"type\": \"string\"\n                },\n                \"completed_at\": {\n                    \"type\": \"string\"\n                },\n                \"created_at\": {\n                    \"type\": \"string\"\n                },\n                \"error\": {\n                    \"type\": \"string\"\n                },\n                \"filename\": {\n                    \"type\": \"string\"\n                },\n                \"migration\": {\n                    \"type\": \"boolean\"\n                },\n                \"mode\": {\n                    \"$ref\": \"#/definitions/nodebackup.Mode\"\n                },\n                \"path\": {\n                    \"type\": \"string\"\n                },\n                \"status\": {\n                    \"type\": \"string\"\n                },\n                \"uuid\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"nodebackup.Mode\": {\n            \"enum\": [\n                \"user_backups_only\",\n                \"full\",\n                \"volumes\"\n            ],\n            \"type\": \"string\",\n            \"x-enum-varnames\": [\n                \"ModeUserBackupsOnly\",\n                \"ModeFull\",\n                \"ModeVolumes\"\n            ]\n        },\n        \"router.ConfigPatchRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"restart\": {\n                    \"description\": \"Whether to restart wings after update\",\n                    \"type\": \"boolean\"\n                },\n                \"updates\": {\n                    \"additionalProperties\": true,\n                    \"description\": \"Map of dot-notation paths to values, e.g. {\\\"api.port\\\": 8080, \\\"system.root_directory\\\": \\\"/var/lib/featherpanel\\\"}\",\n                    \"type\": \"object\"\n                }\n            },\n            \"required\": [\n                \"updates\"\n            ],\n            \"type\": \"object\"\n        },\n        \"router.ConfigPutRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"content\": {\n                    \"description\": \"Raw YAML content - the entire config file\",\n                    \"type\": \"string\"\n                },\n                \"restart\": {\n                    \"description\": \"Whether to restart wings after update\",\n                    \"type\": \"boolean\"\n                }\n            },\n            \"required\": [\n                \"content\"\n            ],\n            \"type\": \"object\"\n        },\n        \"router.ConfigSchemaField\": {\n            \"properties\": {\n                \"default\": {},\n                \"description\": {\n                    \"type\": \"string\"\n                },\n                \"fields\": {\n                    \"description\": \"For nested structures\",\n                    \"items\": {\n                        \"$ref\": \"#/definitions/router.ConfigSchemaField\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"key\": {\n                    \"type\": \"string\"\n                },\n                \"required\": {\n                    \"type\": \"boolean\"\n                },\n                \"type\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ConfigSchemaResponse\": {\n            \"properties\": {\n                \"fields\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/router.ConfigSchemaField\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ConfigUpdateResponse\": {\n            \"properties\": {\n                \"applied\": {\n                    \"type\": \"boolean\"\n                },\n                \"error_message\": {\n                    \"type\": \"string\"\n                },\n                \"restarted\": {\n                    \"type\": \"boolean\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.DockerPruneReport\": {\n            \"properties\": {\n                \"imagesDeleted\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/image.DeleteResponse\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"spaceReclaimed\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ErrorResponse\": {\n            \"properties\": {\n                \"error\": {\n                    \"type\": \"string\"\n                },\n                \"request_id\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.FastDLConfigResponse\": {\n            \"properties\": {\n                \"command\": {\n                    \"description\": \"Command is a helper string showing how to use the FastDL URL\\nin a typical Source-engine based game (e.g. CS:GO, CS2, TF2).\\nPanels can display this directly to the user.\",\n                    \"type\": \"string\"\n                },\n                \"directory\": {\n                    \"type\": \"string\"\n                },\n                \"enabled\": {\n                    \"type\": \"boolean\"\n                },\n                \"url\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.FileOperationAcceptedResponse\": {\n            \"properties\": {\n                \"identifier\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.FirewallRuleRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"priority\": {\n                    \"maximum\": 10000,\n                    \"minimum\": 0,\n                    \"type\": \"integer\"\n                },\n                \"protocol\": {\n                    \"enum\": [\n                        \"tcp\",\n                        \"udp\"\n                    ],\n                    \"type\": \"string\"\n                },\n                \"remote_ip\": {\n                    \"type\": \"string\"\n                },\n                \"server_port\": {\n                    \"maximum\": 65535,\n                    \"minimum\": 1,\n                    \"type\": \"integer\"\n                },\n                \"type\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/models.FirewallRuleType\"\n                        }\n                    ],\n                    \"enum\": [\n                        \"allow\",\n                        \"block\"\n                    ]\n                }\n            },\n            \"required\": [\n                \"remote_ip\",\n                \"server_port\",\n                \"type\"\n            ],\n            \"type\": \"object\"\n        },\n        \"router.FirewallRuleResponse\": {\n            \"properties\": {\n                \"data\": {\n                    \"$ref\": \"#/definitions/models.FirewallRule\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.FirewallRulesListResponse\": {\n            \"properties\": {\n                \"data\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/models.FirewallRule\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.HealthCheck\": {\n            \"properties\": {\n                \"critical\": {\n                    \"type\": \"boolean\"\n                },\n                \"duration_ms\": {\n                    \"type\": \"integer\"\n                },\n                \"message\": {\n                    \"type\": \"string\"\n                },\n                \"status\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.HealthResponse\": {\n            \"properties\": {\n                \"checks\": {\n                    \"additionalProperties\": {\n                        \"$ref\": \"#/definitions/router.HealthCheck\"\n                    },\n                    \"type\": \"object\"\n                },\n                \"status\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ModuleConfigRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"config\": {}\n            },\n            \"required\": [\n                \"config\"\n            ],\n            \"type\": \"object\"\n        },\n        \"router.ModuleInfo\": {\n            \"properties\": {\n                \"config\": {},\n                \"description\": {\n                    \"type\": \"string\"\n                },\n                \"enabled\": {\n                    \"type\": \"boolean\"\n                },\n                \"name\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ModuleListResponse\": {\n            \"properties\": {\n                \"data\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/router.ModuleInfo\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.PermissionsInvalidateRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"as_of\": {\n                    \"type\": \"integer\"\n                },\n                \"revoke_credentials\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"revoke_users\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"servers\": {\n                    \"description\": \"Accepts the string \\\"all\\\" or \\\"*\\\", an array of UUIDs, or an object with type \\\"all\\\" or \\\"uuids\\\" (the latter requires a uuids array). Swagger 2 has no native union keyword; x-anyOf documents the accepted alternatives.\",\n                    \"x-anyOf\": [\n                        {\n                            \"enum\": [\n                                \"all\",\n                                \"*\"\n                            ],\n                            \"type\": \"string\"\n                        },\n                        {\n                            \"items\": {\n                                \"format\": \"uuid\",\n                                \"type\": \"string\"\n                            },\n                            \"type\": \"array\"\n                        },\n                        {\n                            \"additionalProperties\": false,\n                            \"properties\": {\n                                \"type\": {\n                                    \"enum\": [\n                                        \"all\"\n                                    ],\n                                    \"type\": \"string\"\n                                }\n                            },\n                            \"required\": [\n                                \"type\"\n                            ],\n                            \"type\": \"object\"\n                        },\n                        {\n                            \"additionalProperties\": false,\n                            \"properties\": {\n                                \"type\": {\n                                    \"enum\": [\n                                        \"uuids\"\n                                    ],\n                                    \"type\": \"string\"\n                                },\n                                \"uuids\": {\n                                    \"items\": {\n                                        \"format\": \"uuid\",\n                                        \"type\": \"string\"\n                                    },\n                                    \"type\": \"array\"\n                                }\n                            },\n                            \"required\": [\n                                \"type\",\n                                \"uuids\"\n                            ],\n                            \"type\": \"object\"\n                        }\n                    ]\n                },\n                \"users\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.RemoteDownloadAcceptedResponse\": {\n            \"properties\": {\n                \"identifier\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.RemoteShareAcceptedResponse\": {\n            \"properties\": {\n                \"identifier\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.SelfUpdateRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"disable_checksum\": {\n                    \"type\": \"boolean\"\n                },\n                \"force\": {\n                    \"type\": \"boolean\"\n                },\n                \"repo_name\": {\n                    \"type\": \"string\"\n                },\n                \"repo_owner\": {\n                    \"type\": \"string\"\n                },\n                \"sha256\": {\n                    \"type\": \"string\"\n                },\n                \"source\": {\n                    \"type\": \"string\"\n                },\n                \"url\": {\n                    \"type\": \"string\"\n                },\n                \"version\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.SelfUpdateResponse\": {\n            \"properties\": {\n                \"checksum_skipped\": {\n                    \"type\": \"boolean\"\n                },\n                \"current_version\": {\n                    \"type\": \"string\"\n                },\n                \"message\": {\n                    \"type\": \"string\"\n                },\n                \"restart_triggered\": {\n                    \"type\": \"boolean\"\n                },\n                \"source\": {\n                    \"type\": \"string\"\n                },\n                \"target_version\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerArchiveExtractRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"destination\": {\n                    \"type\": \"string\"\n                },\n                \"entries\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"file\": {\n                    \"type\": \"string\"\n                },\n                \"ignored_files\": {\n                    \"description\": \"IgnoredFiles are the requesting user's ignored_files patterns. Matching\\nentries are not extracted.\",\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"root\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerArchiveRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"extension\": {\n                    \"type\": \"string\"\n                },\n                \"files\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"foreground\": {\n                    \"type\": \"boolean\"\n                },\n                \"format\": {\n                    \"type\": \"string\"\n                },\n                \"ignored_files\": {\n                    \"description\": \"IgnoredFiles are the requesting user's ignored_files patterns. Matching\\nentries are left out of the archive.\",\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"name\": {\n                    \"type\": \"string\"\n                },\n                \"root\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerBackupCreateRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"adapter\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/backup.AdapterType\"\n                        }\n                    ],\n                    \"enum\": [\n                        \"wings\",\n                        \"s3\",\n                        \"pbs\",\n                        \"resumable\",\n                        \"restic\",\n                        \"kopia\"\n                    ]\n                },\n                \"ignore\": {\n                    \"type\": \"string\"\n                },\n                \"uuid\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"required\": [\n                \"adapter\",\n                \"uuid\"\n            ],\n            \"type\": \"object\"\n        },\n        \"router.ServerBackupDescriptor\": {\n            \"properties\": {\n                \"created_at\": {\n                    \"type\": \"string\"\n                },\n                \"name\": {\n                    \"type\": \"string\"\n                },\n                \"path\": {\n                    \"type\": \"string\"\n                },\n                \"size\": {\n                    \"type\": \"integer\"\n                },\n                \"uuid\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerBackupListResponse\": {\n            \"properties\": {\n                \"data\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/router.ServerBackupDescriptor\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerBackupRestoreRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"adapter\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/backup.AdapterType\"\n                        }\n                    ],\n                    \"enum\": [\n                        \"wings\",\n                        \"s3\",\n                        \"pbs\",\n                        \"resumable\",\n                        \"restic\",\n                        \"kopia\"\n                    ]\n                },\n                \"download_url\": {\n                    \"type\": \"string\"\n                },\n                \"headers\": {\n                    \"additionalProperties\": {\n                        \"type\": \"string\"\n                    },\n                    \"description\": \"Headers are optional request headers (e.g. a short-lived bearer token)\\nsent when fetching download_url.\",\n                    \"type\": \"object\"\n                },\n                \"source_server\": {\n                    \"description\": \"SourceServer is the UUID of the server the backup was made of. It is only\\nneeded when restoring a local or PBS backup of another server (for example\\na backup kept after its server was deleted) onto this server. When empty,\\nthe backup is looked up under this server, as before.\",\n                    \"type\": \"string\"\n                },\n                \"truncate_directory\": {\n                    \"type\": \"boolean\"\n                }\n            },\n            \"required\": [\n                \"adapter\"\n            ],\n            \"type\": \"object\"\n        },\n        \"router.ServerBandwidthResponse\": {\n            \"properties\": {\n                \"days\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/bandwidth.Day\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"from\": {\n                    \"type\": \"string\"\n                },\n                \"server\": {\n                    \"type\": \"string\"\n                },\n                \"status\": {\n                    \"$ref\": \"#/definitions/server.BandwidthStatus\"\n                },\n                \"timezone\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerChmodFile\": {\n            \"properties\": {\n                \"file\": {\n                    \"type\": \"string\"\n                },\n                \"mode\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerChmodRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"files\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/router.ServerChmodFile\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"root\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerCommandsRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"commands\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerCopyRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"location\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerCreateDirectoryRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"name\": {\n                    \"type\": \"string\"\n                },\n                \"path\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerCreateSymlinkRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"link\": {\n                    \"type\": \"string\"\n                },\n                \"path\": {\n                    \"type\": \"string\"\n                },\n                \"root\": {\n                    \"type\": \"string\"\n                },\n                \"target\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"required\": [\n                \"link\",\n                \"target\"\n            ],\n            \"type\": \"object\"\n        },\n        \"router.ServerDecompressRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"file\": {\n                    \"type\": \"string\"\n                },\n                \"foreground\": {\n                    \"type\": \"boolean\"\n                },\n                \"ignored_files\": {\n                    \"description\": \"IgnoredFiles are the requesting user's ignored_files patterns. Matching\\nentries are not extracted.\",\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"root\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerDeleteRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"files\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"permanent\": {\n                    \"type\": \"boolean\"\n                },\n                \"root\": {\n                    \"type\": \"string\"\n                },\n                \"trash\": {\n                    \"$ref\": \"#/definitions/router.TrashLimits\"\n                },\n                \"use_trash\": {\n                    \"type\": \"boolean\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerDenyTokenRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"jtis\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerExecRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"command\": {\n                    \"type\": \"string\"\n                },\n                \"timeout_seconds\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerExecResponse\": {\n            \"properties\": {\n                \"duration_ms\": {\n                    \"type\": \"integer\"\n                },\n                \"exit_code\": {\n                    \"type\": \"integer\"\n                },\n                \"stderr\": {\n                    \"type\": \"string\"\n                },\n                \"stdout\": {\n                    \"type\": \"string\"\n                },\n                \"timed_out\": {\n                    \"type\": \"boolean\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerFilesStatRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"files\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"root\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"required\": [\n                \"files\"\n            ],\n            \"type\": \"object\"\n        },\n        \"router.ServerInstallLogResponse\": {\n            \"properties\": {\n                \"data\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerLogResponse\": {\n            \"properties\": {\n                \"data\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerPatchRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"file\": {\n                    \"type\": \"string\"\n                },\n                \"format\": {\n                    \"type\": \"string\"\n                },\n                \"root\": {\n                    \"type\": \"string\"\n                },\n                \"source\": {\n                    \"$ref\": \"#/definitions/router.ServerPatchSource\"\n                },\n                \"strip\": {\n                    \"type\": \"integer\"\n                },\n                \"user\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerPatchSource\": {\n            \"properties\": {\n                \"data\": {\n                    \"type\": \"string\"\n                },\n                \"path\": {\n                    \"type\": \"string\"\n                },\n                \"type\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerPowerRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"action\": {\n                    \"type\": \"string\"\n                },\n                \"wait_seconds\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerPullRemoteRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"directory\": {\n                    \"type\": \"string\"\n                },\n                \"file_name\": {\n                    \"type\": \"string\"\n                },\n                \"foreground\": {\n                    \"type\": \"boolean\"\n                },\n                \"root\": {\n                    \"type\": \"string\"\n                },\n                \"url\": {\n                    \"type\": \"string\"\n                },\n                \"use_header\": {\n                    \"type\": \"boolean\"\n                }\n            },\n            \"required\": [\n                \"url\"\n            ],\n            \"type\": \"object\"\n        },\n        \"router.ServerPullStatusResponse\": {\n            \"properties\": {\n                \"downloads\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/downloader.Download\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerRenameEntry\": {\n            \"properties\": {\n                \"from\": {\n                    \"type\": \"string\"\n                },\n                \"to\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerRenameRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"files\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/router.ServerRenameEntry\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"root\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerShareFileRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"background\": {\n                    \"type\": \"boolean\"\n                },\n                \"delete_key\": {\n                    \"type\": \"string\"\n                },\n                \"file\": {\n                    \"type\": \"string\"\n                },\n                \"foreground\": {\n                    \"type\": \"boolean\"\n                },\n                \"password\": {\n                    \"type\": \"string\"\n                },\n                \"token\": {\n                    \"type\": \"string\"\n                },\n                \"ttl_days\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"required\": [\n                \"file\",\n                \"ttl_days\"\n            ],\n            \"type\": \"object\"\n        },\n        \"router.ServerShareStatusResponse\": {\n            \"properties\": {\n                \"shares\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/sharer.Job\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.ServerSqliteQueryRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"file\": {\n                    \"type\": \"string\"\n                },\n                \"query\": {\n                    \"type\": \"string\"\n                },\n                \"read_only\": {\n                    \"type\": \"boolean\"\n                },\n                \"rows\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"required\": [\n                \"file\",\n                \"query\"\n            ],\n            \"type\": \"object\"\n        },\n        \"router.ServerTransferRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"backups\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"server\": {\n                    \"$ref\": \"#/definitions/installer.ServerDetails\"\n                },\n                \"token\": {\n                    \"type\": \"string\"\n                },\n                \"url\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"required\": [\n                \"token\",\n                \"url\"\n            ],\n            \"type\": \"object\"\n        },\n        \"router.ServerWSPermissionsRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"user_permissions\": {\n                    \"items\": {\n                        \"properties\": {\n                            \"ignored_files\": {\n                                \"items\": {\n                                    \"type\": \"string\"\n                                },\n                                \"type\": \"array\"\n                            },\n                            \"permissions\": {\n                                \"items\": {\n                                    \"type\": \"string\"\n                                },\n                                \"type\": \"array\"\n                            },\n                            \"user\": {\n                                \"type\": \"string\"\n                            }\n                        },\n                        \"type\": \"object\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.SystemBackupDestinationsResponse\": {\n            \"properties\": {\n                \"default_adapter\": {\n                    \"type\": \"string\"\n                },\n                \"pbs\": {\n                    \"$ref\": \"#/definitions/router.SystemPBSBackupStatus\"\n                },\n                \"resumable\": {\n                    \"description\": \"Resumable is true when the \\\"resumable\\\" adapter (Drive, OneDrive,\\nDropbox sessions opened by the panel) is supported.\",\n                    \"type\": \"boolean\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.SystemBandwidthResponse\": {\n            \"properties\": {\n                \"from\": {\n                    \"type\": \"string\"\n                },\n                \"servers\": {\n                    \"additionalProperties\": {\n                        \"items\": {\n                            \"$ref\": \"#/definitions/bandwidth.Day\"\n                        },\n                        \"type\": \"array\"\n                    },\n                    \"type\": \"object\"\n                },\n                \"timezone\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.SystemPBSBackupStatus\": {\n            \"properties\": {\n                \"configured\": {\n                    \"type\": \"boolean\"\n                },\n                \"enabled\": {\n                    \"type\": \"boolean\"\n                },\n                \"namespace\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.SystemSummaryResponse\": {\n            \"properties\": {\n                \"architecture\": {\n                    \"type\": \"string\"\n                },\n                \"cpu_count\": {\n                    \"type\": \"integer\"\n                },\n                \"features\": {\n                    \"additionalProperties\": {\n                        \"type\": \"boolean\"\n                    },\n                    \"description\": \"Features lists optional capabilities, e.g. resumable_backup_upload.\",\n                    \"type\": \"object\"\n                },\n                \"kernel_version\": {\n                    \"type\": \"string\"\n                },\n                \"os\": {\n                    \"type\": \"string\"\n                },\n                \"version\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.TrashLimits\": {\n            \"properties\": {\n                \"max_size_bytes\": {\n                    \"type\": \"integer\"\n                },\n                \"retention_days\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.hostCommandRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"command\": {\n                    \"type\": \"string\"\n                },\n                \"environment\": {\n                    \"additionalProperties\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"object\"\n                },\n                \"shell\": {\n                    \"type\": \"string\"\n                },\n                \"timeout_seconds\": {\n                    \"type\": \"integer\"\n                },\n                \"working_directory\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"required\": [\n                \"command\"\n            ],\n            \"type\": \"object\"\n        },\n        \"router.hostCommandResponse\": {\n            \"properties\": {\n                \"duration_ms\": {\n                    \"type\": \"integer\"\n                },\n                \"exit_code\": {\n                    \"type\": \"integer\"\n                },\n                \"stderr\": {\n                    \"type\": \"string\"\n                },\n                \"stdout\": {\n                    \"type\": \"string\"\n                },\n                \"timed_out\": {\n                    \"type\": \"boolean\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.networkManagerAllocationFirewallPlan\": {\n            \"properties\": {\n                \"backend\": {\n                    \"type\": \"string\"\n                },\n                \"changed\": {\n                    \"type\": \"boolean\"\n                },\n                \"desired_rules\": {\n                    \"type\": \"integer\"\n                },\n                \"dry_run\": {\n                    \"type\": \"boolean\"\n                },\n                \"effective_backend\": {\n                    \"type\": \"string\"\n                },\n                \"enabled\": {\n                    \"type\": \"boolean\"\n                },\n                \"error\": {\n                    \"type\": \"string\"\n                },\n                \"families\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/allocfw.FamilyPlan\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"frontends\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"in_sync\": {\n                    \"type\": \"boolean\"\n                },\n                \"notes\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"reason\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.networkManagerContractRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"approve_removals\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"contract\": {\n                    \"$ref\": \"#/definitions/networkmanager.Contract\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.nodeBackupCreateRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"migration\": {\n                    \"type\": \"boolean\"\n                },\n                \"mode\": {\n                    \"type\": \"string\"\n                },\n                \"quiesce\": {\n                    \"type\": \"boolean\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.nodeBackupRestoreRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"uuid\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.postUpdateConfigurationResponse\": {\n            \"properties\": {\n                \"applied\": {\n                    \"type\": \"boolean\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.serverScheduleTriggerRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"force\": {\n                    \"description\": \"Force starts the run even when the online requirement or the\\nconditions of the schedule are not met.\",\n                    \"type\": \"boolean\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"router.serverSchedulesSwaggerRequest\": {\n            \"additionalProperties\": false,\n            \"properties\": {\n                \"schedules\": {\n                    \"items\": {\n                        \"additionalProperties\": true,\n                        \"type\": \"object\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"server.APIResponse\": {\n            \"properties\": {\n                \"configuration\": {\n                    \"$ref\": \"#/definitions/server.Configuration\"\n                },\n                \"is_suspended\": {\n                    \"type\": \"boolean\"\n                },\n                \"runtime\": {\n                    \"$ref\": \"#/definitions/server.RuntimeInfo\"\n                },\n                \"state\": {\n                    \"type\": \"string\"\n                },\n                \"utilization\": {\n                    \"$ref\": \"#/definitions/server.ResourceUsage\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"server.AutoStartConfiguration\": {\n            \"properties\": {\n                \"delay\": {\n                    \"type\": \"integer\"\n                },\n                \"enabled\": {\n                    \"type\": \"boolean\"\n                },\n                \"manually_stopped\": {\n                    \"type\": \"boolean\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"server.BandwidthPeriodStatus\": {\n            \"properties\": {\n                \"action\": {\n                    \"type\": \"string\"\n                },\n                \"count\": {\n                    \"type\": \"string\"\n                },\n                \"counted_bytes\": {\n                    \"type\": \"integer\"\n                },\n                \"exceeded\": {\n                    \"type\": \"boolean\"\n                },\n                \"quota_bytes\": {\n                    \"type\": \"integer\"\n                },\n                \"rx_bytes\": {\n                    \"type\": \"integer\"\n                },\n                \"start\": {\n                    \"type\": \"string\"\n                },\n                \"tx_bytes\": {\n                    \"type\": \"integer\"\n                },\n                \"type\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"server.BandwidthRateStatus\": {\n            \"properties\": {\n                \"active\": {\n                    \"$ref\": \"#/definitions/bandwidth.Rates\"\n                },\n                \"active_mbit\": {\n                    \"type\": \"integer\"\n                },\n                \"configured\": {\n                    \"$ref\": \"#/definitions/bandwidth.Rates\"\n                },\n                \"configured_mbit\": {\n                    \"type\": \"integer\"\n                },\n                \"error\": {\n                    \"type\": \"string\"\n                },\n                \"supported\": {\n                    \"description\": \"Supported is false when the host lacks the commands for speed limits. A\\nhost that has them but cannot reach the namespace reports it in Error.\",\n                    \"type\": \"boolean\"\n                },\n                \"throttle_mbit\": {\n                    \"type\": \"integer\"\n                },\n                \"throttled\": {\n                    \"type\": \"boolean\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"server.BandwidthStatus\": {\n            \"properties\": {\n                \"configured\": {\n                    \"description\": \"Configured is false when the panel sent no bandwidth settings (older panels).\",\n                    \"type\": \"boolean\"\n                },\n                \"period\": {\n                    \"$ref\": \"#/definitions/server.BandwidthPeriodStatus\"\n                },\n                \"rate_limit\": {\n                    \"$ref\": \"#/definitions/server.BandwidthRateStatus\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"server.Configuration\": {\n            \"properties\": {\n                \"allocations\": {\n                    \"$ref\": \"#/definitions/environment.Allocations\"\n                },\n                \"auto_start\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/server.AutoStartConfiguration\"\n                        }\n                    ],\n                    \"description\": \"AutoStart mirrors the panel setting \\\"Start after node reconnect\\\". It is nil when the\\npanel does not send it (older panels), which keeps the previous restore on boot behavior.\"\n                },\n                \"bandwidth\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/bandwidth.Config\"\n                        }\n                    ],\n                    \"description\": \"Bandwidth holds the speed limit and transfer quota for this server. It is nil\\nwhen the panel does not send it (older panels): traffic is still counted, but\\nnothing is limited.\"\n                },\n                \"build\": {\n                    \"$ref\": \"#/definitions/environment.Limits\"\n                },\n                \"container\": {\n                    \"properties\": {\n                        \"image\": {\n                            \"description\": \"Defines the Docker image that will be used for this server\",\n                            \"type\": \"string\"\n                        }\n                    },\n                    \"type\": \"object\"\n                },\n                \"crash_detection_enabled\": {\n                    \"type\": \"boolean\"\n                },\n                \"crash_policy\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/server.CrashPolicy\"\n                        }\n                    ],\n                    \"description\": \"CrashPolicy overrides the node wide crash detection limits for this\\nserver. It is nil when the Panel does not send it.\"\n                },\n                \"devices\": {\n                    \"description\": \"Devices are host devices passed through to the container. Panels that\\ndo not send them leave the container without extra devices.\",\n                    \"items\": {\n                        \"$ref\": \"#/definitions/environment.Device\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"egg\": {\n                    \"$ref\": \"#/definitions/server.EggConfiguration\"\n                },\n                \"environment\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/environment.Variables\"\n                        }\n                    ],\n                    \"description\": \"An array of environment variables that should be passed along to the running\\nserver process.\"\n                },\n                \"fastdl\": {\n                    \"description\": \"FastDL configuration for this server\",\n                    \"properties\": {\n                        \"directory\": {\n                            \"description\": \"Directory is the relative path within the server directory to serve files from.\\nIf empty, serves from the root of the server directory.\\nExample: \\\"csgo\\\" would serve files from /var/lib/featherpanel/volumes/{uuid}/csgo/\",\n                            \"type\": \"string\"\n                        },\n                        \"enabled\": {\n                            \"default\": false,\n                            \"description\": \"Enabled controls whether FastDL is enabled for this server\",\n                            \"type\": \"boolean\"\n                        }\n                    },\n                    \"type\": \"object\"\n                },\n                \"file_trash\": {\n                    \"$ref\": \"#/definitions/server.FileTrashConfiguration\"\n                },\n                \"id\": {\n                    \"description\": \"Pid is the database id from the panel that is guaranteed to be unique.\\nThis is used for filesystem quota project IDs.\",\n                    \"type\": \"integer\"\n                },\n                \"invocation\": {\n                    \"description\": \"The command that should be used when booting up the server instance.\",\n                    \"type\": \"string\"\n                },\n                \"labels\": {\n                    \"additionalProperties\": {\n                        \"type\": \"string\"\n                    },\n                    \"description\": \"Labels is a map of container labels that should be applied to the running server process.\",\n                    \"type\": \"object\"\n                },\n                \"meta\": {\n                    \"$ref\": \"#/definitions/server.ConfigurationMeta\"\n                },\n                \"mounts\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/server.Mount\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"skip_egg_scripts\": {\n                    \"description\": \"By default this is false, however if selected within the Panel while installing or re-installing a\\nserver, specific installation scripts will be skipped for the server process.\",\n                    \"type\": \"boolean\"\n                },\n                \"suspended\": {\n                    \"description\": \"Whether or not the server is in a suspended state. Suspended servers cannot\\nbe started or modified except in certain scenarios by an admin user.\",\n                    \"type\": \"boolean\"\n                },\n                \"uuid\": {\n                    \"description\": \"The unique identifier for the server that should be used when referencing\\nit against the Panel API (and internally). This will be used when naming\\ndocker containers as well as in log output.\",\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"server.ConfigurationMeta\": {\n            \"properties\": {\n                \"description\": {\n                    \"type\": \"string\"\n                },\n                \"name\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"server.CrashPolicy\": {\n            \"properties\": {\n                \"cooldown_seconds\": {\n                    \"description\": \"CooldownSeconds is the shortest time between two crashes for the second\\none to still be restarted automatically. 0 always restarts.\",\n                    \"type\": \"integer\"\n                },\n                \"max_restarts\": {\n                    \"description\": \"MaxRestarts is how many automatic restarts are allowed (within\\nWindowSeconds when it is set). 0 means unlimited.\",\n                    \"type\": \"integer\"\n                },\n                \"window_seconds\": {\n                    \"description\": \"WindowSeconds is how long restarts are counted for. After this long\\nwithout a crash the counter starts again. 0 counts until the server is\\nstarted by hand.\",\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"server.EggConfiguration\": {\n            \"properties\": {\n                \"features\": {\n                    \"additionalProperties\": {\n                        \"items\": {\n                            \"type\": \"string\"\n                        },\n                        \"type\": \"array\"\n                    },\n                    \"description\": \"Features is a map of feature identifiers to a list of console output strings\\nthat should trigger a match (e.g., for things like EULA prompts).\",\n                    \"type\": \"object\"\n                },\n                \"file_denylist\": {\n                    \"description\": \"Maintains a list of files that are blacklisted for opening/editing/downloading\\nor basically any type of access on the server by any user. This is NOT the same\\nas a per-user denylist, this is defined at the Egg level.\",\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"id\": {\n                    \"description\": \"The internal UUID of the Egg on the Panel.\",\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"server.FileTrashConfiguration\": {\n            \"properties\": {\n                \"enabled\": {\n                    \"type\": \"boolean\"\n                },\n                \"max_size_bytes\": {\n                    \"type\": \"integer\"\n                },\n                \"retention_days\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"server.Mount\": {\n            \"properties\": {\n                \"read_only\": {\n                    \"description\": \"Whether the directory is being mounted as read-only. It is up to the environment to\\nhandle this value correctly and ensure security expectations are met with its usage.\",\n                    \"type\": \"boolean\"\n                },\n                \"source\": {\n                    \"description\": \"The directory from which the files will be read. In Docker environments this is the directory\\nthat we're mounting into the container at the Target location.\",\n                    \"type\": \"string\"\n                },\n                \"target\": {\n                    \"description\": \"The target path on the system. This is \\\"/home/container\\\" for all server's Default mount\\nbut in non-container environments you can likely ignore the target and just work with the\\nsource.\",\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"server.ResourceUsage\": {\n            \"properties\": {\n                \"cpu_absolute\": {\n                    \"description\": \"The absolute CPU usage is the amount of CPU used in relation to the entire system and\\ndoes not take into account any limits on the server process itself.\",\n                    \"type\": \"number\"\n                },\n                \"disk_bytes\": {\n                    \"description\": \"The current disk space being used by the server. This value is not guaranteed to be accurate\\nat all times. It is \\\"manually\\\" set whenever server.Proc() is called. This is kind of just a\\nhacky solution for now to avoid passing events all over the place.\",\n                    \"type\": \"integer\"\n                },\n                \"disk_io\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/environment.DiskIoStats\"\n                        }\n                    ],\n                    \"description\": \"Cumulative disk I/O for the container (blkio / cgroup io.stat). Values\\nare counters since container start; clients derive throughput from\\ndeltas between readings, the same as the network counters.\"\n                },\n                \"memory_bytes\": {\n                    \"description\": \"The total amount of memory, in bytes, that this server instance is consuming. This is\\ncalculated slightly differently than just using the raw Memory field that the stats\\nreturn from the container, so please check the code setting this value for how that\\nis calculated.\",\n                    \"type\": \"integer\"\n                },\n                \"memory_limit_bytes\": {\n                    \"description\": \"The total amount of memory this container or resource can use. Inside Docker this is\\ngoing to be higher than you'd expect because we're automatically allocating overhead\\nabilities for the container, so it's not going to be a perfect match.\",\n                    \"type\": \"integer\"\n                },\n                \"network\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/environment.NetworkStats\"\n                        }\n                    ],\n                    \"description\": \"Current network transmit in \\u0026 out for a container.\"\n                },\n                \"state\": {\n                    \"allOf\": [\n                        {\n                            \"$ref\": \"#/definitions/system.AtomicString\"\n                        }\n                    ],\n                    \"description\": \"The current server status.\"\n                },\n                \"uptime\": {\n                    \"description\": \"The current uptime of the container, in milliseconds.\",\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"server.RuntimeInfo\": {\n            \"properties\": {\n                \"checked_at\": {\n                    \"type\": \"integer\"\n                },\n                \"healthy\": {\n                    \"type\": \"boolean\"\n                },\n                \"message\": {\n                    \"type\": \"string\"\n                },\n                \"status\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"sharer.Job\": {\n            \"properties\": {\n                \"error\": {\n                    \"type\": \"string\"\n                },\n                \"file\": {\n                    \"type\": \"string\"\n                },\n                \"identifier\": {\n                    \"type\": \"string\"\n                },\n                \"progress\": {\n                    \"type\": \"number\"\n                },\n                \"result\": {\n                    \"$ref\": \"#/definitions/tempfiles.Result\"\n                },\n                \"status\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"system.AtomicString\": {\n            \"type\": \"object\"\n        },\n        \"system.DiskInfo\": {\n            \"properties\": {\n                \"device\": {\n                    \"type\": \"string\"\n                },\n                \"mountpoint\": {\n                    \"type\": \"string\"\n                },\n                \"tags\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"total_space\": {\n                    \"type\": \"integer\"\n                },\n                \"used_space\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"system.DockerCgroups\": {\n            \"properties\": {\n                \"driver\": {\n                    \"type\": \"string\"\n                },\n                \"version\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"system.DockerContainers\": {\n            \"properties\": {\n                \"paused\": {\n                    \"type\": \"integer\"\n                },\n                \"running\": {\n                    \"type\": \"integer\"\n                },\n                \"stopped\": {\n                    \"type\": \"integer\"\n                },\n                \"total\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"system.DockerDiskUsage\": {\n            \"properties\": {\n                \"build_cache_size\": {\n                    \"type\": \"integer\"\n                },\n                \"containers_size\": {\n                    \"type\": \"integer\"\n                },\n                \"images_active\": {\n                    \"type\": \"integer\"\n                },\n                \"images_size\": {\n                    \"type\": \"integer\"\n                },\n                \"images_total\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"system.DockerInformation\": {\n            \"properties\": {\n                \"cgroups\": {\n                    \"$ref\": \"#/definitions/system.DockerCgroups\"\n                },\n                \"containers\": {\n                    \"$ref\": \"#/definitions/system.DockerContainers\"\n                },\n                \"runc\": {\n                    \"$ref\": \"#/definitions/system.DockerRunc\"\n                },\n                \"storage\": {\n                    \"$ref\": \"#/definitions/system.DockerStorage\"\n                },\n                \"version\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"system.DockerRunc\": {\n            \"properties\": {\n                \"version\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"system.DockerStorage\": {\n            \"properties\": {\n                \"driver\": {\n                    \"type\": \"string\"\n                },\n                \"filesystem\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"system.Information\": {\n            \"properties\": {\n                \"docker\": {\n                    \"$ref\": \"#/definitions/system.DockerInformation\"\n                },\n                \"features\": {\n                    \"additionalProperties\": {\n                        \"type\": \"boolean\"\n                    },\n                    \"type\": \"object\"\n                },\n                \"system\": {\n                    \"$ref\": \"#/definitions/system.System\"\n                },\n                \"version\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"system.IpAddresses\": {\n            \"properties\": {\n                \"ip_addresses\": {\n                    \"items\": {\n                        \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"system.System\": {\n            \"properties\": {\n                \"architecture\": {\n                    \"type\": \"string\"\n                },\n                \"cpu_threads\": {\n                    \"type\": \"integer\"\n                },\n                \"kernel_version\": {\n                    \"type\": \"string\"\n                },\n                \"memory_bytes\": {\n                    \"type\": \"integer\"\n                },\n                \"os\": {\n                    \"type\": \"string\"\n                },\n                \"os_type\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"system.Utilization\": {\n            \"properties\": {\n                \"cpu_percent\": {\n                    \"type\": \"number\"\n                },\n                \"disk_details\": {\n                    \"items\": {\n                        \"$ref\": \"#/definitions/system.DiskInfo\"\n                    },\n                    \"type\": \"array\"\n                },\n                \"disk_total\": {\n                    \"type\": \"integer\"\n                },\n                \"disk_used\": {\n                    \"type\": \"integer\"\n                },\n                \"load_average1\": {\n                    \"type\": \"number\"\n                },\n                \"load_average15\": {\n                    \"type\": \"number\"\n                },\n                \"load_average5\": {\n                    \"type\": \"number\"\n                },\n                \"memory_total\": {\n                    \"type\": \"integer\"\n                },\n                \"memory_used\": {\n                    \"type\": \"integer\"\n                },\n                \"swap_total\": {\n                    \"type\": \"integer\"\n                },\n                \"swap_used\": {\n                    \"type\": \"integer\"\n                }\n            },\n            \"type\": \"object\"\n        },\n        \"tempfiles.Result\": {\n            \"properties\": {\n                \"delete_key\": {\n                    \"type\": \"string\"\n                },\n                \"expires_at\": {\n                    \"type\": \"string\"\n                },\n                \"filename\": {\n                    \"type\": \"string\"\n                },\n                \"password_protected\": {\n                    \"type\": \"boolean\"\n                },\n                \"public_id\": {\n                    \"type\": \"string\"\n                },\n                \"size\": {\n                    \"type\": \"integer\"\n                },\n                \"url\": {\n                    \"type\": \"string\"\n                }\n            },\n            \"type\": \"object\"\n        }\n    },\n    \"host\": {{.Host}},\n    \"info\": {\n        \"contact\": {},\n        \"description\": {{escape .Description}},\n        \"title\": {{.Title}},\n        \"version\": {{.Version}}\n    },\n    \"paths\": {\n        \"/api/backups/{server}/{backup}\": {\n            \"delete\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"UUID of the server the backup was made of\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Backup identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"backup\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"PBS snapshot path\",\n                        \"in\": \"query\",\n                        \"name\": \"snapshot\",\n                        \"type\": \"string\"\n                    }\n                ],\n                \"responses\": {\n                    \"204\": {\n                        \"description\": \"No Content\"\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"409\": {\n                        \"description\": \"Conflict\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Delete kept backup\",\n                \"tags\": [\n                    \"Backups\"\n                ]\n            }\n        },\n        \"/api/config\": {\n            \"get\": {\n                \"description\": \"Returns the complete wings configuration file as raw YAML with all comments preserved. Returns YAML format with proper Content-Type header.\",\n                \"produces\": [\n                    \"application/x-yaml\",\n                    \"text/yaml\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"Raw YAML configuration file\",\n                        \"schema\": {\n                            \"type\": \"string\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Get raw configuration\",\n                \"tags\": [\n                    \"Configuration\"\n                ]\n            },\n            \"put\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"description\": \"Replaces the entire wings configuration file with new YAML content. All comments and formatting are preserved. Optionally restarts wings after update.\",\n                \"parameters\": [\n                    {\n                        \"description\": \"Full configuration file content\",\n                        \"in\": \"body\",\n                        \"name\": \"request\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ConfigPutRequest\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ConfigUpdateResponse\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Replace entire configuration\",\n                \"tags\": [\n                    \"Configuration\"\n                ]\n            }\n        },\n        \"/api/config/patch\": {\n            \"patch\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"description\": \"Updates specific configuration values using dot notation (e.g., \\\"api.port\\\", \\\"system.root_directory\\\"). Preserves comments and other values.\",\n                \"parameters\": [\n                    {\n                        \"description\": \"Configuration patch request\",\n                        \"in\": \"body\",\n                        \"name\": \"request\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ConfigPatchRequest\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ConfigUpdateResponse\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Patch configuration values\",\n                \"tags\": [\n                    \"Configuration\"\n                ]\n            }\n        },\n        \"/api/config/schema\": {\n            \"get\": {\n                \"description\": \"Returns a schema describing all configurable fields in the wings configuration, useful for building GUIs.\",\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ConfigSchemaResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Get configuration schema\",\n                \"tags\": [\n                    \"Configuration\"\n                ]\n            }\n        },\n        \"/api/diagnostics\": {\n            \"get\": {\n                \"description\": \"Returns plain-text diagnostics output by default. Use include_endpoints to append HTTP endpoint metadata and include_logs to attach recent logs. Provide format=url to upload the report and receive a shortened URL instead of the raw content.\",\n                \"parameters\": [\n                    {\n                        \"description\": \"Include endpoint metadata\",\n                        \"in\": \"query\",\n                        \"name\": \"include_endpoints\",\n                        \"type\": \"boolean\"\n                    },\n                    {\n                        \"description\": \"Include daemon logs\",\n                        \"in\": \"query\",\n                        \"name\": \"include_logs\",\n                        \"type\": \"boolean\"\n                    },\n                    {\n                        \"description\": \"Number of log lines\",\n                        \"in\": \"query\",\n                        \"maximum\": 500,\n                        \"minimum\": 1,\n                        \"name\": \"log_lines\",\n                        \"type\": \"integer\"\n                    },\n                    {\n                        \"description\": \"Response format\",\n                        \"enum\": [\n                            \"text\",\n                            \"url\"\n                        ],\n                        \"in\": \"query\",\n                        \"name\": \"format\",\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Override upload endpoint when format=url\",\n                        \"in\": \"query\",\n                        \"name\": \"upload_api_url\",\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"text/plain\",\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"Plain-text diagnostics report. When format=url the response type is application/json with payload {\\\\\\\"url\\\\\\\":\\\\\\\"...\\\\\\\"}.\",\n                        \"schema\": {\n                            \"type\": \"string\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Generate diagnostics bundle\",\n                \"tags\": [\n                    \"System\"\n                ]\n            }\n        },\n        \"/api/featherproxy/{path}\": {\n            \"delete\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Agent route, for example servers/{uuid}\",\n                        \"in\": \"path\",\n                        \"name\": \"path\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"502\": {\n                        \"description\": \"Bad Gateway\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Detach server from FeatherProxy private networks\",\n                \"tags\": [\n                    \"FeatherProxy\"\n                ]\n            },\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Agent route, for example system, topology, peers, networks, proxies, or servers/{uuid}\",\n                        \"in\": \"path\",\n                        \"name\": \"path\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"502\": {\n                        \"description\": \"Bad Gateway\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Read FeatherProxy agent state\",\n                \"tags\": [\n                    \"FeatherProxy\"\n                ]\n            },\n            \"post\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Agent route, for example servers/{uuid}/attach\",\n                        \"in\": \"path\",\n                        \"name\": \"path\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"502\": {\n                        \"description\": \"Bad Gateway\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Attach server to FeatherProxy private networks\",\n                \"tags\": [\n                    \"FeatherProxy\"\n                ]\n            },\n            \"put\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Agent route; must be topology\",\n                        \"in\": \"path\",\n                        \"name\": \"path\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Desired FeatherProxy topology object\",\n                        \"in\": \"body\",\n                        \"name\": \"topology\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    },\n                    {\n                        \"collectionFormat\": \"multi\",\n                        \"description\": \"Explicitly approve removal of a topology identity; repeat once for each identity\",\n                        \"in\": \"query\",\n                        \"items\": {\n                            \"type\": \"string\"\n                        },\n                        \"name\": \"approve_removal\",\n                        \"type\": \"array\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"409\": {\n                        \"description\": \"Conflict\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"412\": {\n                        \"description\": \"Precondition Failed\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"422\": {\n                        \"description\": \"Unprocessable Entity\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"502\": {\n                        \"description\": \"Bad Gateway\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Update FeatherProxy topology\",\n                \"tags\": [\n                    \"FeatherProxy\"\n                ]\n            }\n        },\n        \"/api/firewall/allocations\": {\n            \"get\": {\n                \"description\": \"Shows the configured and detected backend, firewall managers found on the host, and for IPv4 and IPv6 whether the FEATHER-ALLOC chain and its jump from DOCKER-USER exist and match the allocations of the servers on this node. Inspecting the rules never changes them.\",\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/allocfw.Status\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Allocation firewall status\",\n                \"tags\": [\n                    \"Firewall\"\n                ]\n            }\n        },\n        \"/api/firewall/allocations/reconcile\": {\n            \"post\": {\n                \"description\": \"Rewrites the FEATHER-ALLOC chains and their jump from DOCKER-USER so they match the allocations of the servers on this node, or removes them when the feature is off. With dry_run=1 nothing is changed and the planned changes are returned.\",\n                \"parameters\": [\n                    {\n                        \"description\": \"Only report the changes\",\n                        \"in\": \"query\",\n                        \"name\": \"dry_run\",\n                        \"type\": \"boolean\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/allocfw.Plan\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/allocfw.Plan\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Reconcile allocation firewall\",\n                \"tags\": [\n                    \"Firewall\"\n                ]\n            }\n        },\n        \"/api/modules\": {\n            \"get\": {\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ModuleListResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"List modules\",\n                \"tags\": [\n                    \"Modules\"\n                ]\n            }\n        },\n        \"/api/modules/{module}/config\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Module name\",\n                        \"in\": \"path\",\n                        \"name\": \"module\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ModuleInfo\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Get module configuration\",\n                \"tags\": [\n                    \"Modules\"\n                ]\n            },\n            \"put\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Module name\",\n                        \"in\": \"path\",\n                        \"name\": \"module\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Module configuration\",\n                        \"in\": \"body\",\n                        \"name\": \"config\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ModuleConfigRequest\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ModuleInfo\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Update module configuration\",\n                \"tags\": [\n                    \"Modules\"\n                ]\n            }\n        },\n        \"/api/modules/{module}/disable\": {\n            \"post\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Module name\",\n                        \"in\": \"path\",\n                        \"name\": \"module\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ModuleInfo\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Disable module\",\n                \"tags\": [\n                    \"Modules\"\n                ]\n            }\n        },\n        \"/api/modules/{module}/enable\": {\n            \"post\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Module name\",\n                        \"in\": \"path\",\n                        \"name\": \"module\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ModuleInfo\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Enable module\",\n                \"tags\": [\n                    \"Modules\"\n                ]\n            }\n        },\n        \"/api/network/manager/apply\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Desired contract and explicit removal approvals\",\n                        \"in\": \"body\",\n                        \"name\": \"request\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.networkManagerContractRequest\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/networkmanager.TransactionResult\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"409\": {\n                        \"description\": \"Conflict\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Apply Network Manager contract changes\",\n                \"tags\": [\n                    \"Network\"\n                ]\n            }\n        },\n        \"/api/network/manager/contract\": {\n            \"get\": {\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/networkmanager.Contract\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Network Manager contract\",\n                \"tags\": [\n                    \"Network\"\n                ]\n            }\n        },\n        \"/api/network/manager/docker\": {\n            \"get\": {\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"items\": {\n                                \"$ref\": \"#/definitions/networkmanager.DockerNetwork\"\n                            },\n                            \"type\": \"array\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Network Manager Docker networks\",\n                \"tags\": [\n                    \"Network\"\n                ]\n            }\n        },\n        \"/api/network/manager/failover\": {\n            \"get\": {\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"items\": {\n                                \"$ref\": \"#/definitions/networkmanager.FailoverStatus\"\n                            },\n                            \"type\": \"array\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Network Manager failover status\",\n                \"tags\": [\n                    \"Network\"\n                ]\n            }\n        },\n        \"/api/network/manager/firewall\": {\n            \"get\": {\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/networkmanager.FirewallSnapshot\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Network Manager firewall status\",\n                \"tags\": [\n                    \"Network\"\n                ]\n            }\n        },\n        \"/api/network/manager/interfaces\": {\n            \"get\": {\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"items\": {\n                                \"$ref\": \"#/definitions/networkmanager.Interface\"\n                            },\n                            \"type\": \"array\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Network Manager interfaces\",\n                \"tags\": [\n                    \"Network\"\n                ]\n            }\n        },\n        \"/api/network/manager/listeners\": {\n            \"get\": {\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Network Manager listeners\",\n                \"tags\": [\n                    \"Network\"\n                ]\n            }\n        },\n        \"/api/network/manager/plan\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Desired contract and explicit removal approvals\",\n                        \"in\": \"body\",\n                        \"name\": \"request\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.networkManagerContractRequest\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/networkmanager.PreparedTransaction\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"409\": {\n                        \"description\": \"Conflict\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Plan Network Manager contract changes\",\n                \"tags\": [\n                    \"Network\"\n                ]\n            }\n        },\n        \"/api/network/manager/reconcile\": {\n            \"post\": {\n                \"description\": \"Applies the allocation firewall plan through the existing FeatherWings reconciler. With dry_run=1 it only reports the proposed changes.\",\n                \"parameters\": [\n                    {\n                        \"description\": \"Only report the changes\",\n                        \"in\": \"query\",\n                        \"name\": \"dry_run\",\n                        \"type\": \"boolean\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.networkManagerAllocationFirewallPlan\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.networkManagerAllocationFirewallPlan\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Reconcile node allocation firewall\",\n                \"tags\": [\n                    \"Network\"\n                ]\n            }\n        },\n        \"/api/network/manager/routes\": {\n            \"get\": {\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"items\": {\n                                \"$ref\": \"#/definitions/networkmanager.Route\"\n                            },\n                            \"type\": \"array\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Network Manager routes\",\n                \"tags\": [\n                    \"Network\"\n                ]\n            }\n        },\n        \"/api/network/manager/rules\": {\n            \"get\": {\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"items\": {\n                                \"$ref\": \"#/definitions/networkmanager.RoutingRule\"\n                            },\n                            \"type\": \"array\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Network Manager policy routing rules\",\n                \"tags\": [\n                    \"Network\"\n                ]\n            }\n        },\n        \"/api/network/manager/status\": {\n            \"get\": {\n                \"description\": \"Returns detected network interfaces, available networking tools, and protected FeatherWings infrastructure listeners. The endpoint does not change host networking.\",\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/networkmanager.Status\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Network Manager status\",\n                \"tags\": [\n                    \"Network\"\n                ]\n            }\n        },\n        \"/api/network/manager/transactions\": {\n            \"get\": {\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"items\": {\n                                \"$ref\": \"#/definitions/networkmanager.TransactionRecord\"\n                            },\n                            \"type\": \"array\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Network Manager transaction history\",\n                \"tags\": [\n                    \"Network\"\n                ]\n            }\n        },\n        \"/api/network/manager/transactions/{id}\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Transaction ID\",\n                        \"in\": \"path\",\n                        \"name\": \"id\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/networkmanager.TransactionRecord\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Get Network Manager transaction\",\n                \"tags\": [\n                    \"Network\"\n                ]\n            }\n        },\n        \"/api/network/manager/transactions/{id}/rollback\": {\n            \"post\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Transaction ID\",\n                        \"in\": \"path\",\n                        \"name\": \"id\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/networkmanager.TransactionResult\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"409\": {\n                        \"description\": \"Conflict\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Roll back a Network Manager transaction\",\n                \"tags\": [\n                    \"Network\"\n                ]\n            }\n        },\n        \"/api/network/manager/transactions/{id}/verify-recovery\": {\n            \"post\": {\n                \"description\": \"Verification is read-only by default. Set repair=true to authorize a mutating nftables repair before verification.\",\n                \"parameters\": [\n                    {\n                        \"description\": \"Transaction ID\",\n                        \"in\": \"path\",\n                        \"name\": \"id\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Explicitly repair a pending nftables batch before verification\",\n                        \"in\": \"query\",\n                        \"name\": \"repair\",\n                        \"type\": \"boolean\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/networkmanager.TransactionRecoveryStatus\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"409\": {\n                        \"description\": \"Conflict\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Verify or explicitly repair interrupted Network Manager transaction recovery\",\n                \"tags\": [\n                    \"Network\"\n                ]\n            }\n        },\n        \"/api/permissions/invalidate\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Users; servers accepts all, *, a UUID array, or a selector object {type: all|uuids, uuids: [...]}\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.PermissionsInvalidateRequest\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Invalidate user permissions\",\n                \"tags\": [\n                    \"System\"\n                ]\n            }\n        },\n        \"/api/servers\": {\n            \"get\": {\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"items\": {\n                                \"$ref\": \"#/definitions/server.APIResponse\"\n                            },\n                            \"type\": \"array\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"List servers\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            },\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server configuration\",\n                        \"in\": \"body\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/installer.ServerDetails\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"202\": {\n                        \"description\": \"Accepted\",\n                        \"schema\": {\n                            \"type\": \"string\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"422\": {\n                        \"description\": \"Unprocessable Entity\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Create server\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/servers/utilization/ws\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Seconds between updates (1-60)\",\n                        \"in\": \"query\",\n                        \"name\": \"interval\",\n                        \"type\": \"integer\"\n                    }\n                ],\n                \"responses\": {\n                    \"101\": {\n                        \"description\": \"Switching Protocols\",\n                        \"schema\": {\n                            \"type\": \"string\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Stream server utilization\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/servers/{server}\": {\n            \"delete\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"responses\": {\n                    \"204\": {\n                        \"description\": \"No Content\"\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Delete server\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            },\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/server.APIResponse\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Get server\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/backup\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerBackupListResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"List server backups\",\n                \"tags\": [\n                    \"Backups\"\n                ]\n            },\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Backup request\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerBackupCreateRequest\"\n                        }\n                    }\n                ],\n                \"responses\": {\n                    \"202\": {\n                        \"description\": \"Accepted\",\n                        \"schema\": {\n                            \"type\": \"string\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Create server backup\",\n                \"tags\": [\n                    \"Backups\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/backup/{backup}\": {\n            \"delete\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Backup identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"backup\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"responses\": {\n                    \"204\": {\n                        \"description\": \"No Content\"\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Delete server backup\",\n                \"tags\": [\n                    \"Backups\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/backup/{backup}/abort\": {\n            \"post\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Backup identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"backup\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    },\n                    \"409\": {\n                        \"description\": \"Conflict\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Abort server backup\",\n                \"tags\": [\n                    \"Backups\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/backup/{backup}/restore\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Backup identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"backup\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Restore request\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerBackupRestoreRequest\"\n                        }\n                    }\n                ],\n                \"responses\": {\n                    \"202\": {\n                        \"description\": \"Accepted\",\n                        \"schema\": {\n                            \"type\": \"string\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"409\": {\n                        \"description\": \"Conflict\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Restore server backup\",\n                \"tags\": [\n                    \"Backups\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/bandwidth\": {\n            \"get\": {\n                \"description\": \"Network traffic per UTC day (bytes received and sent by the server), the traffic of the current quota period and the speed limit in place.\",\n                \"parameters\": [\n                    {\n                        \"description\": \"Server UUID\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Number of days, 1 to 100 (default 30)\",\n                        \"in\": \"query\",\n                        \"name\": \"days\",\n                        \"type\": \"integer\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerBandwidthResponse\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Get server bandwidth usage\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/commands\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Commands\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerCommandsRequest\"\n                        }\n                    }\n                ],\n                \"responses\": {\n                    \"204\": {\n                        \"description\": \"No Content\"\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"502\": {\n                        \"description\": \"Bad Gateway\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Send console commands\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/completion\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Partial console line\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/completion.Request\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/completion.Response\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Console Tab completion\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/deleteAllBackups\": {\n            \"delete\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"responses\": {\n                    \"204\": {\n                        \"description\": \"No Content\"\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Delete all server backups\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/exec\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"description\": \"Runs a one-shot /bin/sh -c command inside the running server container and returns stdout/stderr/exit code.\",\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Exec request\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerExecRequest\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerExecResponse\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"502\": {\n                        \"description\": \"Bad Gateway\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"504\": {\n                        \"description\": \"Gateway Timeout\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerExecResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Execute shell command in container\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/fastdl\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.FastDLConfigResponse\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Get server FastDL configuration\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            },\n            \"put\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"FastDL configuration\",\n                        \"in\": \"body\",\n                        \"name\": \"config\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.FastDLConfigResponse\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.FastDLConfigResponse\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Update server FastDL configuration\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/fastdl/disable\": {\n            \"post\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.FastDLConfigResponse\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Disable FastDL for server\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/fastdl/enable\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"FastDL configuration (directory optional)\",\n                        \"in\": \"body\",\n                        \"name\": \"config\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.FastDLConfigResponse\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.FastDLConfigResponse\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Enable FastDL for server\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/archive/extract\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Extraction request\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerArchiveExtractRequest\"\n                        }\n                    }\n                ],\n                \"responses\": {\n                    \"204\": {\n                        \"description\": \"No Content\"\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Extract selected paths from archive\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/archive/list\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Server directory containing the archive\",\n                        \"in\": \"query\",\n                        \"name\": \"directory\",\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Archive file path relative to directory\",\n                        \"in\": \"query\",\n                        \"name\": \"file\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Path inside the archive to list (empty or . for root)\",\n                        \"in\": \"query\",\n                        \"name\": \"path\",\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"403\": {\n                        \"description\": \"Forbidden\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"List directory inside an archive\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/chmod\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Chmod request\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerChmodRequest\"\n                        }\n                    }\n                ],\n                \"responses\": {\n                    \"204\": {\n                        \"description\": \"No Content\"\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Change file permissions\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/compress\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Archive request\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerArchiveRequest\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/filesystem.Stat\"\n                        }\n                    },\n                    \"202\": {\n                        \"description\": \"Background operation\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.FileOperationAcceptedResponse\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"409\": {\n                        \"description\": \"Conflict\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Compress files\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/contents\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"File path\",\n                        \"in\": \"query\",\n                        \"name\": \"file\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Force download\",\n                        \"in\": \"query\",\n                        \"name\": \"download\",\n                        \"type\": \"boolean\"\n                    }\n                ],\n                \"produces\": [\n                    \"text/plain\",\n                    \"application/octet-stream\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"type\": \"file\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Read file contents\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/copy\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Copy request\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerCopyRequest\"\n                        }\n                    }\n                ],\n                \"responses\": {\n                    \"204\": {\n                        \"description\": \"No Content\"\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Copy file\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/create-directory\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Directory request\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerCreateDirectoryRequest\"\n                        }\n                    }\n                ],\n                \"responses\": {\n                    \"204\": {\n                        \"description\": \"No Content\"\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Create directory\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/create-symlink\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Symlink\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerCreateSymlinkRequest\"\n                        }\n                    }\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Create symlink\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/decompress\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Decompression request\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerDecompressRequest\"\n                        }\n                    }\n                ],\n                \"responses\": {\n                    \"202\": {\n                        \"description\": \"Background operation\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.FileOperationAcceptedResponse\"\n                        }\n                    },\n                    \"204\": {\n                        \"description\": \"No Content\"\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Decompress archive\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/delete\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Delete request\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerDeleteRequest\"\n                        }\n                    }\n                ],\n                \"responses\": {\n                    \"204\": {\n                        \"description\": \"No Content\"\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Delete files\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/largest-directories\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Directory to analyze\",\n                        \"in\": \"query\",\n                        \"name\": \"directory\",\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"items\": {\n                                \"$ref\": \"#/definitions/filesystem.Stat\"\n                            },\n                            \"type\": \"array\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Largest directories\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/lines\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"File path\",\n                        \"in\": \"query\",\n                        \"name\": \"file\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"First line, one based and inclusive\",\n                        \"in\": \"query\",\n                        \"name\": \"start_line\",\n                        \"required\": true,\n                        \"type\": \"integer\"\n                    },\n                    {\n                        \"description\": \"Last line, inclusive\",\n                        \"in\": \"query\",\n                        \"name\": \"end_line\",\n                        \"required\": true,\n                        \"type\": \"integer\"\n                    },\n                    {\n                        \"description\": \"Maximum bytes of content to return\",\n                        \"in\": \"query\",\n                        \"name\": \"max_size\",\n                        \"type\": \"integer\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/filesystem.LinesResult\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Read file lines\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/list-directory\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Directory path\",\n                        \"in\": \"query\",\n                        \"name\": \"directory\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"When true, include recursive directory_size for subfolders (cached; refreshes asynchronously)\",\n                        \"in\": \"query\",\n                        \"name\": \"directory_sizes\",\n                        \"type\": \"boolean\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"items\": {\n                                \"$ref\": \"#/definitions/filesystem.Stat\"\n                            },\n                            \"type\": \"array\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"List directory contents\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/operations/{operation}\": {\n            \"delete\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Operation identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"operation\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"responses\": {\n                    \"204\": {\n                        \"description\": \"No Content\"\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Cancel file operation\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/patch\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Patch\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerPatchRequest\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Patch files\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/pull\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerPullStatusResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"List remote downloads\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            },\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Remote pull request\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerPullRemoteRequest\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/filesystem.Stat\"\n                        }\n                    },\n                    \"202\": {\n                        \"description\": \"Background download\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.RemoteDownloadAcceptedResponse\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"409\": {\n                        \"description\": \"Conflict\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Pull remote file\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/pull/{download}\": {\n            \"delete\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Download identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"download\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"responses\": {\n                    \"204\": {\n                        \"description\": \"No Content\"\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Cancel remote download\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/rename\": {\n            \"put\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Rename operations\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerRenameRequest\"\n                        }\n                    }\n                ],\n                \"responses\": {\n                    \"204\": {\n                        \"description\": \"No Content\"\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"422\": {\n                        \"description\": \"Unprocessable Entity\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Rename files\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/search\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Directory path\",\n                        \"in\": \"query\",\n                        \"name\": \"directory\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Search pattern\",\n                        \"in\": \"query\",\n                        \"name\": \"pattern\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"items\": {\n                                \"$ref\": \"#/definitions/filesystem.Stat\"\n                            },\n                            \"type\": \"array\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Search server files\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/share\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerShareStatusResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"List file share jobs\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            },\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Share request\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerShareFileRequest\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/tempfiles.Result\"\n                        }\n                    },\n                    \"202\": {\n                        \"description\": \"Background share\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.RemoteShareAcceptedResponse\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Share server file via temp uploads\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/share/{share}\": {\n            \"delete\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Share job identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"share\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"responses\": {\n                    \"204\": {\n                        \"description\": \"No Content\"\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Cancel file share job\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/sqlite-query\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Query\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerSqliteQueryRequest\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Query SQLite database\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/stat\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Files\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerFilesStatRequest\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Stat files\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/files/write\": {\n            \"post\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"File path\",\n                        \"in\": \"query\",\n                        \"name\": \"file\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Content length\",\n                        \"in\": \"header\",\n                        \"name\": \"Content-Length\",\n                        \"required\": true,\n                        \"type\": \"integer\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"204\": {\n                        \"description\": \"No Content\"\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Write file contents\",\n                \"tags\": [\n                    \"Server Files\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/firewall\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.FirewallRulesListResponse\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"List firewall rules for a server\",\n                \"tags\": [\n                    \"Firewall\"\n                ]\n            },\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Firewall rule configuration\",\n                        \"in\": \"body\",\n                        \"name\": \"rule\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.FirewallRuleRequest\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"201\": {\n                        \"description\": \"Created\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.FirewallRuleResponse\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Create a firewall rule\",\n                \"tags\": [\n                    \"Firewall\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/firewall/port/{port}\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Server port\",\n                        \"in\": \"path\",\n                        \"name\": \"port\",\n                        \"required\": true,\n                        \"type\": \"integer\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.FirewallRulesListResponse\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"List firewall rules for a server port\",\n                \"tags\": [\n                    \"Firewall\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/firewall/sync\": {\n            \"post\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"202\": {\n                        \"description\": \"Sync started\",\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Sync firewall rules to iptables\",\n                \"tags\": [\n                    \"Firewall\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/firewall/{rule}\": {\n            \"delete\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Rule ID\",\n                        \"in\": \"path\",\n                        \"name\": \"rule\",\n                        \"required\": true,\n                        \"type\": \"integer\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"204\": {\n                        \"description\": \"No Content\"\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Delete a firewall rule\",\n                \"tags\": [\n                    \"Firewall\"\n                ]\n            },\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Rule ID\",\n                        \"in\": \"path\",\n                        \"name\": \"rule\",\n                        \"required\": true,\n                        \"type\": \"integer\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.FirewallRuleResponse\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Get a firewall rule\",\n                \"tags\": [\n                    \"Firewall\"\n                ]\n            },\n            \"put\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Rule ID\",\n                        \"in\": \"path\",\n                        \"name\": \"rule\",\n                        \"required\": true,\n                        \"type\": \"integer\"\n                    },\n                    {\n                        \"description\": \"Firewall rule configuration\",\n                        \"in\": \"body\",\n                        \"name\": \"rule\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.FirewallRuleRequest\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.FirewallRuleResponse\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Update a firewall rule\",\n                \"tags\": [\n                    \"Firewall\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/import\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Import request\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"type\": \"object\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"202\": {\n                        \"description\": \"Accepted\"\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"409\": {\n                        \"description\": \"Conflict\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Import server files\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/install\": {\n            \"post\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"responses\": {\n                    \"202\": {\n                        \"description\": \"Accepted\",\n                        \"schema\": {\n                            \"type\": \"string\"\n                        }\n                    },\n                    \"409\": {\n                        \"description\": \"Conflict\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Trigger server install\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/install-logs\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerInstallLogResponse\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Retrieve server install logs\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/install/abort\": {\n            \"post\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"responses\": {\n                    \"202\": {\n                        \"description\": \"Accepted\",\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    },\n                    \"409\": {\n                        \"description\": \"Conflict\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Abort server installation\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/logs\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Number of lines\",\n                        \"in\": \"query\",\n                        \"maximum\": 100,\n                        \"minimum\": 1,\n                        \"name\": \"size\",\n                        \"type\": \"integer\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerLogResponse\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Tail server logs\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/power\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Power action\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerPowerRequest\"\n                        }\n                    }\n                ],\n                \"responses\": {\n                    \"202\": {\n                        \"description\": \"Accepted\",\n                        \"schema\": {\n                            \"type\": \"string\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"422\": {\n                        \"description\": \"Unprocessable Entity\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Execute server power action\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/proxy/create\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Proxy configuration\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"type\": \"object\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"202\": {\n                        \"description\": \"Accepted\"\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable - nginx not installed\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Create server proxy\",\n                \"tags\": [\n                    \"Server Proxy\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/proxy/delete\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Proxy deletion request\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"type\": \"object\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"202\": {\n                        \"description\": \"Accepted\"\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable - nginx not installed\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Delete server proxy\",\n                \"tags\": [\n                    \"Server Proxy\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/reconcile\": {\n            \"post\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    },\n                    \"409\": {\n                        \"description\": \"Conflict\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Force runtime reconcile\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/reinstall\": {\n            \"post\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"responses\": {\n                    \"202\": {\n                        \"description\": \"Accepted\",\n                        \"schema\": {\n                            \"type\": \"string\"\n                        }\n                    },\n                    \"409\": {\n                        \"description\": \"Conflict\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Reinstall server\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/schedules\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"List daemon schedules\",\n                \"tags\": [\n                    \"Server Schedules\"\n                ]\n            },\n            \"put\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Schedule definitions\",\n                        \"in\": \"body\",\n                        \"name\": \"data\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.serverSchedulesSwaggerRequest\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    },\n                    \"422\": {\n                        \"description\": \"Unprocessable Entity\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Replace daemon schedules\",\n                \"tags\": [\n                    \"Server Schedules\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/schedules/sync\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Schedule definitions\",\n                        \"in\": \"body\",\n                        \"name\": \"data\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.serverSchedulesSwaggerRequest\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    },\n                    \"422\": {\n                        \"description\": \"Unprocessable Entity\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Sync daemon schedules\",\n                \"tags\": [\n                    \"Server Schedules\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/schedules/{schedule}\": {\n            \"delete\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Schedule UUID\",\n                        \"in\": \"path\",\n                        \"name\": \"schedule\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"responses\": {\n                    \"204\": {\n                        \"description\": \"No Content\"\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Delete a daemon schedule\",\n                \"tags\": [\n                    \"Server Schedules\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/schedules/{schedule}/abort\": {\n            \"post\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Schedule UUID\",\n                        \"in\": \"path\",\n                        \"name\": \"schedule\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"responses\": {\n                    \"202\": {\n                        \"description\": \"Accepted\"\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"409\": {\n                        \"description\": \"Conflict\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Abort a daemon schedule run\",\n                \"tags\": [\n                    \"Server Schedules\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/schedules/{schedule}/trigger\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Optional trigger options; force bypasses online and schedule conditions\",\n                        \"in\": \"body\",\n                        \"name\": \"data\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.serverScheduleTriggerRequest\"\n                        }\n                    },\n                    {\n                        \"description\": \"Schedule UUID\",\n                        \"in\": \"path\",\n                        \"name\": \"schedule\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"202\": {\n                        \"description\": \"Accepted\",\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"409\": {\n                        \"description\": \"Conflict\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Run a daemon schedule now\",\n                \"tags\": [\n                    \"Server Schedules\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/sync\": {\n            \"post\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"responses\": {\n                    \"204\": {\n                        \"description\": \"No Content\"\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Sync server state\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/transfer\": {\n            \"delete\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"responses\": {\n                    \"202\": {\n                        \"description\": \"Accepted\",\n                        \"schema\": {\n                            \"type\": \"string\"\n                        }\n                    },\n                    \"409\": {\n                        \"description\": \"Conflict\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Cancel server transfer\",\n                \"tags\": [\n                    \"Transfers\"\n                ]\n            },\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Transfer request\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerTransferRequest\"\n                        }\n                    }\n                ],\n                \"responses\": {\n                    \"202\": {\n                        \"description\": \"Accepted\",\n                        \"schema\": {\n                            \"type\": \"string\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"409\": {\n                        \"description\": \"Conflict\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Initiate server transfer\",\n                \"tags\": [\n                    \"Transfers\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/ws\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Signed websocket token\",\n                        \"in\": \"query\",\n                        \"name\": \"token\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"responses\": {\n                    \"101\": {\n                        \"description\": \"Switching Protocols\",\n                        \"schema\": {\n                            \"type\": \"string\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"ServerJWT\": []\n                    }\n                ],\n                \"summary\": \"Connect to server websocket\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/ws/deny\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Tokens\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerDenyTokenRequest\"\n                        }\n                    }\n                ],\n                \"responses\": {\n                    \"204\": {\n                        \"description\": \"No Content\"\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Invalidate websocket tokens\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/servers/{server}/ws/permissions\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Permissions\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ServerWSPermissionsRequest\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Push websocket permissions\",\n                \"tags\": [\n                    \"Servers\"\n                ]\n            }\n        },\n        \"/api/system\": {\n            \"get\": {\n                \"description\": \"Returns hardware and software information about the node. Provide `v=2` to receive the full payload used by the panel.\",\n                \"parameters\": [\n                    {\n                        \"description\": \"Response version\",\n                        \"enum\": [\n                            \"2\"\n                        ],\n                        \"in\": \"query\",\n                        \"name\": \"v\",\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"Extended response when v=2\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/system.Information\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Get system information\",\n                \"tags\": [\n                    \"System\"\n                ]\n            }\n        },\n        \"/api/system/backups\": {\n            \"get\": {\n                \"description\": \"Returns the default backup adapter and PBS configuration status for this Wings node.\",\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.SystemBackupDestinationsResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Get backup destinations\",\n                \"tags\": [\n                    \"System\"\n                ]\n            }\n        },\n        \"/api/system/bandwidth\": {\n            \"get\": {\n                \"description\": \"Network traffic per UTC day for every server on this node that had any, keyed by server UUID. The panel reads this to keep its daily statistics.\",\n                \"parameters\": [\n                    {\n                        \"description\": \"Number of days, 1 to 100 (default 30)\",\n                        \"in\": \"query\",\n                        \"name\": \"days\",\n                        \"type\": \"integer\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.SystemBandwidthResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Get node bandwidth usage\",\n                \"tags\": [\n                    \"System\"\n                ]\n            }\n        },\n        \"/api/system/docker/disk\": {\n            \"get\": {\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/system.DockerDiskUsage\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Get Docker disk usage\",\n                \"tags\": [\n                    \"System\"\n                ]\n            }\n        },\n        \"/api/system/docker/image/prune\": {\n            \"delete\": {\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.DockerPruneReport\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Prune Docker images\",\n                \"tags\": [\n                    \"System\"\n                ]\n            }\n        },\n        \"/api/system/ips\": {\n            \"get\": {\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/system.IpAddresses\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"List system IP addresses\",\n                \"tags\": [\n                    \"System\"\n                ]\n            }\n        },\n        \"/api/system/logs\": {\n            \"get\": {\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"List system log files\",\n                \"tags\": [\n                    \"System\"\n                ]\n            }\n        },\n        \"/api/system/logs/{file}/ws\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Log file name\",\n                        \"in\": \"path\",\n                        \"name\": \"file\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Number of trailing lines to start with\",\n                        \"in\": \"query\",\n                        \"name\": \"lines\",\n                        \"type\": \"integer\"\n                    }\n                ],\n                \"responses\": {\n                    \"101\": {\n                        \"description\": \"Switching Protocols\",\n                        \"schema\": {\n                            \"type\": \"string\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Stream system log file\",\n                \"tags\": [\n                    \"System\"\n                ]\n            }\n        },\n        \"/api/system/node-backup\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Node backup request\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.nodeBackupCreateRequest\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"202\": {\n                        \"description\": \"Accepted\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/nodebackup.Info\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"409\": {\n                        \"description\": \"Conflict\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Create node backup\",\n                \"tags\": [\n                    \"System\"\n                ]\n            }\n        },\n        \"/api/system/node-backup/restore\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Restore request\",\n                        \"in\": \"body\",\n                        \"name\": \"payload\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.nodeBackupRestoreRequest\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"additionalProperties\": {\n                                \"type\": \"string\"\n                            },\n                            \"type\": \"object\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Restore node backup\",\n                \"tags\": [\n                    \"System\"\n                ]\n            }\n        },\n        \"/api/system/node-backups\": {\n            \"get\": {\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"additionalProperties\": true,\n                            \"type\": \"object\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"List node backups\",\n                \"tags\": [\n                    \"System\"\n                ]\n            }\n        },\n        \"/api/system/node-backups/{backup}\": {\n            \"delete\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Backup UUID\",\n                        \"in\": \"path\",\n                        \"name\": \"backup\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"responses\": {\n                    \"204\": {\n                        \"description\": \"No Content\"\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Delete node backup\",\n                \"tags\": [\n                    \"System\"\n                ]\n            },\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Backup UUID\",\n                        \"in\": \"path\",\n                        \"name\": \"backup\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/nodebackup.Info\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Get node backup\",\n                \"tags\": [\n                    \"System\"\n                ]\n            }\n        },\n        \"/api/system/node-backups/{backup}/download\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Backup UUID\",\n                        \"in\": \"path\",\n                        \"name\": \"backup\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/gzip\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"type\": \"file\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Download node backup\",\n                \"tags\": [\n                    \"System\"\n                ]\n            }\n        },\n        \"/api/system/self-update\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"description\": \"Triggers a Wings self-update either from GitHub or a direct URL. Requires system.updates.allow_api to be enabled.\",\n                \"parameters\": [\n                    {\n                        \"description\": \"Self-update options\",\n                        \"in\": \"body\",\n                        \"name\": \"request\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.SelfUpdateRequest\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"Already running requested version\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.SelfUpdateResponse\"\n                        }\n                    },\n                    \"202\": {\n                        \"description\": \"Update accepted\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.SelfUpdateResponse\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"403\": {\n                        \"description\": \"Forbidden\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Trigger self-update\",\n                \"tags\": [\n                    \"System\"\n                ]\n            }\n        },\n        \"/api/system/stats/ws\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Seconds between updates (1-60)\",\n                        \"in\": \"query\",\n                        \"name\": \"interval\",\n                        \"type\": \"integer\"\n                    }\n                ],\n                \"responses\": {\n                    \"101\": {\n                        \"description\": \"Switching Protocols\",\n                        \"schema\": {\n                            \"type\": \"string\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Stream system utilization\",\n                \"tags\": [\n                    \"System\"\n                ]\n            }\n        },\n        \"/api/system/terminal/exec\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"description\": \"Runs a command on the host operating system using the configured shell and returns stdout/stderr.\",\n                \"parameters\": [\n                    {\n                        \"description\": \"Host command request\",\n                        \"in\": \"body\",\n                        \"name\": \"request\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.hostCommandRequest\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.hostCommandResponse\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"403\": {\n                        \"description\": \"Forbidden\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"504\": {\n                        \"description\": \"Command timed out\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.hostCommandResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Execute host command\",\n                \"tags\": [\n                    \"System\"\n                ]\n            }\n        },\n        \"/api/system/utilization\": {\n            \"get\": {\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/system.Utilization\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Get system utilization\",\n                \"tags\": [\n                    \"System\"\n                ]\n            }\n        },\n        \"/api/transfers\": {\n            \"post\": {\n                \"consumes\": [\n                    \"multipart/form-data\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Bearer token\",\n                        \"in\": \"header\",\n                        \"name\": \"Authorization\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Server archive\",\n                        \"in\": \"formData\",\n                        \"name\": \"archive\",\n                        \"required\": true,\n                        \"type\": \"file\"\n                    },\n                    {\n                        \"description\": \"SHA-256 checksum\",\n                        \"in\": \"formData\",\n                        \"name\": \"checksum\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"responses\": {\n                    \"202\": {\n                        \"description\": \"Accepted\",\n                        \"schema\": {\n                            \"type\": \"string\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"401\": {\n                        \"description\": \"Unauthorized\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"ServerJWT\": []\n                    }\n                ],\n                \"summary\": \"Receive server transfer\",\n                \"tags\": [\n                    \"Transfers\"\n                ]\n            }\n        },\n        \"/api/transfers/{server}\": {\n            \"delete\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Server identifier\",\n                        \"in\": \"path\",\n                        \"name\": \"server\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"responses\": {\n                    \"202\": {\n                        \"description\": \"Accepted\",\n                        \"schema\": {\n                            \"type\": \"string\"\n                        }\n                    },\n                    \"409\": {\n                        \"description\": \"Conflict\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Cancel incoming transfer\",\n                \"tags\": [\n                    \"Transfers\"\n                ]\n            }\n        },\n        \"/api/update\": {\n            \"post\": {\n                \"consumes\": [\n                    \"application/json\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Updated configuration\",\n                        \"in\": \"body\",\n                        \"name\": \"config\",\n                        \"required\": true,\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/config.Configuration\"\n                        }\n                    }\n                ],\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.postUpdateConfigurationResponse\"\n                        }\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"NodeToken\": []\n                    }\n                ],\n                \"summary\": \"Update runtime configuration\",\n                \"tags\": [\n                    \"System\"\n                ]\n            }\n        },\n        \"/download/backup\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Signed backup token\",\n                        \"in\": \"query\",\n                        \"name\": \"token\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/octet-stream\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"type\": \"file\"\n                        }\n                    },\n                    \"206\": {\n                        \"description\": \"Partial Content\",\n                        \"schema\": {\n                            \"type\": \"file\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"ServerJWT\": []\n                    }\n                ],\n                \"summary\": \"Download server backup\",\n                \"tags\": [\n                    \"Downloads\"\n                ]\n            },\n            \"head\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Signed backup token\",\n                        \"in\": \"query\",\n                        \"name\": \"token\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/octet-stream\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"type\": \"file\"\n                        }\n                    },\n                    \"206\": {\n                        \"description\": \"Partial Content\",\n                        \"schema\": {\n                            \"type\": \"file\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"ServerJWT\": []\n                    }\n                ],\n                \"summary\": \"Download server backup\",\n                \"tags\": [\n                    \"Downloads\"\n                ]\n            }\n        },\n        \"/download/directory\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Signed download token\",\n                        \"in\": \"query\",\n                        \"name\": \"token\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Archive format\",\n                        \"enum\": [\n                            \"tar_gz\",\n                            \"tar\",\n                            \"zip\"\n                        ],\n                        \"in\": \"query\",\n                        \"name\": \"archive_format\",\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/gzip\",\n                    \"application/x-tar\",\n                    \"application/zip\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"type\": \"file\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"summary\": \"Download directory\",\n                \"tags\": [\n                    \"Downloads\"\n                ]\n            }\n        },\n        \"/download/file\": {\n            \"get\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Signed file token\",\n                        \"in\": \"query\",\n                        \"name\": \"token\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/octet-stream\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"type\": \"file\"\n                        }\n                    },\n                    \"206\": {\n                        \"description\": \"Partial Content\",\n                        \"schema\": {\n                            \"type\": \"file\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"ServerJWT\": []\n                    }\n                ],\n                \"summary\": \"Download server file\",\n                \"tags\": [\n                    \"Downloads\"\n                ]\n            },\n            \"head\": {\n                \"parameters\": [\n                    {\n                        \"description\": \"Signed file token\",\n                        \"in\": \"query\",\n                        \"name\": \"token\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    }\n                ],\n                \"produces\": [\n                    \"application/octet-stream\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"type\": \"file\"\n                        }\n                    },\n                    \"206\": {\n                        \"description\": \"Partial Content\",\n                        \"schema\": {\n                            \"type\": \"file\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"ServerJWT\": []\n                    }\n                ],\n                \"summary\": \"Download server file\",\n                \"tags\": [\n                    \"Downloads\"\n                ]\n            }\n        },\n        \"/health/live\": {\n            \"get\": {\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.HealthResponse\"\n                        }\n                    }\n                },\n                \"summary\": \"Liveness probe\",\n                \"tags\": [\n                    \"Health\"\n                ]\n            }\n        },\n        \"/health/ready\": {\n            \"get\": {\n                \"produces\": [\n                    \"application/json\"\n                ],\n                \"responses\": {\n                    \"200\": {\n                        \"description\": \"OK\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.HealthResponse\"\n                        }\n                    },\n                    \"503\": {\n                        \"description\": \"Service Unavailable\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.HealthResponse\"\n                        }\n                    }\n                },\n                \"summary\": \"Readiness probe\",\n                \"tags\": [\n                    \"Health\"\n                ]\n            }\n        },\n        \"/upload/file\": {\n            \"post\": {\n                \"consumes\": [\n                    \"multipart/form-data\"\n                ],\n                \"parameters\": [\n                    {\n                        \"description\": \"Signed upload token\",\n                        \"in\": \"query\",\n                        \"name\": \"token\",\n                        \"required\": true,\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Target directory\",\n                        \"in\": \"query\",\n                        \"name\": \"directory\",\n                        \"type\": \"string\"\n                    },\n                    {\n                        \"description\": \"Files\",\n                        \"in\": \"formData\",\n                        \"name\": \"files\",\n                        \"required\": true,\n                        \"type\": \"file\"\n                    }\n                ],\n                \"responses\": {\n                    \"204\": {\n                        \"description\": \"No Content\"\n                    },\n                    \"400\": {\n                        \"description\": \"Bad Request\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"404\": {\n                        \"description\": \"Not Found\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    },\n                    \"500\": {\n                        \"description\": \"Internal Server Error\",\n                        \"schema\": {\n                            \"$ref\": \"#/definitions/router.ErrorResponse\"\n                        }\n                    }\n                },\n                \"security\": [\n                    {\n                        \"ServerJWT\": []\n                    }\n                ],\n                \"summary\": \"Upload files\",\n                \"tags\": [\n                    \"Uploads\"\n                ]\n            }\n        }\n    },\n    \"schemes\": {{ marshal .Schemes }},\n    \"securityDefinitions\": {\n        \"NodeToken\": {\n            \"description\": \"Supply the node's bearer token from `config.yml` using the `Authorization: Bearer \\u003ctoken\\u003e` header.\",\n            \"in\": \"header\",\n            \"name\": \"Authorization\",\n            \"type\": \"apiKey\"\n        },\n        \"ServerJWT\": {\n            \"description\": \"Signed JWTs issued by the Panel for server-scoped operations (uploads, downloads, websockets). Pass in the `token` query parameter.\",\n            \"in\": \"query\",\n            \"name\": \"token\",\n            \"type\": \"apiKey\"\n        }\n    },\n    \"swagger\": \"2.0\"\n}"
+const docTemplate = `{
+    "basePath": {{.BasePath}},
+    "definitions": {
+        "allocfw.Family": {
+            "enum": [
+                "ipv4",
+                "ipv6"
+            ],
+            "type": "string",
+            "x-enum-varnames": [
+                "IPv4",
+                "IPv6"
+            ]
+        },
+        "allocfw.FamilyPlan": {
+            "properties": {
+                "actions": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "add": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "applied_rules": {
+                    "type": "integer"
+                },
+                "available": {
+                    "type": "boolean"
+                },
+                "chain": {
+                    "type": "string"
+                },
+                "chain_present": {
+                    "type": "boolean"
+                },
+                "desired_rules": {
+                    "type": "integer"
+                },
+                "family": {
+                    "$ref": "#/definitions/allocfw.Family"
+                },
+                "in_sync": {
+                    "type": "boolean"
+                },
+                "jump_count": {
+                    "type": "integer"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "remove": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "allocfw.Plan": {
+            "properties": {
+                "backend": {
+                    "type": "string"
+                },
+                "changed": {
+                    "type": "boolean"
+                },
+                "desired_rules": {
+                    "type": "integer"
+                },
+                "dry_run": {
+                    "type": "boolean"
+                },
+                "effective_backend": {
+                    "type": "string"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "families": {
+                    "items": {
+                        "$ref": "#/definitions/allocfw.FamilyPlan"
+                    },
+                    "type": "array"
+                },
+                "frontends": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "in_sync": {
+                    "type": "boolean"
+                },
+                "notes": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "reason": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "allocfw.Status": {
+            "properties": {
+                "backend": {
+                    "type": "string"
+                },
+                "changed": {
+                    "type": "boolean"
+                },
+                "desired_rules": {
+                    "type": "integer"
+                },
+                "dry_run": {
+                    "type": "boolean"
+                },
+                "effective_backend": {
+                    "type": "string"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "families": {
+                    "items": {
+                        "$ref": "#/definitions/allocfw.FamilyPlan"
+                    },
+                    "type": "array"
+                },
+                "frontends": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "in_sync": {
+                    "type": "boolean"
+                },
+                "last_change_at": {
+                    "type": "string"
+                },
+                "last_error": {
+                    "type": "string"
+                },
+                "last_reconcile_at": {
+                    "type": "string"
+                },
+                "notes": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "reason": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "backup.AdapterType": {
+            "enum": [
+                "restic",
+                "wings",
+                "s3",
+                "pbs",
+                "resumable",
+                "kopia"
+            ],
+            "type": "string",
+            "x-enum-varnames": [
+                "ResticAdapter",
+                "LocalBackupAdapter",
+                "S3BackupAdapter",
+                "PBSBackupAdapter",
+                "ResumableBackupAdapter",
+                "KopiaAdapter"
+            ]
+        },
+        "bandwidth.Config": {
+            "properties": {
+                "bonus_bytes": {
+                    "description": "BonusBytes is extra traffic an admin granted on top of QuotaBytes. It\nonly counts in the period named by BonusPeriod, so it ends by itself.",
+                    "type": "integer"
+                },
+                "bonus_period": {
+                    "description": "BonusPeriod is the PeriodKey of the period BonusBytes is for, such as\n2026-12 or 2026-12-10.",
+                    "type": "string"
+                },
+                "quota_action": {
+                    "description": "QuotaAction runs when the quota is used up: \"notify\" (default, the Panel\ntells the owner), \"throttle\" (ThrottleMbit until the period ends) or \"stop\"\n(the server is stopped and cannot start until the period ends).",
+                    "type": "string"
+                },
+                "quota_bytes": {
+                    "description": "QuotaBytes is the traffic allowed per period. 0 means unlimited.",
+                    "type": "integer"
+                },
+                "quota_count": {
+                    "description": "QuotaCount is the traffic that counts towards the quota: \"both\" (default),\n\"in\" (received by the server) or \"out\" (sent by the server).",
+                    "type": "string"
+                },
+                "quota_period": {
+                    "description": "QuotaPeriod is \"day\" or \"month\" (calendar, UTC). Defaults to month.",
+                    "type": "string"
+                },
+                "rate_limit_in_mbit": {
+                    "description": "RateLimitInMbit caps the traffic the server receives (its download), in\nMbit/s. When set it replaces RateLimitMbit for that direction.",
+                    "type": "integer"
+                },
+                "rate_limit_mbit": {
+                    "description": "RateLimitMbit caps the server's network speed in both directions, in Mbit/s.",
+                    "type": "integer"
+                },
+                "rate_limit_out_mbit": {
+                    "description": "RateLimitOutMbit caps the traffic the server sends (its upload), in\nMbit/s. When set it replaces RateLimitMbit for that direction.",
+                    "type": "integer"
+                },
+                "throttle_mbit": {
+                    "description": "ThrottleMbit is the speed applied by the throttle action.",
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "bandwidth.Day": {
+            "properties": {
+                "date": {
+                    "type": "string"
+                },
+                "rx_bytes": {
+                    "type": "integer"
+                },
+                "tx_bytes": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "bandwidth.Rates": {
+            "properties": {
+                "in_mbit": {
+                    "description": "In is the traffic the server receives.",
+                    "type": "integer"
+                },
+                "out_mbit": {
+                    "description": "Out is the traffic the server sends.",
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "completion.Request": {
+            "additionalProperties": false,
+            "properties": {
+                "cursor": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "line": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "completion.Response": {
+            "properties": {
+                "cursor": {
+                    "type": "integer"
+                },
+                "end": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "line": {
+                    "type": "string"
+                },
+                "start": {
+                    "type": "integer"
+                },
+                "suggestions": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "config.AllocationFirewallConfiguration": {
+            "properties": {
+                "backend": {
+                    "default": "auto",
+                    "description": "Backend selects the firewall layer: auto or iptables. Other values are\nreserved for later versions and leave no rules in place.",
+                    "type": "string"
+                },
+                "enabled": {
+                    "default": false,
+                    "description": "Enabled adds an ACCEPT rule for every port allocated to a server on this\nnode to the FEATHER-ALLOC chains, reached from Docker's DOCKER-USER chain.\nThe rules are removed again when an allocation goes away or this is\nturned off. Rules never drop or reject traffic.",
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "config.ApiConfiguration": {
+            "properties": {
+                "docs": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/config.DocsConfiguration"
+                        }
+                    ],
+                    "description": "Docs controls whether the auto-generated Swagger/OpenAPI documentation is served."
+                },
+                "host": {
+                    "default": "0.0.0.0",
+                    "description": "The interface that the internal webserver should bind to.",
+                    "type": "string"
+                },
+                "ignore_certificate_errors": {
+                    "description": "If set to true, TLS certificate verification errors will be ignored when making\nAPI calls to the Panel. This is useful for development environments with self-signed\ncertificates. The command line flag --ignore-certificate-errors takes precedence.",
+                    "type": "boolean"
+                },
+                "port": {
+                    "default": 8080,
+                    "description": "The port that the internal webserver should bind to.",
+                    "type": "integer"
+                },
+                "remote_download": {
+                    "description": "RemoteDownload defines settings specific to server remote file downloads.",
+                    "properties": {
+                        "max_redirects": {
+                            "default": 10,
+                            "description": "MaxRedirects specifies the maximum number of HTTP redirects to follow during a remote file download. Defaults to 10.",
+                            "type": "integer"
+                        }
+                    },
+                    "type": "object"
+                },
+                "ssl": {
+                    "description": "SSL configuration for the daemon.",
+                    "properties": {
+                        "cert": {
+                            "type": "string"
+                        },
+                        "enabled": {
+                            "type": "boolean"
+                        },
+                        "key": {
+                            "type": "string"
+                        }
+                    },
+                    "type": "object"
+                },
+                "trusted_proxies": {
+                    "description": "A list of IP address of proxies that may send a X-Forwarded-For header to set the true clients IP",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "upload_limit": {
+                    "default": 100,
+                    "description": "The maximum size for files uploaded through the Panel in MiB.",
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "config.BackupRetention": {
+            "properties": {
+                "keep_daily": {
+                    "type": "integer"
+                },
+                "keep_hourly": {
+                    "type": "integer"
+                },
+                "keep_last": {
+                    "type": "integer"
+                },
+                "keep_monthly": {
+                    "type": "integer"
+                },
+                "keep_weekly": {
+                    "type": "integer"
+                },
+                "keep_yearly": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "config.Backups": {
+            "properties": {
+                "compressionLevel": {
+                    "default": "best_speed",
+                    "description": "CompressionLevel determines how much backups created by wings should be compressed.\n\n\"none\" -\u003e no compression will be applied\n\"best_speed\" -\u003e uses gzip level 1 for fast speed\n\"best_compression\" -\u003e uses gzip level 9 for minimal disk space useage\n\nDefaults to \"best_speed\" (level 1)",
+                    "type": "string"
+                },
+                "kopia": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/config.KopiaBackups"
+                        }
+                    ],
+                    "description": "Kopia configures the optional \"kopia\" adapter, which stores deduplicated,\nincremental snapshots of server files in a kopia repository."
+                },
+                "pbs": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/config.PBSBackups"
+                        }
+                    ],
+                    "description": "PBS configures the optional Proxmox Backup Server destination. When enabled,\nthe panel may request adapter \"pbs\" so server files are streamed with\nproxmox-backup-client (pxar) instead of writing local tar.gz archives."
+                },
+                "removeBackupsOnServerDelete": {
+                    "default": true,
+                    "description": "RemoveBackupsOnServerDelete deletes backups associated with a server when the server is deleted",
+                    "type": "boolean"
+                },
+                "restic": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/config.ResticBackups"
+                        }
+                    ],
+                    "description": "Restic configures the optional \"restic\" adapter, which stores\ndeduplicated, incremental snapshots of server files in a restic\nrepository instead of writing local tar.gz archives."
+                },
+                "restoreHostAllowlist": {
+                    "description": "RestoreHostAllowlist allows backup restore downloads to connect to otherwise blocked\nprivate/internal destinations. Entries may be hostnames, IP addresses, or CIDR ranges.",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "writeLimit": {
+                    "default": 0,
+                    "description": "WriteLimit imposes a Disk I/O write limit on backups to the disk, this affects all\nbackup drivers as the archiver must first write the file to the disk in order to\nupload it to any external storage provider.\n\nIf the value is less than 1, the write speed is unlimited,\nif the value is greater than 0, the write speed is the value in MiB/s.\n\nDefaults to 0 (unlimited)",
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "config.Configuration": {
+            "type": "object"
+        },
+        "config.CrashDetection": {
+            "properties": {
+                "crashDetectionEnabled": {
+                    "default": true,
+                    "description": "CrashDetectionEnabled sets if crash detection is enabled globally for all servers on this node.",
+                    "type": "boolean"
+                },
+                "detectCleanExitAsCrash": {
+                    "default": true,
+                    "description": "Determines if Wings should detect a server that stops with a normal exit code of\n\"0\" as being crashed if the process stopped without any Wings interaction. E.g.\nthe user did not press the stop button, but the process stopped cleanly.",
+                    "type": "boolean"
+                },
+                "maxRestarts": {
+                    "default": 0,
+                    "description": "MaxRestarts specifies how many times a server may be automatically restarted\nafter a crash before Wings stops attempting to recover it. The counter resets\nwhen the server is manually started. A value of 0 disables this limit.",
+                    "type": "integer"
+                },
+                "timeout": {
+                    "default": 60,
+                    "description": "Timeout specifies the timeout between crashes that will not cause the server\nto be automatically restarted, this value is used to prevent servers from\nbecoming stuck in a boot-loop after multiple consecutive crashes.",
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "config.DocsConfiguration": {
+            "properties": {
+                "enabled": {
+                    "default": true,
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "config.FastDLConfiguration": {
+            "properties": {
+                "bind_port": {
+                    "default": 80,
+                    "description": "The bind port for the nginx FastDL server.",
+                    "type": "integer"
+                },
+                "enabled": {
+                    "default": false,
+                    "description": "Enabled controls whether FastDL is enabled. When enabled, nginx configuration\nwill be generated for servers that have FastDL enabled. Requires nginx to be installed.",
+                    "type": "boolean"
+                },
+                "nginx_config_path": {
+                    "default": "/etc/nginx/sites-available/featherwings-fastdl",
+                    "description": "NginxConfigPath is the path where nginx config files will be written.\nDefaults to /etc/nginx/sites-available/featherwings-fastdl",
+                    "type": "string"
+                },
+                "public_hostname": {
+                    "description": "PublicHostname is the hostname clients use in sv_downloadurl (node FQDN).\nWhen empty, falls back to extracting a host from PanelLocation (legacy).",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "config.FileCollaboration": {
+            "properties": {
+                "enabled": {
+                    "default": true,
+                    "description": "Enabled turns collaborative editing on or off for this node.",
+                    "type": "boolean"
+                },
+                "file_size_cap": {
+                    "default": 1048576,
+                    "description": "FileSizeCap is the maximum file size in bytes that can be collaboratively edited.",
+                    "type": "integer"
+                },
+                "max_cursors_per_connection": {
+                    "default": 64,
+                    "description": "MaxCursorsPerConnection limits awareness cursors tracked per connection.",
+                    "type": "integer"
+                },
+                "max_editors_per_session": {
+                    "default": 32,
+                    "description": "MaxEditorsPerSession limits editor tabs for the same file on one connection.",
+                    "type": "integer"
+                },
+                "max_sessions_per_connection": {
+                    "default": 8,
+                    "description": "MaxSessionsPerConnection limits how many files one websocket may edit at once.",
+                    "type": "integer"
+                },
+                "max_sessions_per_server": {
+                    "default": 16,
+                    "description": "MaxSessionsPerServer limits concurrent collab sessions (files) per server.",
+                    "type": "integer"
+                },
+                "session_grace_period": {
+                    "default": 30,
+                    "description": "SessionGracePeriod is how long (seconds) an empty session is kept before teardown.",
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "config.FileHistory": {
+            "properties": {
+                "anchorInterval": {
+                    "default": 4,
+                    "type": "integer"
+                },
+                "enabled": {
+                    "default": true,
+                    "type": "boolean"
+                },
+                "fileSizeCap": {
+                    "default": 1048576,
+                    "type": "integer"
+                },
+                "keepChains": {
+                    "default": 5,
+                    "type": "integer"
+                },
+                "maintenanceInterval": {
+                    "default": 3600,
+                    "type": "integer"
+                },
+                "perFileDiskBudget": {
+                    "default": 5242880,
+                    "type": "integer"
+                },
+                "perServerDiskBudget": {
+                    "default": 209715200,
+                    "type": "integer"
+                },
+                "zstdLevel": {
+                    "default": 3,
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "config.HostTerminalConfiguration": {
+            "properties": {
+                "disabledCommands": {
+                    "description": "DisabledCommands is a list of commands (full command or executable name) that cannot be executed.",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "enabled": {
+                    "default": true,
+                    "description": "Enabled toggles whether the host terminal websocket is available.",
+                    "type": "boolean"
+                },
+                "shell": {
+                    "default": "/bin/bash",
+                    "description": "Shell specifies the shell executable to launch for terminal sessions.",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "config.KopiaBackups": {
+            "properties": {
+                "auto_create": {
+                    "default": true,
+                    "description": "AutoCreate creates the repository when connecting to it fails.",
+                    "type": "boolean"
+                },
+                "binary": {
+                    "default": "kopia",
+                    "description": "Binary is the kopia executable path or name.",
+                    "type": "string"
+                },
+                "compression": {
+                    "description": "Compression is the compression algorithm set in the policy of every\nserver directory, e.g. \"zstd\" or \"s2-default\". Empty keeps kopia's default.",
+                    "type": "string"
+                },
+                "config_file": {
+                    "description": "ConfigFile is the kopia repository connection file used by the daemon.\nWhen empty, \"kopia/repository.config\" in the root directory is used.",
+                    "type": "string"
+                },
+                "enabled": {
+                    "default": false,
+                    "description": "Enabled marks this node as able to use kopia as a backup destination.",
+                    "type": "boolean"
+                },
+                "env": {
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "description": "Env holds extra environment variables for kopia.",
+                    "type": "object"
+                },
+                "parallel": {
+                    "description": "Parallel is passed as --parallel to snapshot create when greater than zero.",
+                    "type": "integer"
+                },
+                "password": {
+                    "description": "Password is the repository password (KOPIA_PASSWORD). PasswordEnv, the\nname of an environment variable of the daemon holding it, may be used instead.",
+                    "type": "string"
+                },
+                "password_env": {
+                    "type": "string"
+                },
+                "repository_flags": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "repository_type": {
+                    "description": "RepositoryType and RepositoryFlags describe the repository to connect to\nwhen ConfigFile does not exist yet, e.g. \"filesystem\" with\n[\"--path=/var/lib/featherpanel/kopia\"], or \"s3\" with\n[\"--bucket=backups\", \"--endpoint=s3.example.com\"]. Every flag must start\nwith \"--\". Credentials belong in Env (AWS_SECRET_ACCESS_KEY, B2_KEY, ...).",
+                    "type": "string"
+                },
+                "retention": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/config.BackupRetention"
+                        }
+                    ],
+                    "description": "Retention is an optional keep policy set on every server directory. When\nit is not set, snapshots are pinned so kopia never expires them itself."
+                }
+            },
+            "type": "object"
+        },
+        "config.NetworkManagerConfiguration": {
+            "properties": {
+                "dns": {
+                    "$ref": "#/definitions/config.NetworkManagerDNSConfiguration"
+                },
+                "protected_ports": {
+                    "items": {
+                        "$ref": "#/definitions/config.NetworkPortReservation"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "config.NetworkManagerDNSConfiguration": {
+            "properties": {
+                "provider": {
+                    "type": "string"
+                },
+                "zone_id": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "config.NetworkPortReservation": {
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "owner": {
+                    "type": "string"
+                },
+                "port": {
+                    "type": "integer"
+                },
+                "protocol": {
+                    "default": "tcp",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "config.PBSBackups": {
+            "properties": {
+                "archive_name": {
+                    "default": "root.pxar",
+                    "description": "ArchiveName is the pxar archive name inside each snapshot (without path).\nDefaults to root.pxar so PBS file browser matches PVE CT backups (root.pxar.didx).",
+                    "type": "string"
+                },
+                "auth_id": {
+                    "type": "string"
+                },
+                "binary": {
+                    "default": "proxmox-backup-client",
+                    "description": "Binary is the proxmox-backup-client executable path/name.",
+                    "type": "string"
+                },
+                "change_detection_mode": {
+                    "default": "metadata",
+                    "description": "ChangeDetectionMode is passed to proxmox-backup-client (--change-detection-mode).\n\"metadata\" is recommended so unchanged files are not re-read when possible.",
+                    "type": "string"
+                },
+                "datastore": {
+                    "type": "string"
+                },
+                "enabled": {
+                    "default": false,
+                    "description": "Enabled marks this node as capable of using PBS as a backup destination.\nThe panel reads this via Wings config to choose adapter \"pbs\" automatically.",
+                    "type": "boolean"
+                },
+                "encryption_password": {
+                    "description": "EncryptionPassword unlocks KeyFile when set (PBS_ENCRYPTION_PASSWORD).",
+                    "type": "string"
+                },
+                "fingerprint": {
+                    "description": "Fingerprint is an optional TLS certificate pin (PBS_FINGERPRINT). Leave empty\nwhen the PBS cert is issued by a trusted CA (e.g. Let's Encrypt / ACME) —\nproxmox-backup-client does not require it then, and pinning breaks on renewal.\nSet only for self-signed or otherwise untrusted certificates.",
+                    "type": "string"
+                },
+                "keyfile": {
+                    "description": "KeyFile is an optional client-side encryption key file path.",
+                    "type": "string"
+                },
+                "namespace": {
+                    "default": "featherpanel",
+                    "description": "Namespace is the PBS namespace for FeatherPanel backups (default \"featherpanel\").",
+                    "type": "string"
+                },
+                "password": {
+                    "description": "Password is the PBS user password or API token secret (PBS_PASSWORD).",
+                    "type": "string"
+                },
+                "port": {
+                    "type": "integer"
+                },
+                "repository": {
+                    "description": "Repository is the PBS repository string, e.g.\n\"backup@pbs!token@pbs.example.com:datastore\".\nAlternative component fields below may be used instead.",
+                    "type": "string"
+                },
+                "server": {
+                    "description": "Server, Port, Datastore, and AuthID are optional alternatives to Repository.",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "config.ResticBackups": {
+            "properties": {
+                "auto_init": {
+                    "default": true,
+                    "description": "AutoInit initializes the repository when it does not exist yet.",
+                    "type": "boolean"
+                },
+                "binary": {
+                    "default": "restic",
+                    "description": "Binary is the restic executable path or name.",
+                    "type": "string"
+                },
+                "compression": {
+                    "default": "auto",
+                    "description": "Compression is passed as --compression (auto, off or max).",
+                    "type": "string"
+                },
+                "enabled": {
+                    "default": false,
+                    "description": "Enabled marks this node as able to use restic as a backup destination.",
+                    "type": "boolean"
+                },
+                "env": {
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "description": "Env holds extra environment variables for restic, such as\nAWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, B2_ACCOUNT_ID or B2_ACCOUNT_KEY.",
+                    "type": "object"
+                },
+                "host": {
+                    "default": "featherwings",
+                    "description": "Host is the host name stored with each snapshot (--host).",
+                    "type": "string"
+                },
+                "pack_size": {
+                    "description": "PackSize is passed as --pack-size (MiB) when greater than zero.",
+                    "type": "integer"
+                },
+                "password": {
+                    "description": "Password is the repository password (RESTIC_PASSWORD). PasswordFile\n(RESTIC_PASSWORD_FILE) or PasswordEnv, the name of an environment variable\nof the daemon holding the password, may be used instead.",
+                    "type": "string"
+                },
+                "password_env": {
+                    "type": "string"
+                },
+                "password_file": {
+                    "type": "string"
+                },
+                "prune": {
+                    "default": false,
+                    "description": "Prune removes unreferenced data when snapshots are forgotten.",
+                    "type": "boolean"
+                },
+                "read_concurrency": {
+                    "description": "ReadConcurrency is passed as --read-concurrency when greater than zero.",
+                    "type": "integer"
+                },
+                "repository": {
+                    "description": "Repository is the restic repository, for example \"/var/lib/featherpanel/restic\",\n\"s3:s3.amazonaws.com/bucket/path\", \"b2:bucket:path\", \"sftp:user@host:/path\"\nor \"rclone:remote:path\". It is passed as RESTIC_REPOSITORY.",
+                    "type": "string"
+                },
+                "retention": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/config.BackupRetention"
+                        }
+                    ],
+                    "description": "Retention is an optional keep policy applied per server after each backup."
+                }
+            },
+            "type": "object"
+        },
+        "config.SftpConfiguration": {
+            "properties": {
+                "allowConsoleShell": {
+                    "default": false,
+                    "description": "AllowConsoleShell permits interactive SSH (shell/PTY) access to the game console for anyone\nwho successfully authenticates on this listener. When false, the panel must include\n\"control.console\" in SFTP validation permissions (file-only subusers cannot open a shell).",
+                    "type": "boolean"
+                },
+                "bind_address": {
+                    "default": "0.0.0.0",
+                    "description": "The bind address of the SFTP server.",
+                    "type": "string"
+                },
+                "bind_port": {
+                    "default": 2022,
+                    "description": "The bind port of the SFTP server.",
+                    "type": "integer"
+                },
+                "keyOnly": {
+                    "default": false,
+                    "description": "If set to true users won't be able to login using their password.",
+                    "type": "boolean"
+                },
+                "readOnly": {
+                    "default": false,
+                    "description": "If set to true, no write actions will be allowed on the SFTP server.",
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "config.StoragePoolConfiguration": {
+            "properties": {
+                "enabled": {
+                    "default": false,
+                    "description": "Enabled signals that this node shares a common data volume with other nodes.",
+                    "type": "boolean"
+                },
+                "poolName": {
+                    "description": "PoolName is a per-node identifier used to compare shared storage pool membership across nodes.",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "config.SystemConfiguration": {
+            "properties": {
+                "activitySendCount": {
+                    "default": 100,
+                    "description": "ActivitySendCount is the number of activity events to send per batch.",
+                    "type": "integer"
+                },
+                "activitySendInterval": {
+                    "default": 60,
+                    "description": "ActivitySendInterval is the amount of time that should ellapse between aggregated server activity\nbeing sent to the Panel. By default this will send activity collected over the last minute. Keep\nin mind that only a fixed number of activity log entries, defined by ActivitySendCount, will be sent\nin each run.",
+                    "type": "integer"
+                },
+                "allocation_firewall": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/config.AllocationFirewallConfiguration"
+                        }
+                    ],
+                    "description": "AllocationFirewall accepts the ports allocated to the servers on this node\nin the host firewall. Off by default."
+                },
+                "backups": {
+                    "$ref": "#/definitions/config.Backups"
+                },
+                "checkPermissionsOnBoot": {
+                    "default": true,
+                    "description": "If set to true, file ownership for a server will be synced to the Wings user when the\nprocess is booted (recursive chown). On large trees this can still take noticeable time;\nchown is skipped for files that already match the configured uid/gid. Set false if external\ntools do not modify ownership, or use a dedicated repair action when needed.",
+                    "type": "boolean"
+                },
+                "check_install_exit_code": {
+                    "default": false,
+                    "description": "CheckInstallExitCode marks a server installation as failed when the install\nscript exits with a non-zero code, or the container wait reports an error.\nIt is disabled by default to keep the historic behaviour, where every\ninstallation that ran to completion was reported to the Panel as successful.",
+                    "type": "boolean"
+                },
+                "crashActivityLogLines": {
+                    "default": 2,
+                    "description": "The ammount of lines the activity logs should log on server crash",
+                    "type": "integer"
+                },
+                "crashDetection": {
+                    "$ref": "#/definitions/config.CrashDetection"
+                },
+                "diskCheckInterval": {
+                    "default": 150,
+                    "description": "The amount of time in seconds that can elapse before a server's disk space calculation is\nconsidered stale and a re-check should occur. DANGER: setting this value too low can seriously\nimpact system performance and cause massive I/O bottlenecks and high CPU usage for the Wings\nprocess.\n\nSet to 0 to disable disk checking entirely. This will always return 0 for the disk space used\nby a server and should only be set in extreme scenarios where performance is critical and\ndisk usage is not a concern.",
+                    "type": "integer"
+                },
+                "enableLogRotate": {
+                    "default": true,
+                    "description": "If set to false Wings will not attempt to write a log rotate configuration to the disk\nwhen it boots and one is not detected.",
+                    "type": "boolean"
+                },
+                "fastDL": {
+                    "$ref": "#/definitions/config.FastDLConfiguration"
+                },
+                "fileCollaboration": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/config.FileCollaboration"
+                        }
+                    ],
+                    "description": "FileCollaboration controls real-time collaborative file editing over the\nserver websocket (Yjs CRDT), compatible with Calagopus-style clients."
+                },
+                "fileHistory": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/config.FileHistory"
+                        }
+                    ],
+                    "description": "FileHistory controls Calagopus-compatible file revision snapshots."
+                },
+                "hostTerminal": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/config.HostTerminalConfiguration"
+                        }
+                    ],
+                    "description": "HostTerminal controls interactive shell access to the host over websockets."
+                },
+                "machineID": {
+                    "description": "MachineID controls the mounting of a generated ` + "\x60" + `/etc/machine-id` + "\x60" + ` file into containers started by Wings.",
+                    "properties": {
+                        "directory": {
+                            "default": "/run/wings/machine-id",
+                            "description": "Directory is the directory on disk where the generated machine-id files will be stored.\nThis directory may be temporary as it will be re-created whenever Wings is started.\n\nThis path **WILL** be both written to by Wings and mounted into containers created by\nWings. If you are running Wings itself in a container, this path will need to be mounted\ninto the Wings container as the exact path on the host, which should match the value\nspecified here. If you are using SELinux, you will need to make sure this file has the\ncorrect SELinux context in order for containers to use it.",
+                            "type": "string"
+                        },
+                        "enable": {
+                            "default": true,
+                            "description": "Enable controls whether a generated machine-id file should be mounted\ninto containers.\n\nBy default this option is enabled and Wings will mount an additional\nmachine-id file into containers.",
+                            "type": "boolean"
+                        }
+                    },
+                    "type": "object"
+                },
+                "network_manager": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/config.NetworkManagerConfiguration"
+                        }
+                    ],
+                    "description": "NetworkManager protects extra host listeners managed outside Wings."
+                },
+                "openatMode": {
+                    "default": "auto",
+                    "type": "string"
+                },
+                "quotas": {
+                    "description": "Quotas define is quota management is enabled on the Data directory",
+                    "properties": {
+                        "enabled": {
+                            "default": false,
+                            "type": "boolean"
+                        }
+                    },
+                    "type": "object"
+                },
+                "sftp": {
+                    "$ref": "#/definitions/config.SftpConfiguration"
+                },
+                "statusSyncInterval": {
+                    "default": 300,
+                    "description": "StatusSyncInterval is how often (in seconds) Wings re-reports each server's power state to the\nPanel. This keeps the Panel database accurate if a transition push was missed (daemon restart,\ntemporary Panel outage, etc). Set to 0 to disable. Defaults to 300 (5 minutes).",
+                    "type": "integer"
+                },
+                "timezone": {
+                    "description": "The timezone for this Wings instance. This is detected by Wings automatically if possible,\nand falls back to UTC if not able to be detected. If you need to set this manually, that\ncan also be done.\n\nThis timezone value is passed into all containers created by Wings.",
+                    "type": "string"
+                },
+                "transfers": {
+                    "$ref": "#/definitions/config.Transfers"
+                },
+                "updates": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/config.UpdateConfiguration"
+                        }
+                    ],
+                    "description": "Updates controls runtime update capabilities."
+                },
+                "user": {
+                    "description": "Definitions for the user that gets created to ensure that we can quickly access\nthis information without constantly having to do a system lookup.",
+                    "properties": {
+                        "gid": {
+                            "type": "integer"
+                        },
+                        "group_file": {
+                            "default": "/etc/featherpanel/group",
+                            "type": "string"
+                        },
+                        "mount_passwd": {
+                            "default": true,
+                            "description": "Passwd controls whether generated passwd and group files are mounted\nread-only in the container at /etc/passwd and /etc/group, so the\ncontainer user has a name and a group.",
+                            "type": "boolean"
+                        },
+                        "passwd_file": {
+                            "default": "/etc/featherpanel/passwd",
+                            "type": "string"
+                        },
+                        "rootless": {
+                            "description": "Rootless controls settings related to rootless container daemons.",
+                            "properties": {
+                                "containerGID": {
+                                    "default": 0,
+                                    "description": "ContainerGID controls the GID of the user inside the container.\nThis should likely be set to 0 so the container runs as the user\nrunning Wings.",
+                                    "type": "integer"
+                                },
+                                "containerUID": {
+                                    "default": 0,
+                                    "description": "ContainerUID controls the UID of the user inside the container.\nThis should likely be set to 0 so the container runs as the user\nrunning Wings.",
+                                    "type": "integer"
+                                },
+                                "enabled": {
+                                    "default": false,
+                                    "description": "Enabled controls whether rootless containers are enabled.",
+                                    "type": "boolean"
+                                }
+                            },
+                            "type": "object"
+                        },
+                        "uid": {
+                            "type": "integer"
+                        }
+                    },
+                    "type": "object"
+                },
+                "username": {
+                    "default": "featherpanel",
+                    "description": "The user that should own all of the server files, and be used for containers.",
+                    "type": "string"
+                },
+                "websocketLogCount": {
+                    "default": 150,
+                    "description": "The number of lines to send when a server connects to the websocket.",
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "config.Transfers": {
+            "properties": {
+                "downloadLimit": {
+                    "default": 0,
+                    "description": "DownloadLimit imposes a Network I/O read limit when downloading a transfer archive.\n\nIf the value is less than 1, the write speed is unlimited,\nif the value is greater than 0, the write speed is the value in MiB/s.\n\nDefaults to 0 (unlimited)",
+                    "type": "integer"
+                },
+                "performChecksumChecks": {
+                    "default": false,
+                    "description": "PerformChecksumChecks controls whether incoming transfer archives are validated\nagainst the provided SHA-256 checksum.\n\nIf set to false, the destination node will not enforce checksum verification –\nthe archive will be extracted as received and the checksum part (if present)\nis ignored. This can be useful for trusted networks or debugging, but reduces\nprotection against corrupted or tampered archives.\n\nDefaults to false; set to true to enforce checksum validation.",
+                    "type": "boolean"
+                },
+                "storagePool": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/config.StoragePoolConfiguration"
+                        }
+                    ],
+                    "description": "StoragePool configures whether this node participates in a shared storage pool."
+                }
+            },
+            "type": "object"
+        },
+        "config.UpdateConfiguration": {
+            "properties": {
+                "allowAPI": {
+                    "default": true,
+                    "description": "AllowAPI controls whether the HTTP API may invoke self-updates.",
+                    "type": "boolean"
+                },
+                "defaultSHA256": {
+                    "description": "DefaultSHA256 optionally provides a checksum for DefaultURL.",
+                    "type": "string"
+                },
+                "defaultURL": {
+                    "description": "DefaultURL, when set, is used as the fallback direct download source for URL based updates.",
+                    "type": "string"
+                },
+                "disableChecksum": {
+                    "default": false,
+                    "description": "DisableChecksum skips checksum verification for all self-updates.",
+                    "type": "boolean"
+                },
+                "enableURL": {
+                    "default": true,
+                    "description": "EnableURL controls whether URL driven self-updates are permitted.",
+                    "type": "boolean"
+                },
+                "gitHubBinaryTemplate": {
+                    "default": "wings_linux_{arch}",
+                    "description": "GitHubBinaryTemplate defines the asset name template (supports {arch} placeholder).",
+                    "type": "string"
+                },
+                "repoName": {
+                    "default": "featherwings",
+                    "description": "RepoName defines the default GitHub repository name used for self-updates.",
+                    "type": "string"
+                },
+                "repoOwner": {
+                    "default": "mythicalltd",
+                    "description": "RepoOwner defines the default GitHub repository owner used for self-updates.",
+                    "type": "string"
+                },
+                "restartCommand": {
+                    "default": "systemctl restart featherwings",
+                    "description": "RestartCommand, when set, is executed after a successful self-update.",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "downloader.Download": {
+            "properties": {
+                "identifier": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "environment.Allocations": {
+            "properties": {
+                "default": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/environment.DefaultAllocationMapping"
+                        }
+                    ],
+                    "description": "Defines the default allocation that should be used for this server. This is\nwhat will be used for {SERVER_IP} and {SERVER_PORT} when modifying configuration\nfiles or the startup arguments for a server."
+                },
+                "force_outgoing_ip": {
+                    "description": "ForceOutgoingIP causes a dedicated bridge network to be created for the\nserver with a special option, causing Docker to SNAT outgoing traffic to\nthe DefaultMapping's IP. This is important to servers which rely on external\nservices that check the IP of the server (Source Engine servers, for example).",
+                    "type": "boolean"
+                },
+                "mappings": {
+                    "additionalProperties": {
+                        "items": {
+                            "type": "integer"
+                        },
+                        "type": "array"
+                    },
+                    "description": "Mappings contains all the ports that should be assigned to a given server\nattached to the IP they correspond to.",
+                    "type": "object"
+                }
+            },
+            "type": "object"
+        },
+        "environment.DefaultAllocationMapping": {
+            "properties": {
+                "ip": {
+                    "type": "string"
+                },
+                "port": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "environment.Device": {
+            "properties": {
+                "cgroup_permissions": {
+                    "description": "CgroupPermissions is accepted as another name for Permissions.",
+                    "type": "string"
+                },
+                "container_path": {
+                    "description": "ContainerPath is where the device appears in the container. It defaults\nto HostPath when empty.",
+                    "type": "string"
+                },
+                "host_path": {
+                    "description": "HostPath is the device on the host, for example /dev/net/tun.",
+                    "type": "string"
+                },
+                "permissions": {
+                    "description": "Permissions are the cgroup permissions: any of \"r\" (read), \"w\" (write)\nand \"m\" (mknod). They default to \"rwm\" when empty.",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "environment.DiskIoStats": {
+            "properties": {
+                "read_bytes": {
+                    "type": "integer"
+                },
+                "write_bytes": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "environment.Limits": {
+            "properties": {
+                "cpu_limit": {
+                    "description": "The percentage of CPU that this instance is allowed to consume relative to\nthe host. A value of 200% represents complete utilization of two cores. This\nshould be a value between 1 and THREAD_COUNT * 100.",
+                    "type": "integer"
+                },
+                "disk_space": {
+                    "description": "The amount of disk space in mebibytes that a server is allowed to use.",
+                    "type": "integer"
+                },
+                "io_weight": {
+                    "description": "The relative weight for IO operations in a container. This is relative to other\ncontainers on the system and should be a value between 10 and 1000.",
+                    "type": "integer"
+                },
+                "memory_limit": {
+                    "description": "The total amount of memory in mebibytes that this server is allowed to\nuse on the host system.",
+                    "type": "integer"
+                },
+                "oom_killer": {
+                    "type": "boolean"
+                },
+                "swap": {
+                    "description": "The amount of additional swap space to be provided to a container instance.",
+                    "type": "integer"
+                },
+                "threads": {
+                    "description": "Sets which CPU threads can be used by the docker instance.",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "environment.NetworkStats": {
+            "properties": {
+                "rx_bytes": {
+                    "type": "integer"
+                },
+                "tx_bytes": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "environment.Variables": {
+            "additionalProperties": true,
+            "type": "object"
+        },
+        "filesystem.LinesResult": {
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "end_line": {
+                    "type": "integer"
+                },
+                "eof": {
+                    "type": "boolean"
+                },
+                "start_line": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "filesystem.Stat": {
+            "properties": {
+                "mimetype": {
+                    "type": "string"
+                },
+                "ufs.FileInfo": {}
+            },
+            "type": "object"
+        },
+        "image.DeleteResponse": {
+            "properties": {
+                "Deleted": {
+                    "description": "The image ID of an image that was deleted",
+                    "type": "string"
+                },
+                "Untagged": {
+                    "description": "The image ID of an image that was untagged",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "installer.ServerDetails": {
+            "properties": {
+                "start_on_completion": {
+                    "type": "boolean"
+                },
+                "uuid": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "models.FirewallRule": {
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "priority": {
+                    "description": "Priority determines the order rules are applied (lower number = higher priority)",
+                    "type": "integer"
+                },
+                "protocol": {
+                    "description": "Protocol (tcp/udp/both) - defaults to tcp",
+                    "type": "string"
+                },
+                "remote_ip": {
+                    "description": "Remote IP address (CIDR notation supported, e.g., \"192.168.1.1/32\" or \"192.168.1.0/24\")",
+                    "type": "string"
+                },
+                "server_port": {
+                    "description": "Server port this rule applies to",
+                    "type": "integer"
+                },
+                "server_uuid": {
+                    "description": "Server UUID that this rule applies to",
+                    "type": "string"
+                },
+                "type": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.FirewallRuleType"
+                        }
+                    ],
+                    "description": "Type of rule: \"allow\" or \"block\""
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "models.FirewallRuleType": {
+            "enum": [
+                "allow",
+                "block"
+            ],
+            "type": "string",
+            "x-enum-varnames": [
+                "FirewallRuleTypeAllow",
+                "FirewallRuleTypeBlock"
+            ]
+        },
+        "networkmanager.Change": {
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "after": {
+                    "type": "string"
+                },
+                "before": {
+                    "type": "string"
+                },
+                "resource": {
+                    "type": "string"
+                },
+                "risk": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.Contract": {
+            "properties": {
+                "endpoints": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.Endpoint"
+                    },
+                    "type": "array"
+                },
+                "failover_groups": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.ManagedFailoverGroup"
+                    },
+                    "type": "array"
+                },
+                "featherproxy_topology": {
+                    "type": "object"
+                },
+                "managed_addresses": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.ManagedAddress"
+                    },
+                    "type": "array"
+                },
+                "managed_dns_records": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.ManagedDNSRecord"
+                    },
+                    "type": "array"
+                },
+                "managed_docker_attachments": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.ManagedDockerAttachment"
+                    },
+                    "type": "array"
+                },
+                "managed_docker_networks": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.ManagedDockerNetwork"
+                    },
+                    "type": "array"
+                },
+                "managed_firewall_rules": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.ManagedFirewallRule"
+                    },
+                    "type": "array"
+                },
+                "managed_forwarding": {
+                    "$ref": "#/definitions/networkmanager.ManagedForwardingPolicy"
+                },
+                "managed_links": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.ManagedLink"
+                    },
+                    "type": "array"
+                },
+                "managed_nat_rules": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.ManagedNATRule"
+                    },
+                    "type": "array"
+                },
+                "managed_routes": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.ManagedRoute"
+                    },
+                    "type": "array"
+                },
+                "managed_rules": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.ManagedRule"
+                    },
+                    "type": "array"
+                },
+                "managed_snat_rules": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.ManagedSNATRule"
+                    },
+                    "type": "array"
+                },
+                "reservations": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.Reservation"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.DockerNetwork": {
+            "properties": {
+                "attachable": {
+                    "type": "boolean"
+                },
+                "driver": {
+                    "type": "string"
+                },
+                "gateways": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "internal": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "scope": {
+                    "type": "string"
+                },
+                "subnets": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.DriverHealthStatus": {
+            "properties": {
+                "driver": {
+                    "type": "string"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "healthy": {
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.DriverPlan": {
+            "properties": {
+                "changes": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.Change"
+                    },
+                    "type": "array"
+                },
+                "driver": {
+                    "type": "string"
+                },
+                "opaque": {
+                    "type": "object"
+                },
+                "warnings": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.Endpoint": {
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "public": {
+                    "$ref": "#/definitions/networkmanager.EndpointIdentity"
+                },
+                "target_address": {
+                    "type": "string"
+                },
+                "target_port": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.EndpointIdentity": {
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "port": {
+                    "type": "integer"
+                },
+                "protocol": {
+                    "$ref": "#/definitions/networkmanager.Protocol"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.FailoverStatus": {
+            "properties": {
+                "active_route_id": {
+                    "type": "string"
+                },
+                "backup_available": {
+                    "type": "boolean"
+                },
+                "backup_latency_millis": {
+                    "type": "number"
+                },
+                "backup_loss_percent": {
+                    "type": "number"
+                },
+                "consecutive_primary_failures": {
+                    "type": "integer"
+                },
+                "consecutive_primary_recoveries": {
+                    "type": "integer"
+                },
+                "group_id": {
+                    "type": "string"
+                },
+                "last_checked": {
+                    "type": "string"
+                },
+                "last_error": {
+                    "type": "string"
+                },
+                "primary_available": {
+                    "type": "boolean"
+                },
+                "primary_latency_millis": {
+                    "type": "number"
+                },
+                "primary_loss_percent": {
+                    "type": "number"
+                },
+                "switched": {
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.FeatherProxySnapshot": {
+            "properties": {
+                "available": {
+                    "type": "boolean"
+                },
+                "capabilities": {
+                    "additionalProperties": {
+                        "type": "boolean"
+                    },
+                    "type": "object"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "listen_port": {
+                    "type": "integer"
+                },
+                "networks": {
+                    "type": "object"
+                },
+                "node_id": {
+                    "type": "string"
+                },
+                "peers": {
+                    "type": "object"
+                },
+                "public_key": {
+                    "type": "string"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "topology": {
+                    "type": "object"
+                },
+                "version": {
+                    "type": "string"
+                },
+                "wireguard_mode": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.FirewallSnapshot": {
+            "properties": {
+                "docker_available": {
+                    "type": "boolean"
+                },
+                "firewalld_active": {
+                    "type": "boolean"
+                },
+                "iptables_variant": {
+                    "type": "string"
+                },
+                "ipv4_forwarding": {
+                    "type": "boolean"
+                },
+                "ipv4_forwarding_known": {
+                    "type": "boolean"
+                },
+                "ipv6_forwarding": {
+                    "type": "boolean"
+                },
+                "ipv6_forwarding_known": {
+                    "type": "boolean"
+                },
+                "ipv6_iptables_variant": {
+                    "type": "string"
+                },
+                "nftables_available": {
+                    "type": "boolean"
+                },
+                "ufw_active": {
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.HostSnapshot": {
+            "properties": {
+                "arch": {
+                    "type": "string"
+                },
+                "captured_at": {
+                    "type": "string"
+                },
+                "docker_networks": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.DockerNetwork"
+                    },
+                    "type": "array"
+                },
+                "featherproxy": {
+                    "$ref": "#/definitions/networkmanager.FeatherProxySnapshot"
+                },
+                "firewall": {
+                    "$ref": "#/definitions/networkmanager.FirewallSnapshot"
+                },
+                "hostname": {
+                    "type": "string"
+                },
+                "interfaces": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.Interface"
+                    },
+                    "type": "array"
+                },
+                "listener_inventory_complete": {
+                    "type": "boolean"
+                },
+                "listeners": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.Listener"
+                    },
+                    "type": "array"
+                },
+                "os": {
+                    "type": "string"
+                },
+                "routes": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.Route"
+                    },
+                    "type": "array"
+                },
+                "rules": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.RoutingRule"
+                    },
+                    "type": "array"
+                },
+                "tools": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.Tool"
+                    },
+                    "type": "array"
+                },
+                "warnings": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.Interface": {
+            "properties": {
+                "addresses": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "flags": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "index": {
+                    "type": "integer"
+                },
+                "link_type": {
+                    "type": "string"
+                },
+                "master": {
+                    "type": "string"
+                },
+                "mtu": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "oper_state": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.Listener": {
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "interface": {
+                    "type": "string"
+                },
+                "port": {
+                    "type": "integer"
+                },
+                "protocol": {
+                    "$ref": "#/definitions/networkmanager.Protocol"
+                },
+                "state": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.ManagedAddress": {
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "link_id": {
+                    "type": "string"
+                },
+                "prefix": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.ManagedDNSRecord": {
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "proxied": {
+                    "type": "boolean"
+                },
+                "ttl": {
+                    "type": "integer"
+                },
+                "type": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.ManagedDockerAttachment": {
+            "properties": {
+                "container_id": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "ipv4": {
+                    "type": "string"
+                },
+                "ipv6": {
+                    "type": "string"
+                },
+                "network_id": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.ManagedDockerIPAMConfig": {
+            "properties": {
+                "gateway": {
+                    "type": "string"
+                },
+                "ip_range": {
+                    "type": "string"
+                },
+                "subnet": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.ManagedDockerNetwork": {
+            "properties": {
+                "attachable": {
+                    "type": "boolean"
+                },
+                "driver": {
+                    "type": "string"
+                },
+                "enable_ipv6": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "internal": {
+                    "type": "boolean"
+                },
+                "ipam": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.ManagedDockerIPAMConfig"
+                    },
+                    "type": "array"
+                },
+                "ipam_driver": {
+                    "type": "string"
+                },
+                "ipam_options": {
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "type": "object"
+                },
+                "labels": {
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "type": "object"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "options": {
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "type": "object"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.ManagedFailoverGroup": {
+            "properties": {
+                "active_route_id": {
+                    "type": "string"
+                },
+                "backup_route_id": {
+                    "type": "string"
+                },
+                "failure_threshold": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "interval_seconds": {
+                    "type": "integer"
+                },
+                "max_latency_millis": {
+                    "type": "integer"
+                },
+                "max_loss_percent": {
+                    "type": "integer"
+                },
+                "preferred_metric": {
+                    "type": "integer"
+                },
+                "primary_route_id": {
+                    "type": "string"
+                },
+                "probe_count": {
+                    "type": "integer"
+                },
+                "probe_target": {
+                    "type": "string"
+                },
+                "recovery_threshold": {
+                    "type": "integer"
+                },
+                "standby_metric": {
+                    "type": "integer"
+                },
+                "timeout_seconds": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.ManagedFirewallRule": {
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "destination": {
+                    "type": "string"
+                },
+                "destination_port": {
+                    "type": "integer"
+                },
+                "direction": {
+                    "type": "string"
+                },
+                "family": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "input_interface": {
+                    "type": "string"
+                },
+                "output_interface": {
+                    "type": "string"
+                },
+                "priority": {
+                    "type": "integer"
+                },
+                "protocol": {
+                    "$ref": "#/definitions/networkmanager.Protocol"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "source_port": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.ManagedForwardingPolicy": {
+            "properties": {
+                "ipv4": {
+                    "type": "boolean"
+                },
+                "ipv6": {
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.ManagedLink": {
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "mtu": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "parent": {
+                    "type": "string"
+                },
+                "up": {
+                    "type": "boolean"
+                },
+                "vlan_id": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.ManagedNATRule": {
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "input_interface": {
+                    "type": "string"
+                },
+                "protocol": {
+                    "$ref": "#/definitions/networkmanager.Protocol"
+                },
+                "public_address": {
+                    "type": "string"
+                },
+                "public_port": {
+                    "type": "integer"
+                },
+                "target_address": {
+                    "type": "string"
+                },
+                "target_port": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.ManagedRoute": {
+            "properties": {
+                "destination": {
+                    "type": "string"
+                },
+                "device": {
+                    "type": "string"
+                },
+                "gateway": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "metric": {
+                    "type": "integer"
+                },
+                "table": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.ManagedRule": {
+            "properties": {
+                "destination": {
+                    "type": "string"
+                },
+                "family": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "input_interface": {
+                    "type": "string"
+                },
+                "mark": {
+                    "type": "integer"
+                },
+                "mark_mask": {
+                    "type": "integer"
+                },
+                "output_interface": {
+                    "type": "string"
+                },
+                "priority": {
+                    "type": "integer"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "table": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.ManagedSNATRule": {
+            "properties": {
+                "destination": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "output_interface": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "to_address": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.PortConflict": {
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "owner": {
+                    "type": "string"
+                },
+                "port": {
+                    "type": "integer"
+                },
+                "protected_port": {
+                    "type": "string"
+                },
+                "protocol": {
+                    "$ref": "#/definitions/networkmanager.Protocol"
+                },
+                "server_id": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.PreparedTransaction": {
+            "properties": {
+                "changes": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.Change"
+                    },
+                    "type": "array"
+                },
+                "desired": {
+                    "$ref": "#/definitions/networkmanager.Contract"
+                },
+                "drivers": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.DriverPlan"
+                    },
+                    "type": "array"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "previous": {
+                    "$ref": "#/definitions/networkmanager.Contract"
+                },
+                "warnings": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.Protocol": {
+            "enum": [
+                "tcp",
+                "udp"
+            ],
+            "type": "string",
+            "x-enum-varnames": [
+                "ProtocolTCP",
+                "ProtocolUDP"
+            ]
+        },
+        "networkmanager.Reservation": {
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "owner": {
+                    "type": "string"
+                },
+                "port": {
+                    "type": "integer"
+                },
+                "protocol": {
+                    "$ref": "#/definitions/networkmanager.Protocol"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.Route": {
+            "properties": {
+                "destination": {
+                    "type": "string"
+                },
+                "device": {
+                    "type": "string"
+                },
+                "family": {
+                    "type": "string"
+                },
+                "gateway": {
+                    "type": "string"
+                },
+                "metric": {
+                    "type": "integer"
+                },
+                "protocol": {
+                    "type": "string"
+                },
+                "scope": {
+                    "type": "string"
+                },
+                "table": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.RoutingRule": {
+            "properties": {
+                "destination": {
+                    "type": "string"
+                },
+                "family": {
+                    "type": "string"
+                },
+                "firewall_mark": {
+                    "type": "string"
+                },
+                "firewall_mark_mask": {
+                    "type": "string"
+                },
+                "input_interface": {
+                    "type": "string"
+                },
+                "inverted": {
+                    "type": "boolean"
+                },
+                "output_interface": {
+                    "type": "string"
+                },
+                "priority": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "table": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.Status": {
+            "properties": {
+                "allocation_conflicts": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.PortConflict"
+                    },
+                    "type": "array"
+                },
+                "allocation_firewall": {
+                    "$ref": "#/definitions/allocfw.Status"
+                },
+                "contract": {
+                    "$ref": "#/definitions/networkmanager.Contract"
+                },
+                "discovery_read_only": {
+                    "type": "boolean"
+                },
+                "driver_health": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.DriverHealthStatus"
+                    },
+                    "type": "array"
+                },
+                "failover_groups": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.FailoverStatus"
+                    },
+                    "type": "array"
+                },
+                "host": {
+                    "$ref": "#/definitions/networkmanager.HostSnapshot"
+                },
+                "protected_ports": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.Reservation"
+                    },
+                    "type": "array"
+                },
+                "ready": {
+                    "type": "boolean"
+                },
+                "recovery_pending": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.TransactionRecoveryStatus"
+                    },
+                    "type": "array"
+                },
+                "warnings": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.Tool": {
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "path": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.TransactionRecord": {
+            "properties": {
+                "completed_at": {
+                    "type": "string"
+                },
+                "desired": {
+                    "$ref": "#/definitions/networkmanager.Contract"
+                },
+                "driver_plans": {
+                    "items": {
+                        "$ref": "#/definitions/networkmanager.DriverPlan"
+                    },
+                    "type": "array"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "phase": {
+                    "type": "string"
+                },
+                "previous": {
+                    "$ref": "#/definitions/networkmanager.Contract"
+                },
+                "result": {
+                    "$ref": "#/definitions/networkmanager.TransactionResult"
+                },
+                "rollback_of_transaction_id": {
+                    "type": "string"
+                },
+                "started_at": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.TransactionRecoveryStatus": {
+            "properties": {
+                "error": {
+                    "type": "string"
+                },
+                "phase": {
+                    "type": "string"
+                },
+                "started_at": {
+                    "type": "string"
+                },
+                "transaction_id": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "networkmanager.TransactionResult": {
+            "properties": {
+                "applied_drivers": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "committed": {
+                    "type": "boolean"
+                },
+                "revision": {
+                    "type": "integer"
+                },
+                "rollback_errors": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "rolled_back_drivers": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "transaction_id": {
+                    "type": "string"
+                },
+                "warnings": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "nodebackup.Info": {
+            "properties": {
+                "bytes": {
+                    "type": "integer"
+                },
+                "checksum": {
+                    "type": "string"
+                },
+                "completed_at": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "filename": {
+                    "type": "string"
+                },
+                "migration": {
+                    "type": "boolean"
+                },
+                "mode": {
+                    "$ref": "#/definitions/nodebackup.Mode"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "uuid": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "nodebackup.Mode": {
+            "enum": [
+                "user_backups_only",
+                "full",
+                "volumes"
+            ],
+            "type": "string",
+            "x-enum-varnames": [
+                "ModeUserBackupsOnly",
+                "ModeFull",
+                "ModeVolumes"
+            ]
+        },
+        "router.ConfigPatchRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "restart": {
+                    "description": "Whether to restart wings after update",
+                    "type": "boolean"
+                },
+                "updates": {
+                    "additionalProperties": true,
+                    "description": "Map of dot-notation paths to values, e.g. {\"api.port\": 8080, \"system.root_directory\": \"/var/lib/featherpanel\"}",
+                    "type": "object"
+                }
+            },
+            "required": [
+                "updates"
+            ],
+            "type": "object"
+        },
+        "router.ConfigPutRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "content": {
+                    "description": "Raw YAML content - the entire config file",
+                    "type": "string"
+                },
+                "restart": {
+                    "description": "Whether to restart wings after update",
+                    "type": "boolean"
+                }
+            },
+            "required": [
+                "content"
+            ],
+            "type": "object"
+        },
+        "router.ConfigSchemaField": {
+            "properties": {
+                "default": {},
+                "description": {
+                    "type": "string"
+                },
+                "fields": {
+                    "description": "For nested structures",
+                    "items": {
+                        "$ref": "#/definitions/router.ConfigSchemaField"
+                    },
+                    "type": "array"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "required": {
+                    "type": "boolean"
+                },
+                "type": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.ConfigSchemaResponse": {
+            "properties": {
+                "fields": {
+                    "items": {
+                        "$ref": "#/definitions/router.ConfigSchemaField"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "router.ConfigUpdateResponse": {
+            "properties": {
+                "applied": {
+                    "type": "boolean"
+                },
+                "error_message": {
+                    "type": "string"
+                },
+                "restarted": {
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "router.DockerPruneReport": {
+            "properties": {
+                "imagesDeleted": {
+                    "items": {
+                        "$ref": "#/definitions/image.DeleteResponse"
+                    },
+                    "type": "array"
+                },
+                "spaceReclaimed": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "router.ErrorResponse": {
+            "properties": {
+                "error": {
+                    "type": "string"
+                },
+                "request_id": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.FastDLConfigResponse": {
+            "properties": {
+                "command": {
+                    "description": "Command is a helper string showing how to use the FastDL URL\nin a typical Source-engine based game (e.g. CS:GO, CS2, TF2).\nPanels can display this directly to the user.",
+                    "type": "string"
+                },
+                "directory": {
+                    "type": "string"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "url": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.FileOperationAcceptedResponse": {
+            "properties": {
+                "identifier": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.FirewallRuleRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "priority": {
+                    "maximum": 10000,
+                    "minimum": 0,
+                    "type": "integer"
+                },
+                "protocol": {
+                    "enum": [
+                        "tcp",
+                        "udp"
+                    ],
+                    "type": "string"
+                },
+                "remote_ip": {
+                    "type": "string"
+                },
+                "server_port": {
+                    "maximum": 65535,
+                    "minimum": 1,
+                    "type": "integer"
+                },
+                "type": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.FirewallRuleType"
+                        }
+                    ],
+                    "enum": [
+                        "allow",
+                        "block"
+                    ]
+                }
+            },
+            "required": [
+                "remote_ip",
+                "server_port",
+                "type"
+            ],
+            "type": "object"
+        },
+        "router.FirewallRuleResponse": {
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/models.FirewallRule"
+                }
+            },
+            "type": "object"
+        },
+        "router.FirewallRulesListResponse": {
+            "properties": {
+                "data": {
+                    "items": {
+                        "$ref": "#/definitions/models.FirewallRule"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "router.HealthCheck": {
+            "properties": {
+                "critical": {
+                    "type": "boolean"
+                },
+                "duration_ms": {
+                    "type": "integer"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.HealthResponse": {
+            "properties": {
+                "checks": {
+                    "additionalProperties": {
+                        "$ref": "#/definitions/router.HealthCheck"
+                    },
+                    "type": "object"
+                },
+                "status": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.ModuleConfigRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "config": {}
+            },
+            "required": [
+                "config"
+            ],
+            "type": "object"
+        },
+        "router.ModuleInfo": {
+            "properties": {
+                "config": {},
+                "description": {
+                    "type": "string"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "name": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.ModuleListResponse": {
+            "properties": {
+                "data": {
+                    "items": {
+                        "$ref": "#/definitions/router.ModuleInfo"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "router.PermissionsInvalidateRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "as_of": {
+                    "type": "integer"
+                },
+                "revoke_credentials": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "revoke_users": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "servers": {
+                    "description": "Accepts the string \"all\" or \"*\", an array of UUIDs, or an object with type \"all\" or \"uuids\" (the latter requires a uuids array). Swagger 2 has no native union keyword; x-anyOf documents the accepted alternatives.",
+                    "x-anyOf": [
+                        {
+                            "enum": [
+                                "all",
+                                "*"
+                            ],
+                            "type": "string"
+                        },
+                        {
+                            "items": {
+                                "format": "uuid",
+                                "type": "string"
+                            },
+                            "type": "array"
+                        },
+                        {
+                            "additionalProperties": false,
+                            "properties": {
+                                "type": {
+                                    "enum": [
+                                        "all"
+                                    ],
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "type"
+                            ],
+                            "type": "object"
+                        },
+                        {
+                            "additionalProperties": false,
+                            "properties": {
+                                "type": {
+                                    "enum": [
+                                        "uuids"
+                                    ],
+                                    "type": "string"
+                                },
+                                "uuids": {
+                                    "items": {
+                                        "format": "uuid",
+                                        "type": "string"
+                                    },
+                                    "type": "array"
+                                }
+                            },
+                            "required": [
+                                "type",
+                                "uuids"
+                            ],
+                            "type": "object"
+                        }
+                    ]
+                },
+                "users": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "router.RemoteDownloadAcceptedResponse": {
+            "properties": {
+                "identifier": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.RemoteShareAcceptedResponse": {
+            "properties": {
+                "identifier": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.SelfUpdateRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "disable_checksum": {
+                    "type": "boolean"
+                },
+                "force": {
+                    "type": "boolean"
+                },
+                "repo_name": {
+                    "type": "string"
+                },
+                "repo_owner": {
+                    "type": "string"
+                },
+                "sha256": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                },
+                "version": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.SelfUpdateResponse": {
+            "properties": {
+                "checksum_skipped": {
+                    "type": "boolean"
+                },
+                "current_version": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "restart_triggered": {
+                    "type": "boolean"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "target_version": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerArchiveExtractRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "destination": {
+                    "type": "string"
+                },
+                "entries": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "file": {
+                    "type": "string"
+                },
+                "ignored_files": {
+                    "description": "IgnoredFiles are the requesting user's ignored_files patterns. Matching\nentries are not extracted.",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "root": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerArchiveRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "extension": {
+                    "type": "string"
+                },
+                "files": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "foreground": {
+                    "type": "boolean"
+                },
+                "format": {
+                    "type": "string"
+                },
+                "ignored_files": {
+                    "description": "IgnoredFiles are the requesting user's ignored_files patterns. Matching\nentries are left out of the archive.",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "root": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerBackupCreateRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "adapter": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/backup.AdapterType"
+                        }
+                    ],
+                    "enum": [
+                        "wings",
+                        "s3",
+                        "pbs",
+                        "resumable",
+                        "restic",
+                        "kopia"
+                    ]
+                },
+                "ignore": {
+                    "type": "string"
+                },
+                "uuid": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "adapter",
+                "uuid"
+            ],
+            "type": "object"
+        },
+        "router.ServerBackupDescriptor": {
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "size": {
+                    "type": "integer"
+                },
+                "uuid": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerBackupListResponse": {
+            "properties": {
+                "data": {
+                    "items": {
+                        "$ref": "#/definitions/router.ServerBackupDescriptor"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerBackupRestoreRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "adapter": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/backup.AdapterType"
+                        }
+                    ],
+                    "enum": [
+                        "wings",
+                        "s3",
+                        "pbs",
+                        "resumable",
+                        "restic",
+                        "kopia"
+                    ]
+                },
+                "download_url": {
+                    "type": "string"
+                },
+                "headers": {
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "description": "Headers are optional request headers (e.g. a short-lived bearer token)\nsent when fetching download_url.",
+                    "type": "object"
+                },
+                "source_server": {
+                    "description": "SourceServer is the UUID of the server the backup was made of. It is only\nneeded when restoring a local or PBS backup of another server (for example\na backup kept after its server was deleted) onto this server. When empty,\nthe backup is looked up under this server, as before.",
+                    "type": "string"
+                },
+                "truncate_directory": {
+                    "type": "boolean"
+                }
+            },
+            "required": [
+                "adapter"
+            ],
+            "type": "object"
+        },
+        "router.ServerBandwidthResponse": {
+            "properties": {
+                "days": {
+                    "items": {
+                        "$ref": "#/definitions/bandwidth.Day"
+                    },
+                    "type": "array"
+                },
+                "from": {
+                    "type": "string"
+                },
+                "server": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/server.BandwidthStatus"
+                },
+                "timezone": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerChmodFile": {
+            "properties": {
+                "file": {
+                    "type": "string"
+                },
+                "mode": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerChmodRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "files": {
+                    "items": {
+                        "$ref": "#/definitions/router.ServerChmodFile"
+                    },
+                    "type": "array"
+                },
+                "root": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerCommandsRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "commands": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerCopyRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "location": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerCreateDirectoryRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "path": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerCreateSymlinkRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "link": {
+                    "type": "string"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "root": {
+                    "type": "string"
+                },
+                "target": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "link",
+                "target"
+            ],
+            "type": "object"
+        },
+        "router.ServerDecompressRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "file": {
+                    "type": "string"
+                },
+                "foreground": {
+                    "type": "boolean"
+                },
+                "ignored_files": {
+                    "description": "IgnoredFiles are the requesting user's ignored_files patterns. Matching\nentries are not extracted.",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "root": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerDeleteRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "files": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "permanent": {
+                    "type": "boolean"
+                },
+                "root": {
+                    "type": "string"
+                },
+                "trash": {
+                    "$ref": "#/definitions/router.TrashLimits"
+                },
+                "use_trash": {
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerDenyTokenRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "jtis": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerExecRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "command": {
+                    "type": "string"
+                },
+                "timeout_seconds": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerExecResponse": {
+            "properties": {
+                "duration_ms": {
+                    "type": "integer"
+                },
+                "exit_code": {
+                    "type": "integer"
+                },
+                "stderr": {
+                    "type": "string"
+                },
+                "stdout": {
+                    "type": "string"
+                },
+                "timed_out": {
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerFilesStatRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "files": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "root": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "files"
+            ],
+            "type": "object"
+        },
+        "router.ServerInstallLogResponse": {
+            "properties": {
+                "data": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerLogResponse": {
+            "properties": {
+                "data": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerPatchRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "file": {
+                    "type": "string"
+                },
+                "format": {
+                    "type": "string"
+                },
+                "root": {
+                    "type": "string"
+                },
+                "source": {
+                    "$ref": "#/definitions/router.ServerPatchSource"
+                },
+                "strip": {
+                    "type": "integer"
+                },
+                "user": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerPatchSource": {
+            "properties": {
+                "data": {
+                    "type": "string"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerPowerRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "wait_seconds": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerPullRemoteRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "directory": {
+                    "type": "string"
+                },
+                "file_name": {
+                    "type": "string"
+                },
+                "foreground": {
+                    "type": "boolean"
+                },
+                "root": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                },
+                "use_header": {
+                    "type": "boolean"
+                }
+            },
+            "required": [
+                "url"
+            ],
+            "type": "object"
+        },
+        "router.ServerPullStatusResponse": {
+            "properties": {
+                "downloads": {
+                    "items": {
+                        "$ref": "#/definitions/downloader.Download"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerRenameEntry": {
+            "properties": {
+                "from": {
+                    "type": "string"
+                },
+                "to": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerRenameRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "files": {
+                    "items": {
+                        "$ref": "#/definitions/router.ServerRenameEntry"
+                    },
+                    "type": "array"
+                },
+                "root": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerShareFileRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "background": {
+                    "type": "boolean"
+                },
+                "delete_key": {
+                    "type": "string"
+                },
+                "file": {
+                    "type": "string"
+                },
+                "foreground": {
+                    "type": "boolean"
+                },
+                "password": {
+                    "type": "string"
+                },
+                "token": {
+                    "type": "string"
+                },
+                "ttl_days": {
+                    "type": "integer"
+                }
+            },
+            "required": [
+                "file",
+                "ttl_days"
+            ],
+            "type": "object"
+        },
+        "router.ServerShareStatusResponse": {
+            "properties": {
+                "shares": {
+                    "items": {
+                        "$ref": "#/definitions/sharer.Job"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "router.ServerSqliteQueryRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "file": {
+                    "type": "string"
+                },
+                "query": {
+                    "type": "string"
+                },
+                "read_only": {
+                    "type": "boolean"
+                },
+                "rows": {
+                    "type": "integer"
+                }
+            },
+            "required": [
+                "file",
+                "query"
+            ],
+            "type": "object"
+        },
+        "router.ServerTransferRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "backups": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "server": {
+                    "$ref": "#/definitions/installer.ServerDetails"
+                },
+                "token": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "token",
+                "url"
+            ],
+            "type": "object"
+        },
+        "router.ServerWSPermissionsRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "user_permissions": {
+                    "items": {
+                        "properties": {
+                            "ignored_files": {
+                                "items": {
+                                    "type": "string"
+                                },
+                                "type": "array"
+                            },
+                            "permissions": {
+                                "items": {
+                                    "type": "string"
+                                },
+                                "type": "array"
+                            },
+                            "user": {
+                                "type": "string"
+                            }
+                        },
+                        "type": "object"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "router.SystemBackupDestinationsResponse": {
+            "properties": {
+                "default_adapter": {
+                    "type": "string"
+                },
+                "pbs": {
+                    "$ref": "#/definitions/router.SystemPBSBackupStatus"
+                },
+                "resumable": {
+                    "description": "Resumable is true when the \"resumable\" adapter (Drive, OneDrive,\nDropbox sessions opened by the panel) is supported.",
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "router.SystemBandwidthResponse": {
+            "properties": {
+                "from": {
+                    "type": "string"
+                },
+                "servers": {
+                    "additionalProperties": {
+                        "items": {
+                            "$ref": "#/definitions/bandwidth.Day"
+                        },
+                        "type": "array"
+                    },
+                    "type": "object"
+                },
+                "timezone": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.SystemPBSBackupStatus": {
+            "properties": {
+                "configured": {
+                    "type": "boolean"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "namespace": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.SystemSummaryResponse": {
+            "properties": {
+                "architecture": {
+                    "type": "string"
+                },
+                "cpu_count": {
+                    "type": "integer"
+                },
+                "features": {
+                    "additionalProperties": {
+                        "type": "boolean"
+                    },
+                    "description": "Features lists optional capabilities, e.g. resumable_backup_upload.",
+                    "type": "object"
+                },
+                "kernel_version": {
+                    "type": "string"
+                },
+                "os": {
+                    "type": "string"
+                },
+                "version": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.TrashLimits": {
+            "properties": {
+                "max_size_bytes": {
+                    "type": "integer"
+                },
+                "retention_days": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "router.hostCommandRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "command": {
+                    "type": "string"
+                },
+                "environment": {
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "type": "object"
+                },
+                "shell": {
+                    "type": "string"
+                },
+                "timeout_seconds": {
+                    "type": "integer"
+                },
+                "working_directory": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "command"
+            ],
+            "type": "object"
+        },
+        "router.hostCommandResponse": {
+            "properties": {
+                "duration_ms": {
+                    "type": "integer"
+                },
+                "exit_code": {
+                    "type": "integer"
+                },
+                "stderr": {
+                    "type": "string"
+                },
+                "stdout": {
+                    "type": "string"
+                },
+                "timed_out": {
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "router.networkManagerAllocationFirewallPlan": {
+            "properties": {
+                "backend": {
+                    "type": "string"
+                },
+                "changed": {
+                    "type": "boolean"
+                },
+                "desired_rules": {
+                    "type": "integer"
+                },
+                "dry_run": {
+                    "type": "boolean"
+                },
+                "effective_backend": {
+                    "type": "string"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "families": {
+                    "items": {
+                        "$ref": "#/definitions/allocfw.FamilyPlan"
+                    },
+                    "type": "array"
+                },
+                "frontends": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "in_sync": {
+                    "type": "boolean"
+                },
+                "notes": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "reason": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.networkManagerContractRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "approve_removals": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "contract": {
+                    "$ref": "#/definitions/networkmanager.Contract"
+                }
+            },
+            "type": "object"
+        },
+        "router.nodeBackupCreateRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "migration": {
+                    "type": "boolean"
+                },
+                "mode": {
+                    "type": "string"
+                },
+                "quiesce": {
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "router.nodeBackupRestoreRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "uuid": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "router.postUpdateConfigurationResponse": {
+            "properties": {
+                "applied": {
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "router.serverScheduleTriggerRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "force": {
+                    "description": "Force starts the run even when the online requirement or the\nconditions of the schedule are not met.",
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "router.serverSchedulesSwaggerRequest": {
+            "additionalProperties": false,
+            "properties": {
+                "schedules": {
+                    "items": {
+                        "additionalProperties": true,
+                        "type": "object"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "server.APIResponse": {
+            "properties": {
+                "configuration": {
+                    "$ref": "#/definitions/server.Configuration"
+                },
+                "is_suspended": {
+                    "type": "boolean"
+                },
+                "runtime": {
+                    "$ref": "#/definitions/server.RuntimeInfo"
+                },
+                "state": {
+                    "type": "string"
+                },
+                "utilization": {
+                    "$ref": "#/definitions/server.ResourceUsage"
+                }
+            },
+            "type": "object"
+        },
+        "server.AutoStartConfiguration": {
+            "properties": {
+                "delay": {
+                    "type": "integer"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "manually_stopped": {
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "server.BandwidthPeriodStatus": {
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "count": {
+                    "type": "string"
+                },
+                "counted_bytes": {
+                    "type": "integer"
+                },
+                "exceeded": {
+                    "type": "boolean"
+                },
+                "quota_bytes": {
+                    "type": "integer"
+                },
+                "rx_bytes": {
+                    "type": "integer"
+                },
+                "start": {
+                    "type": "string"
+                },
+                "tx_bytes": {
+                    "type": "integer"
+                },
+                "type": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "server.BandwidthRateStatus": {
+            "properties": {
+                "active": {
+                    "$ref": "#/definitions/bandwidth.Rates"
+                },
+                "active_mbit": {
+                    "type": "integer"
+                },
+                "configured": {
+                    "$ref": "#/definitions/bandwidth.Rates"
+                },
+                "configured_mbit": {
+                    "type": "integer"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "supported": {
+                    "description": "Supported is false when the host lacks the commands for speed limits. A\nhost that has them but cannot reach the namespace reports it in Error.",
+                    "type": "boolean"
+                },
+                "throttle_mbit": {
+                    "type": "integer"
+                },
+                "throttled": {
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
+        "server.BandwidthStatus": {
+            "properties": {
+                "configured": {
+                    "description": "Configured is false when the panel sent no bandwidth settings (older panels).",
+                    "type": "boolean"
+                },
+                "period": {
+                    "$ref": "#/definitions/server.BandwidthPeriodStatus"
+                },
+                "rate_limit": {
+                    "$ref": "#/definitions/server.BandwidthRateStatus"
+                }
+            },
+            "type": "object"
+        },
+        "server.Configuration": {
+            "properties": {
+                "allocations": {
+                    "$ref": "#/definitions/environment.Allocations"
+                },
+                "auto_start": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/server.AutoStartConfiguration"
+                        }
+                    ],
+                    "description": "AutoStart mirrors the panel setting \"Start after node reconnect\". It is nil when the\npanel does not send it (older panels), which keeps the previous restore on boot behavior."
+                },
+                "bandwidth": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/bandwidth.Config"
+                        }
+                    ],
+                    "description": "Bandwidth holds the speed limit and transfer quota for this server. It is nil\nwhen the panel does not send it (older panels): traffic is still counted, but\nnothing is limited."
+                },
+                "build": {
+                    "$ref": "#/definitions/environment.Limits"
+                },
+                "container": {
+                    "properties": {
+                        "image": {
+                            "description": "Defines the Docker image that will be used for this server",
+                            "type": "string"
+                        }
+                    },
+                    "type": "object"
+                },
+                "crash_detection_enabled": {
+                    "type": "boolean"
+                },
+                "crash_policy": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/server.CrashPolicy"
+                        }
+                    ],
+                    "description": "CrashPolicy overrides the node wide crash detection limits for this\nserver. It is nil when the Panel does not send it."
+                },
+                "devices": {
+                    "description": "Devices are host devices passed through to the container. Panels that\ndo not send them leave the container without extra devices.",
+                    "items": {
+                        "$ref": "#/definitions/environment.Device"
+                    },
+                    "type": "array"
+                },
+                "egg": {
+                    "$ref": "#/definitions/server.EggConfiguration"
+                },
+                "environment": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/environment.Variables"
+                        }
+                    ],
+                    "description": "An array of environment variables that should be passed along to the running\nserver process."
+                },
+                "fastdl": {
+                    "description": "FastDL configuration for this server",
+                    "properties": {
+                        "directory": {
+                            "description": "Directory is the relative path within the server directory to serve files from.\nIf empty, serves from the root of the server directory.\nExample: \"csgo\" would serve files from /var/lib/featherpanel/volumes/{uuid}/csgo/",
+                            "type": "string"
+                        },
+                        "enabled": {
+                            "default": false,
+                            "description": "Enabled controls whether FastDL is enabled for this server",
+                            "type": "boolean"
+                        }
+                    },
+                    "type": "object"
+                },
+                "file_trash": {
+                    "$ref": "#/definitions/server.FileTrashConfiguration"
+                },
+                "id": {
+                    "description": "Pid is the database id from the panel that is guaranteed to be unique.\nThis is used for filesystem quota project IDs.",
+                    "type": "integer"
+                },
+                "invocation": {
+                    "description": "The command that should be used when booting up the server instance.",
+                    "type": "string"
+                },
+                "labels": {
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "description": "Labels is a map of container labels that should be applied to the running server process.",
+                    "type": "object"
+                },
+                "meta": {
+                    "$ref": "#/definitions/server.ConfigurationMeta"
+                },
+                "mounts": {
+                    "items": {
+                        "$ref": "#/definitions/server.Mount"
+                    },
+                    "type": "array"
+                },
+                "skip_egg_scripts": {
+                    "description": "By default this is false, however if selected within the Panel while installing or re-installing a\nserver, specific installation scripts will be skipped for the server process.",
+                    "type": "boolean"
+                },
+                "suspended": {
+                    "description": "Whether or not the server is in a suspended state. Suspended servers cannot\nbe started or modified except in certain scenarios by an admin user.",
+                    "type": "boolean"
+                },
+                "uuid": {
+                    "description": "The unique identifier for the server that should be used when referencing\nit against the Panel API (and internally). This will be used when naming\ndocker containers as well as in log output.",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "server.ConfigurationMeta": {
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "server.CrashPolicy": {
+            "properties": {
+                "cooldown_seconds": {
+                    "description": "CooldownSeconds is the shortest time between two crashes for the second\none to still be restarted automatically. 0 always restarts.",
+                    "type": "integer"
+                },
+                "max_restarts": {
+                    "description": "MaxRestarts is how many automatic restarts are allowed (within\nWindowSeconds when it is set). 0 means unlimited.",
+                    "type": "integer"
+                },
+                "window_seconds": {
+                    "description": "WindowSeconds is how long restarts are counted for. After this long\nwithout a crash the counter starts again. 0 counts until the server is\nstarted by hand.",
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "server.EggConfiguration": {
+            "properties": {
+                "features": {
+                    "additionalProperties": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array"
+                    },
+                    "description": "Features is a map of feature identifiers to a list of console output strings\nthat should trigger a match (e.g., for things like EULA prompts).",
+                    "type": "object"
+                },
+                "file_denylist": {
+                    "description": "Maintains a list of files that are blacklisted for opening/editing/downloading\nor basically any type of access on the server by any user. This is NOT the same\nas a per-user denylist, this is defined at the Egg level.",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "id": {
+                    "description": "The internal UUID of the Egg on the Panel.",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "server.FileTrashConfiguration": {
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                },
+                "max_size_bytes": {
+                    "type": "integer"
+                },
+                "retention_days": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "server.Mount": {
+            "properties": {
+                "read_only": {
+                    "description": "Whether the directory is being mounted as read-only. It is up to the environment to\nhandle this value correctly and ensure security expectations are met with its usage.",
+                    "type": "boolean"
+                },
+                "source": {
+                    "description": "The directory from which the files will be read. In Docker environments this is the directory\nthat we're mounting into the container at the Target location.",
+                    "type": "string"
+                },
+                "target": {
+                    "description": "The target path on the system. This is \"/home/container\" for all server's Default mount\nbut in non-container environments you can likely ignore the target and just work with the\nsource.",
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "server.ResourceUsage": {
+            "properties": {
+                "cpu_absolute": {
+                    "description": "The absolute CPU usage is the amount of CPU used in relation to the entire system and\ndoes not take into account any limits on the server process itself.",
+                    "type": "number"
+                },
+                "disk_bytes": {
+                    "description": "The current disk space being used by the server. This value is not guaranteed to be accurate\nat all times. It is \"manually\" set whenever server.Proc() is called. This is kind of just a\nhacky solution for now to avoid passing events all over the place.",
+                    "type": "integer"
+                },
+                "disk_io": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/environment.DiskIoStats"
+                        }
+                    ],
+                    "description": "Cumulative disk I/O for the container (blkio / cgroup io.stat). Values\nare counters since container start; clients derive throughput from\ndeltas between readings, the same as the network counters."
+                },
+                "memory_bytes": {
+                    "description": "The total amount of memory, in bytes, that this server instance is consuming. This is\ncalculated slightly differently than just using the raw Memory field that the stats\nreturn from the container, so please check the code setting this value for how that\nis calculated.",
+                    "type": "integer"
+                },
+                "memory_limit_bytes": {
+                    "description": "The total amount of memory this container or resource can use. Inside Docker this is\ngoing to be higher than you'd expect because we're automatically allocating overhead\nabilities for the container, so it's not going to be a perfect match.",
+                    "type": "integer"
+                },
+                "network": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/environment.NetworkStats"
+                        }
+                    ],
+                    "description": "Current network transmit in \u0026 out for a container."
+                },
+                "state": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/system.AtomicString"
+                        }
+                    ],
+                    "description": "The current server status."
+                },
+                "uptime": {
+                    "description": "The current uptime of the container, in milliseconds.",
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "server.RuntimeInfo": {
+            "properties": {
+                "checked_at": {
+                    "type": "integer"
+                },
+                "healthy": {
+                    "type": "boolean"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "sharer.Job": {
+            "properties": {
+                "error": {
+                    "type": "string"
+                },
+                "file": {
+                    "type": "string"
+                },
+                "identifier": {
+                    "type": "string"
+                },
+                "progress": {
+                    "type": "number"
+                },
+                "result": {
+                    "$ref": "#/definitions/tempfiles.Result"
+                },
+                "status": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "system.AtomicString": {
+            "type": "object"
+        },
+        "system.DiskInfo": {
+            "properties": {
+                "device": {
+                    "type": "string"
+                },
+                "mountpoint": {
+                    "type": "string"
+                },
+                "tags": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "total_space": {
+                    "type": "integer"
+                },
+                "used_space": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "system.DockerCgroups": {
+            "properties": {
+                "driver": {
+                    "type": "string"
+                },
+                "version": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "system.DockerContainers": {
+            "properties": {
+                "paused": {
+                    "type": "integer"
+                },
+                "running": {
+                    "type": "integer"
+                },
+                "stopped": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "system.DockerDiskUsage": {
+            "properties": {
+                "build_cache_size": {
+                    "type": "integer"
+                },
+                "containers_size": {
+                    "type": "integer"
+                },
+                "images_active": {
+                    "type": "integer"
+                },
+                "images_size": {
+                    "type": "integer"
+                },
+                "images_total": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "system.DockerInformation": {
+            "properties": {
+                "cgroups": {
+                    "$ref": "#/definitions/system.DockerCgroups"
+                },
+                "containers": {
+                    "$ref": "#/definitions/system.DockerContainers"
+                },
+                "runc": {
+                    "$ref": "#/definitions/system.DockerRunc"
+                },
+                "storage": {
+                    "$ref": "#/definitions/system.DockerStorage"
+                },
+                "version": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "system.DockerRunc": {
+            "properties": {
+                "version": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "system.DockerStorage": {
+            "properties": {
+                "driver": {
+                    "type": "string"
+                },
+                "filesystem": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "system.Information": {
+            "properties": {
+                "docker": {
+                    "$ref": "#/definitions/system.DockerInformation"
+                },
+                "features": {
+                    "additionalProperties": {
+                        "type": "boolean"
+                    },
+                    "type": "object"
+                },
+                "system": {
+                    "$ref": "#/definitions/system.System"
+                },
+                "version": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "system.IpAddresses": {
+            "properties": {
+                "ip_addresses": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "system.System": {
+            "properties": {
+                "architecture": {
+                    "type": "string"
+                },
+                "cpu_threads": {
+                    "type": "integer"
+                },
+                "kernel_version": {
+                    "type": "string"
+                },
+                "memory_bytes": {
+                    "type": "integer"
+                },
+                "os": {
+                    "type": "string"
+                },
+                "os_type": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "system.Utilization": {
+            "properties": {
+                "cpu_percent": {
+                    "type": "number"
+                },
+                "disk_details": {
+                    "items": {
+                        "$ref": "#/definitions/system.DiskInfo"
+                    },
+                    "type": "array"
+                },
+                "disk_total": {
+                    "type": "integer"
+                },
+                "disk_used": {
+                    "type": "integer"
+                },
+                "load_average1": {
+                    "type": "number"
+                },
+                "load_average15": {
+                    "type": "number"
+                },
+                "load_average5": {
+                    "type": "number"
+                },
+                "memory_total": {
+                    "type": "integer"
+                },
+                "memory_used": {
+                    "type": "integer"
+                },
+                "swap_total": {
+                    "type": "integer"
+                },
+                "swap_used": {
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "tempfiles.Result": {
+            "properties": {
+                "delete_key": {
+                    "type": "string"
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "filename": {
+                    "type": "string"
+                },
+                "password_protected": {
+                    "type": "boolean"
+                },
+                "public_id": {
+                    "type": "string"
+                },
+                "size": {
+                    "type": "integer"
+                },
+                "url": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        }
+    },
+    "host": {{.Host}},
+    "info": {
+        "contact": {},
+        "description": {{escape .Description}},
+        "title": {{.Title}},
+        "version": {{.Version}}
+    },
+    "paths": {
+        "/api/backups/{server}/{backup}": {
+            "delete": {
+                "parameters": [
+                    {
+                        "description": "UUID of the server the backup was made of",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Backup identifier",
+                        "in": "path",
+                        "name": "backup",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "PBS snapshot path",
+                        "in": "query",
+                        "name": "snapshot",
+                        "type": "string"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Delete kept backup",
+                "tags": [
+                    "Backups"
+                ]
+            }
+        },
+        "/api/config": {
+            "get": {
+                "description": "Returns the complete wings configuration file as raw YAML with all comments preserved. Returns YAML format with proper Content-Type header.",
+                "produces": [
+                    "application/x-yaml",
+                    "text/yaml"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Raw YAML configuration file",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Get raw configuration",
+                "tags": [
+                    "Configuration"
+                ]
+            },
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "description": "Replaces the entire wings configuration file with new YAML content. All comments and formatting are preserved. Optionally restarts wings after update.",
+                "parameters": [
+                    {
+                        "description": "Full configuration file content",
+                        "in": "body",
+                        "name": "request",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ConfigPutRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.ConfigUpdateResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Replace entire configuration",
+                "tags": [
+                    "Configuration"
+                ]
+            }
+        },
+        "/api/config/patch": {
+            "patch": {
+                "consumes": [
+                    "application/json"
+                ],
+                "description": "Updates specific configuration values using dot notation (e.g., \"api.port\", \"system.root_directory\"). Preserves comments and other values.",
+                "parameters": [
+                    {
+                        "description": "Configuration patch request",
+                        "in": "body",
+                        "name": "request",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ConfigPatchRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.ConfigUpdateResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Patch configuration values",
+                "tags": [
+                    "Configuration"
+                ]
+            }
+        },
+        "/api/config/schema": {
+            "get": {
+                "description": "Returns a schema describing all configurable fields in the wings configuration, useful for building GUIs.",
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.ConfigSchemaResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Get configuration schema",
+                "tags": [
+                    "Configuration"
+                ]
+            }
+        },
+        "/api/diagnostics": {
+            "get": {
+                "description": "Returns plain-text diagnostics output by default. Use include_endpoints to append HTTP endpoint metadata and include_logs to attach recent logs. Provide format=url to upload the report and receive a shortened URL instead of the raw content.",
+                "parameters": [
+                    {
+                        "description": "Include endpoint metadata",
+                        "in": "query",
+                        "name": "include_endpoints",
+                        "type": "boolean"
+                    },
+                    {
+                        "description": "Include daemon logs",
+                        "in": "query",
+                        "name": "include_logs",
+                        "type": "boolean"
+                    },
+                    {
+                        "description": "Number of log lines",
+                        "in": "query",
+                        "maximum": 500,
+                        "minimum": 1,
+                        "name": "log_lines",
+                        "type": "integer"
+                    },
+                    {
+                        "description": "Response format",
+                        "enum": [
+                            "text",
+                            "url"
+                        ],
+                        "in": "query",
+                        "name": "format",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Override upload endpoint when format=url",
+                        "in": "query",
+                        "name": "upload_api_url",
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "text/plain",
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Plain-text diagnostics report. When format=url the response type is application/json with payload {\\\"url\\\":\\\"...\\\"}.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Generate diagnostics bundle",
+                "tags": [
+                    "System"
+                ]
+            }
+        },
+        "/api/featherproxy/{path}": {
+            "delete": {
+                "parameters": [
+                    {
+                        "description": "Agent route, for example servers/{uuid}",
+                        "in": "path",
+                        "name": "path",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Detach server from FeatherProxy private networks",
+                "tags": [
+                    "FeatherProxy"
+                ]
+            },
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Agent route, for example system, topology, peers, networks, proxies, or servers/{uuid}",
+                        "in": "path",
+                        "name": "path",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Read FeatherProxy agent state",
+                "tags": [
+                    "FeatherProxy"
+                ]
+            },
+            "post": {
+                "parameters": [
+                    {
+                        "description": "Agent route, for example servers/{uuid}/attach",
+                        "in": "path",
+                        "name": "path",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Attach server to FeatherProxy private networks",
+                "tags": [
+                    "FeatherProxy"
+                ]
+            },
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Agent route; must be topology",
+                        "in": "path",
+                        "name": "path",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Desired FeatherProxy topology object",
+                        "in": "body",
+                        "name": "topology",
+                        "required": true,
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    },
+                    {
+                        "collectionFormat": "multi",
+                        "description": "Explicitly approve removal of a topology identity; repeat once for each identity",
+                        "in": "query",
+                        "items": {
+                            "type": "string"
+                        },
+                        "name": "approve_removal",
+                        "type": "array"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "412": {
+                        "description": "Precondition Failed",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Update FeatherProxy topology",
+                "tags": [
+                    "FeatherProxy"
+                ]
+            }
+        },
+        "/api/firewall/allocations": {
+            "get": {
+                "description": "Shows the configured and detected backend, firewall managers found on the host, and for IPv4 and IPv6 whether the FEATHER-ALLOC chain and its jump from DOCKER-USER exist and match the allocations of the servers on this node. Inspecting the rules never changes them.",
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/allocfw.Status"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Allocation firewall status",
+                "tags": [
+                    "Firewall"
+                ]
+            }
+        },
+        "/api/firewall/allocations/reconcile": {
+            "post": {
+                "description": "Rewrites the FEATHER-ALLOC chains and their jump from DOCKER-USER so they match the allocations of the servers on this node, or removes them when the feature is off. With dry_run=1 nothing is changed and the planned changes are returned.",
+                "parameters": [
+                    {
+                        "description": "Only report the changes",
+                        "in": "query",
+                        "name": "dry_run",
+                        "type": "boolean"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/allocfw.Plan"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/allocfw.Plan"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Reconcile allocation firewall",
+                "tags": [
+                    "Firewall"
+                ]
+            }
+        },
+        "/api/modules": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.ModuleListResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "List modules",
+                "tags": [
+                    "Modules"
+                ]
+            }
+        },
+        "/api/modules/{module}/config": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Module name",
+                        "in": "path",
+                        "name": "module",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.ModuleInfo"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Get module configuration",
+                "tags": [
+                    "Modules"
+                ]
+            },
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Module name",
+                        "in": "path",
+                        "name": "module",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Module configuration",
+                        "in": "body",
+                        "name": "config",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ModuleConfigRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.ModuleInfo"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Update module configuration",
+                "tags": [
+                    "Modules"
+                ]
+            }
+        },
+        "/api/modules/{module}/disable": {
+            "post": {
+                "parameters": [
+                    {
+                        "description": "Module name",
+                        "in": "path",
+                        "name": "module",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.ModuleInfo"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Disable module",
+                "tags": [
+                    "Modules"
+                ]
+            }
+        },
+        "/api/modules/{module}/enable": {
+            "post": {
+                "parameters": [
+                    {
+                        "description": "Module name",
+                        "in": "path",
+                        "name": "module",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.ModuleInfo"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Enable module",
+                "tags": [
+                    "Modules"
+                ]
+            }
+        },
+        "/api/network/manager/apply": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Desired contract and explicit removal approvals",
+                        "in": "body",
+                        "name": "request",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.networkManagerContractRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/networkmanager.TransactionResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Apply Network Manager contract changes",
+                "tags": [
+                    "Network"
+                ]
+            }
+        },
+        "/api/network/manager/contract": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/networkmanager.Contract"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Network Manager contract",
+                "tags": [
+                    "Network"
+                ]
+            }
+        },
+        "/api/network/manager/docker": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "items": {
+                                "$ref": "#/definitions/networkmanager.DockerNetwork"
+                            },
+                            "type": "array"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Network Manager Docker networks",
+                "tags": [
+                    "Network"
+                ]
+            }
+        },
+        "/api/network/manager/failover": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "items": {
+                                "$ref": "#/definitions/networkmanager.FailoverStatus"
+                            },
+                            "type": "array"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Network Manager failover status",
+                "tags": [
+                    "Network"
+                ]
+            }
+        },
+        "/api/network/manager/firewall": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/networkmanager.FirewallSnapshot"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Network Manager firewall status",
+                "tags": [
+                    "Network"
+                ]
+            }
+        },
+        "/api/network/manager/interfaces": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "items": {
+                                "$ref": "#/definitions/networkmanager.Interface"
+                            },
+                            "type": "array"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Network Manager interfaces",
+                "tags": [
+                    "Network"
+                ]
+            }
+        },
+        "/api/network/manager/listeners": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Network Manager listeners",
+                "tags": [
+                    "Network"
+                ]
+            }
+        },
+        "/api/network/manager/plan": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Desired contract and explicit removal approvals",
+                        "in": "body",
+                        "name": "request",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.networkManagerContractRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/networkmanager.PreparedTransaction"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Plan Network Manager contract changes",
+                "tags": [
+                    "Network"
+                ]
+            }
+        },
+        "/api/network/manager/reconcile": {
+            "post": {
+                "description": "Applies the allocation firewall plan through the existing FeatherWings reconciler. With dry_run=1 it only reports the proposed changes.",
+                "parameters": [
+                    {
+                        "description": "Only report the changes",
+                        "in": "query",
+                        "name": "dry_run",
+                        "type": "boolean"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.networkManagerAllocationFirewallPlan"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.networkManagerAllocationFirewallPlan"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Reconcile node allocation firewall",
+                "tags": [
+                    "Network"
+                ]
+            }
+        },
+        "/api/network/manager/routes": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "items": {
+                                "$ref": "#/definitions/networkmanager.Route"
+                            },
+                            "type": "array"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Network Manager routes",
+                "tags": [
+                    "Network"
+                ]
+            }
+        },
+        "/api/network/manager/rules": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "items": {
+                                "$ref": "#/definitions/networkmanager.RoutingRule"
+                            },
+                            "type": "array"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Network Manager policy routing rules",
+                "tags": [
+                    "Network"
+                ]
+            }
+        },
+        "/api/network/manager/status": {
+            "get": {
+                "description": "Returns detected network interfaces, available networking tools, and protected FeatherWings infrastructure listeners. The endpoint does not change host networking.",
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/networkmanager.Status"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Network Manager status",
+                "tags": [
+                    "Network"
+                ]
+            }
+        },
+        "/api/network/manager/transactions": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "items": {
+                                "$ref": "#/definitions/networkmanager.TransactionRecord"
+                            },
+                            "type": "array"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Network Manager transaction history",
+                "tags": [
+                    "Network"
+                ]
+            }
+        },
+        "/api/network/manager/transactions/{id}": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Transaction ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/networkmanager.TransactionRecord"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Get Network Manager transaction",
+                "tags": [
+                    "Network"
+                ]
+            }
+        },
+        "/api/network/manager/transactions/{id}/rollback": {
+            "post": {
+                "parameters": [
+                    {
+                        "description": "Transaction ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/networkmanager.TransactionResult"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Roll back a Network Manager transaction",
+                "tags": [
+                    "Network"
+                ]
+            }
+        },
+        "/api/network/manager/transactions/{id}/verify-recovery": {
+            "post": {
+                "description": "Verification is read-only by default. Set repair=true to authorize a mutating nftables repair before verification.",
+                "parameters": [
+                    {
+                        "description": "Transaction ID",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Explicitly repair a pending nftables batch before verification",
+                        "in": "query",
+                        "name": "repair",
+                        "type": "boolean"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/networkmanager.TransactionRecoveryStatus"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Verify or explicitly repair interrupted Network Manager transaction recovery",
+                "tags": [
+                    "Network"
+                ]
+            }
+        },
+        "/api/permissions/invalidate": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Users; servers accepts all, *, a UUID array, or a selector object {type: all|uuids, uuids: [...]}",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.PermissionsInvalidateRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Invalidate user permissions",
+                "tags": [
+                    "System"
+                ]
+            }
+        },
+        "/api/servers": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "items": {
+                                "$ref": "#/definitions/server.APIResponse"
+                            },
+                            "type": "array"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "List servers",
+                "tags": [
+                    "Servers"
+                ]
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server configuration",
+                        "in": "body",
+                        "name": "server",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/installer.ServerDetails"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Create server",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/servers/utilization/ws": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Seconds between updates (1-60)",
+                        "in": "query",
+                        "name": "interval",
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "101": {
+                        "description": "Switching Protocols",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Stream server utilization",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/servers/{server}": {
+            "delete": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Delete server",
+                "tags": [
+                    "Servers"
+                ]
+            },
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/server.APIResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Get server",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/servers/{server}/backup": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerBackupListResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "List server backups",
+                "tags": [
+                    "Backups"
+                ]
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Backup request",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerBackupCreateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Create server backup",
+                "tags": [
+                    "Backups"
+                ]
+            }
+        },
+        "/api/servers/{server}/backup/{backup}": {
+            "delete": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Backup identifier",
+                        "in": "path",
+                        "name": "backup",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Delete server backup",
+                "tags": [
+                    "Backups"
+                ]
+            }
+        },
+        "/api/servers/{server}/backup/{backup}/abort": {
+            "post": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Backup identifier",
+                        "in": "path",
+                        "name": "backup",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Abort server backup",
+                "tags": [
+                    "Backups"
+                ]
+            }
+        },
+        "/api/servers/{server}/backup/{backup}/restore": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Backup identifier",
+                        "in": "path",
+                        "name": "backup",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Restore request",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerBackupRestoreRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Restore server backup",
+                "tags": [
+                    "Backups"
+                ]
+            }
+        },
+        "/api/servers/{server}/bandwidth": {
+            "get": {
+                "description": "Network traffic per UTC day (bytes received and sent by the server), the traffic of the current quota period and the speed limit in place.",
+                "parameters": [
+                    {
+                        "description": "Server UUID",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Number of days, 1 to 100 (default 30)",
+                        "in": "query",
+                        "name": "days",
+                        "type": "integer"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerBandwidthResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Get server bandwidth usage",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/servers/{server}/commands": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Commands",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerCommandsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Send console commands",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/servers/{server}/completion": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Partial console line",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/completion.Request"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/completion.Response"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Console Tab completion",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/servers/{server}/deleteAllBackups": {
+            "delete": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Delete all server backups",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/servers/{server}/exec": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "description": "Runs a one-shot /bin/sh -c command inside the running server container and returns stdout/stderr/exit code.",
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Exec request",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerExecRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerExecResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "504": {
+                        "description": "Gateway Timeout",
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerExecResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Execute shell command in container",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/servers/{server}/fastdl": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.FastDLConfigResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Get server FastDL configuration",
+                "tags": [
+                    "Servers"
+                ]
+            },
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "FastDL configuration",
+                        "in": "body",
+                        "name": "config",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.FastDLConfigResponse"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.FastDLConfigResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Update server FastDL configuration",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/servers/{server}/fastdl/disable": {
+            "post": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.FastDLConfigResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Disable FastDL for server",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/servers/{server}/fastdl/enable": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "FastDL configuration (directory optional)",
+                        "in": "body",
+                        "name": "config",
+                        "schema": {
+                            "$ref": "#/definitions/router.FastDLConfigResponse"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.FastDLConfigResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Enable FastDL for server",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/archive/extract": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Extraction request",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerArchiveExtractRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Extract selected paths from archive",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/archive/list": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Server directory containing the archive",
+                        "in": "query",
+                        "name": "directory",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Archive file path relative to directory",
+                        "in": "query",
+                        "name": "file",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Path inside the archive to list (empty or . for root)",
+                        "in": "query",
+                        "name": "path",
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "List directory inside an archive",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/chmod": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Chmod request",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerChmodRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Change file permissions",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/compress": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Archive request",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerArchiveRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/filesystem.Stat"
+                        }
+                    },
+                    "202": {
+                        "description": "Background operation",
+                        "schema": {
+                            "$ref": "#/definitions/router.FileOperationAcceptedResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Compress files",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/contents": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "File path",
+                        "in": "query",
+                        "name": "file",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Force download",
+                        "in": "query",
+                        "name": "download",
+                        "type": "boolean"
+                    }
+                ],
+                "produces": [
+                    "text/plain",
+                    "application/octet-stream"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Read file contents",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/copy": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Copy request",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerCopyRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Copy file",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/create-directory": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Directory request",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerCreateDirectoryRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Create directory",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/create-symlink": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Symlink",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerCreateSymlinkRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Create symlink",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/decompress": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Decompression request",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerDecompressRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Background operation",
+                        "schema": {
+                            "$ref": "#/definitions/router.FileOperationAcceptedResponse"
+                        }
+                    },
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Decompress archive",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/delete": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Delete request",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerDeleteRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Delete files",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/largest-directories": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Directory to analyze",
+                        "in": "query",
+                        "name": "directory",
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "items": {
+                                "$ref": "#/definitions/filesystem.Stat"
+                            },
+                            "type": "array"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Largest directories",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/lines": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "File path",
+                        "in": "query",
+                        "name": "file",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "First line, one based and inclusive",
+                        "in": "query",
+                        "name": "start_line",
+                        "required": true,
+                        "type": "integer"
+                    },
+                    {
+                        "description": "Last line, inclusive",
+                        "in": "query",
+                        "name": "end_line",
+                        "required": true,
+                        "type": "integer"
+                    },
+                    {
+                        "description": "Maximum bytes of content to return",
+                        "in": "query",
+                        "name": "max_size",
+                        "type": "integer"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/filesystem.LinesResult"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Read file lines",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/list-directory": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Directory path",
+                        "in": "query",
+                        "name": "directory",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "When true, include recursive directory_size for subfolders (cached; refreshes asynchronously)",
+                        "in": "query",
+                        "name": "directory_sizes",
+                        "type": "boolean"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "items": {
+                                "$ref": "#/definitions/filesystem.Stat"
+                            },
+                            "type": "array"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "List directory contents",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/operations/{operation}": {
+            "delete": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Operation identifier",
+                        "in": "path",
+                        "name": "operation",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Cancel file operation",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/patch": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Patch",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerPatchRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Patch files",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/pull": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerPullStatusResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "List remote downloads",
+                "tags": [
+                    "Server Files"
+                ]
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Remote pull request",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerPullRemoteRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/filesystem.Stat"
+                        }
+                    },
+                    "202": {
+                        "description": "Background download",
+                        "schema": {
+                            "$ref": "#/definitions/router.RemoteDownloadAcceptedResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Pull remote file",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/pull/{download}": {
+            "delete": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Download identifier",
+                        "in": "path",
+                        "name": "download",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Cancel remote download",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/rename": {
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Rename operations",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerRenameRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Rename files",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/search": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Directory path",
+                        "in": "query",
+                        "name": "directory",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Search pattern",
+                        "in": "query",
+                        "name": "pattern",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "items": {
+                                "$ref": "#/definitions/filesystem.Stat"
+                            },
+                            "type": "array"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Search server files",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/share": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerShareStatusResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "List file share jobs",
+                "tags": [
+                    "Server Files"
+                ]
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Share request",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerShareFileRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/tempfiles.Result"
+                        }
+                    },
+                    "202": {
+                        "description": "Background share",
+                        "schema": {
+                            "$ref": "#/definitions/router.RemoteShareAcceptedResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Share server file via temp uploads",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/share/{share}": {
+            "delete": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Share job identifier",
+                        "in": "path",
+                        "name": "share",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Cancel file share job",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/sqlite-query": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Query",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerSqliteQueryRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Query SQLite database",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/stat": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Files",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerFilesStatRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Stat files",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/files/write": {
+            "post": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "File path",
+                        "in": "query",
+                        "name": "file",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Content length",
+                        "in": "header",
+                        "name": "Content-Length",
+                        "required": true,
+                        "type": "integer"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Write file contents",
+                "tags": [
+                    "Server Files"
+                ]
+            }
+        },
+        "/api/servers/{server}/firewall": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.FirewallRulesListResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "List firewall rules for a server",
+                "tags": [
+                    "Firewall"
+                ]
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Firewall rule configuration",
+                        "in": "body",
+                        "name": "rule",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.FirewallRuleRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/router.FirewallRuleResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Create a firewall rule",
+                "tags": [
+                    "Firewall"
+                ]
+            }
+        },
+        "/api/servers/{server}/firewall/port/{port}": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Server port",
+                        "in": "path",
+                        "name": "port",
+                        "required": true,
+                        "type": "integer"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.FirewallRulesListResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "List firewall rules for a server port",
+                "tags": [
+                    "Firewall"
+                ]
+            }
+        },
+        "/api/servers/{server}/firewall/sync": {
+            "post": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Sync started",
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Sync firewall rules to iptables",
+                "tags": [
+                    "Firewall"
+                ]
+            }
+        },
+        "/api/servers/{server}/firewall/{rule}": {
+            "delete": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Rule ID",
+                        "in": "path",
+                        "name": "rule",
+                        "required": true,
+                        "type": "integer"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Delete a firewall rule",
+                "tags": [
+                    "Firewall"
+                ]
+            },
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Rule ID",
+                        "in": "path",
+                        "name": "rule",
+                        "required": true,
+                        "type": "integer"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.FirewallRuleResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Get a firewall rule",
+                "tags": [
+                    "Firewall"
+                ]
+            },
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Rule ID",
+                        "in": "path",
+                        "name": "rule",
+                        "required": true,
+                        "type": "integer"
+                    },
+                    {
+                        "description": "Firewall rule configuration",
+                        "in": "body",
+                        "name": "rule",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.FirewallRuleRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.FirewallRuleResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Update a firewall rule",
+                "tags": [
+                    "Firewall"
+                ]
+            }
+        },
+        "/api/servers/{server}/import": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Import request",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Import server files",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/servers/{server}/install": {
+            "post": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Trigger server install",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/servers/{server}/install-logs": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerInstallLogResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Retrieve server install logs",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/servers/{server}/install/abort": {
+            "post": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Abort server installation",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/servers/{server}/logs": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Number of lines",
+                        "in": "query",
+                        "maximum": 100,
+                        "minimum": 1,
+                        "name": "size",
+                        "type": "integer"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerLogResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Tail server logs",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/servers/{server}/power": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Power action",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerPowerRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Execute server power action",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/servers/{server}/proxy/create": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Proxy configuration",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable - nginx not installed",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Create server proxy",
+                "tags": [
+                    "Server Proxy"
+                ]
+            }
+        },
+        "/api/servers/{server}/proxy/delete": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Proxy deletion request",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable - nginx not installed",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Delete server proxy",
+                "tags": [
+                    "Server Proxy"
+                ]
+            }
+        },
+        "/api/servers/{server}/reconcile": {
+            "post": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Force runtime reconcile",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/servers/{server}/reinstall": {
+            "post": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Reinstall server",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/servers/{server}/schedules": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "List daemon schedules",
+                "tags": [
+                    "Server Schedules"
+                ]
+            },
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Schedule definitions",
+                        "in": "body",
+                        "name": "data",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.serverSchedulesSwaggerRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Replace daemon schedules",
+                "tags": [
+                    "Server Schedules"
+                ]
+            }
+        },
+        "/api/servers/{server}/schedules/sync": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Schedule definitions",
+                        "in": "body",
+                        "name": "data",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.serverSchedulesSwaggerRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Sync daemon schedules",
+                "tags": [
+                    "Server Schedules"
+                ]
+            }
+        },
+        "/api/servers/{server}/schedules/{schedule}": {
+            "delete": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Schedule UUID",
+                        "in": "path",
+                        "name": "schedule",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Delete a daemon schedule",
+                "tags": [
+                    "Server Schedules"
+                ]
+            }
+        },
+        "/api/servers/{server}/schedules/{schedule}/abort": {
+            "post": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Schedule UUID",
+                        "in": "path",
+                        "name": "schedule",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Abort a daemon schedule run",
+                "tags": [
+                    "Server Schedules"
+                ]
+            }
+        },
+        "/api/servers/{server}/schedules/{schedule}/trigger": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Optional trigger options; force bypasses online and schedule conditions",
+                        "in": "body",
+                        "name": "data",
+                        "schema": {
+                            "$ref": "#/definitions/router.serverScheduleTriggerRequest"
+                        }
+                    },
+                    {
+                        "description": "Schedule UUID",
+                        "in": "path",
+                        "name": "schedule",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Run a daemon schedule now",
+                "tags": [
+                    "Server Schedules"
+                ]
+            }
+        },
+        "/api/servers/{server}/sync": {
+            "post": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Sync server state",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/servers/{server}/transfer": {
+            "delete": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Cancel server transfer",
+                "tags": [
+                    "Transfers"
+                ]
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Transfer request",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerTransferRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Initiate server transfer",
+                "tags": [
+                    "Transfers"
+                ]
+            }
+        },
+        "/api/servers/{server}/ws": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Signed websocket token",
+                        "in": "query",
+                        "name": "token",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "responses": {
+                    "101": {
+                        "description": "Switching Protocols",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "ServerJWT": []
+                    }
+                ],
+                "summary": "Connect to server websocket",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/servers/{server}/ws/deny": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Tokens",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerDenyTokenRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Invalidate websocket tokens",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/servers/{server}/ws/permissions": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Permissions",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.ServerWSPermissionsRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Push websocket permissions",
+                "tags": [
+                    "Servers"
+                ]
+            }
+        },
+        "/api/system": {
+            "get": {
+                "description": "Returns hardware and software information about the node. Provide ` + "\x60" + `v=2` + "\x60" + ` to receive the full payload used by the panel.",
+                "parameters": [
+                    {
+                        "description": "Response version",
+                        "enum": [
+                            "2"
+                        ],
+                        "in": "query",
+                        "name": "v",
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Extended response when v=2",
+                        "schema": {
+                            "$ref": "#/definitions/system.Information"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Get system information",
+                "tags": [
+                    "System"
+                ]
+            }
+        },
+        "/api/system/backups": {
+            "get": {
+                "description": "Returns the default backup adapter and PBS configuration status for this Wings node.",
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.SystemBackupDestinationsResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Get backup destinations",
+                "tags": [
+                    "System"
+                ]
+            }
+        },
+        "/api/system/bandwidth": {
+            "get": {
+                "description": "Network traffic per UTC day for every server on this node that had any, keyed by server UUID. The panel reads this to keep its daily statistics.",
+                "parameters": [
+                    {
+                        "description": "Number of days, 1 to 100 (default 30)",
+                        "in": "query",
+                        "name": "days",
+                        "type": "integer"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.SystemBandwidthResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Get node bandwidth usage",
+                "tags": [
+                    "System"
+                ]
+            }
+        },
+        "/api/system/docker/disk": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/system.DockerDiskUsage"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Get Docker disk usage",
+                "tags": [
+                    "System"
+                ]
+            }
+        },
+        "/api/system/docker/image/prune": {
+            "delete": {
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.DockerPruneReport"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Prune Docker images",
+                "tags": [
+                    "System"
+                ]
+            }
+        },
+        "/api/system/ips": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/system.IpAddresses"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "List system IP addresses",
+                "tags": [
+                    "System"
+                ]
+            }
+        },
+        "/api/system/logs": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "List system log files",
+                "tags": [
+                    "System"
+                ]
+            }
+        },
+        "/api/system/logs/{file}/ws": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Log file name",
+                        "in": "path",
+                        "name": "file",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Number of trailing lines to start with",
+                        "in": "query",
+                        "name": "lines",
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "101": {
+                        "description": "Switching Protocols",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Stream system log file",
+                "tags": [
+                    "System"
+                ]
+            }
+        },
+        "/api/system/node-backup": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Node backup request",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.nodeBackupCreateRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "$ref": "#/definitions/nodebackup.Info"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Create node backup",
+                "tags": [
+                    "System"
+                ]
+            }
+        },
+        "/api/system/node-backup/restore": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Restore request",
+                        "in": "body",
+                        "name": "payload",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.nodeBackupRestoreRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "additionalProperties": {
+                                "type": "string"
+                            },
+                            "type": "object"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Restore node backup",
+                "tags": [
+                    "System"
+                ]
+            }
+        },
+        "/api/system/node-backups": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "additionalProperties": true,
+                            "type": "object"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "List node backups",
+                "tags": [
+                    "System"
+                ]
+            }
+        },
+        "/api/system/node-backups/{backup}": {
+            "delete": {
+                "parameters": [
+                    {
+                        "description": "Backup UUID",
+                        "in": "path",
+                        "name": "backup",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Delete node backup",
+                "tags": [
+                    "System"
+                ]
+            },
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Backup UUID",
+                        "in": "path",
+                        "name": "backup",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/nodebackup.Info"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Get node backup",
+                "tags": [
+                    "System"
+                ]
+            }
+        },
+        "/api/system/node-backups/{backup}/download": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Backup UUID",
+                        "in": "path",
+                        "name": "backup",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/gzip"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Download node backup",
+                "tags": [
+                    "System"
+                ]
+            }
+        },
+        "/api/system/self-update": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "description": "Triggers a Wings self-update either from GitHub or a direct URL. Requires system.updates.allow_api to be enabled.",
+                "parameters": [
+                    {
+                        "description": "Self-update options",
+                        "in": "body",
+                        "name": "request",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.SelfUpdateRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Already running requested version",
+                        "schema": {
+                            "$ref": "#/definitions/router.SelfUpdateResponse"
+                        }
+                    },
+                    "202": {
+                        "description": "Update accepted",
+                        "schema": {
+                            "$ref": "#/definitions/router.SelfUpdateResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Trigger self-update",
+                "tags": [
+                    "System"
+                ]
+            }
+        },
+        "/api/system/stats/ws": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Seconds between updates (1-60)",
+                        "in": "query",
+                        "name": "interval",
+                        "type": "integer"
+                    }
+                ],
+                "responses": {
+                    "101": {
+                        "description": "Switching Protocols",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Stream system utilization",
+                "tags": [
+                    "System"
+                ]
+            }
+        },
+        "/api/system/terminal/exec": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "description": "Runs a command on the host operating system using the configured shell and returns stdout/stderr.",
+                "parameters": [
+                    {
+                        "description": "Host command request",
+                        "in": "body",
+                        "name": "request",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.hostCommandRequest"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.hostCommandResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "504": {
+                        "description": "Command timed out",
+                        "schema": {
+                            "$ref": "#/definitions/router.hostCommandResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Execute host command",
+                "tags": [
+                    "System"
+                ]
+            }
+        },
+        "/api/system/utilization": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/system.Utilization"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Get system utilization",
+                "tags": [
+                    "System"
+                ]
+            }
+        },
+        "/api/transfers": {
+            "post": {
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "parameters": [
+                    {
+                        "description": "Bearer token",
+                        "in": "header",
+                        "name": "Authorization",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Server archive",
+                        "in": "formData",
+                        "name": "archive",
+                        "required": true,
+                        "type": "file"
+                    },
+                    {
+                        "description": "SHA-256 checksum",
+                        "in": "formData",
+                        "name": "checksum",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "ServerJWT": []
+                    }
+                ],
+                "summary": "Receive server transfer",
+                "tags": [
+                    "Transfers"
+                ]
+            }
+        },
+        "/api/transfers/{server}": {
+            "delete": {
+                "parameters": [
+                    {
+                        "description": "Server identifier",
+                        "in": "path",
+                        "name": "server",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Cancel incoming transfer",
+                "tags": [
+                    "Transfers"
+                ]
+            }
+        },
+        "/api/update": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "description": "Updated configuration",
+                        "in": "body",
+                        "name": "config",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/config.Configuration"
+                        }
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.postUpdateConfigurationResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "NodeToken": []
+                    }
+                ],
+                "summary": "Update runtime configuration",
+                "tags": [
+                    "System"
+                ]
+            }
+        },
+        "/download/backup": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Signed backup token",
+                        "in": "query",
+                        "name": "token",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/octet-stream"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "206": {
+                        "description": "Partial Content",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "ServerJWT": []
+                    }
+                ],
+                "summary": "Download server backup",
+                "tags": [
+                    "Downloads"
+                ]
+            },
+            "head": {
+                "parameters": [
+                    {
+                        "description": "Signed backup token",
+                        "in": "query",
+                        "name": "token",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/octet-stream"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "206": {
+                        "description": "Partial Content",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "ServerJWT": []
+                    }
+                ],
+                "summary": "Download server backup",
+                "tags": [
+                    "Downloads"
+                ]
+            }
+        },
+        "/download/directory": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Signed download token",
+                        "in": "query",
+                        "name": "token",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Archive format",
+                        "enum": [
+                            "tar_gz",
+                            "tar",
+                            "zip"
+                        ],
+                        "in": "query",
+                        "name": "archive_format",
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/gzip",
+                    "application/x-tar",
+                    "application/zip"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "summary": "Download directory",
+                "tags": [
+                    "Downloads"
+                ]
+            }
+        },
+        "/download/file": {
+            "get": {
+                "parameters": [
+                    {
+                        "description": "Signed file token",
+                        "in": "query",
+                        "name": "token",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/octet-stream"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "206": {
+                        "description": "Partial Content",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "ServerJWT": []
+                    }
+                ],
+                "summary": "Download server file",
+                "tags": [
+                    "Downloads"
+                ]
+            },
+            "head": {
+                "parameters": [
+                    {
+                        "description": "Signed file token",
+                        "in": "query",
+                        "name": "token",
+                        "required": true,
+                        "type": "string"
+                    }
+                ],
+                "produces": [
+                    "application/octet-stream"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "206": {
+                        "description": "Partial Content",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "ServerJWT": []
+                    }
+                ],
+                "summary": "Download server file",
+                "tags": [
+                    "Downloads"
+                ]
+            }
+        },
+        "/health/live": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.HealthResponse"
+                        }
+                    }
+                },
+                "summary": "Liveness probe",
+                "tags": [
+                    "Health"
+                ]
+            }
+        },
+        "/health/ready": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.HealthResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.HealthResponse"
+                        }
+                    }
+                },
+                "summary": "Readiness probe",
+                "tags": [
+                    "Health"
+                ]
+            }
+        },
+        "/upload/file": {
+            "post": {
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "parameters": [
+                    {
+                        "description": "Signed upload token",
+                        "in": "query",
+                        "name": "token",
+                        "required": true,
+                        "type": "string"
+                    },
+                    {
+                        "description": "Target directory",
+                        "in": "query",
+                        "name": "directory",
+                        "type": "string"
+                    },
+                    {
+                        "description": "Files",
+                        "in": "formData",
+                        "name": "files",
+                        "required": true,
+                        "type": "file"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "ServerJWT": []
+                    }
+                ],
+                "summary": "Upload files",
+                "tags": [
+                    "Uploads"
+                ]
+            }
+        }
+    },
+    "schemes": {{ marshal .Schemes }},
+    "securityDefinitions": {
+        "NodeToken": {
+            "description": "Supply the node's bearer token from ` + "\x60" + `config.yml` + "\x60" + ` using the ` + "\x60" + `Authorization: Bearer \u003ctoken\u003e` + "\x60" + ` header.",
+            "in": "header",
+            "name": "Authorization",
+            "type": "apiKey"
+        },
+        "ServerJWT": {
+            "description": "Signed JWTs issued by the Panel for server-scoped operations (uploads, downloads, websockets). Pass in the ` + "\x60" + `token` + "\x60" + ` query parameter.",
+            "in": "query",
+            "name": "token",
+            "type": "apiKey"
+        }
+    },
+    "swagger": "2.0"
+}`
 
 // SwaggerInfo holds exported Swagger Info so clients can modify it
 var SwaggerInfo = &swag.Spec{
