@@ -8,8 +8,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-
-	"gopkg.in/yaml.v3"
 )
 
 const selectorDescription = "Accepts the string \"all\" or \"*\", an array of UUIDs, or an object with type \"all\" or \"uuids\" (the latter requires a uuids array). Swagger 2 has no native union keyword; x-anyOf documents the accepted alternatives."
@@ -32,13 +30,9 @@ func main() {
 
 	yamlBytes, err := os.ReadFile(yamlPath)
 	if err != nil { fail(err) }
-	var yamlSpec yaml.Node
-	if err := yaml.Unmarshal(yamlBytes, &yamlSpec); err != nil { fail(fmt.Errorf("decode swagger.yaml: %w", err)) }
-	yamlRequests, err := mutateYAMLSpec(&yamlSpec)
+	updatedYAML, yamlRequests, err := mutateYAMLSpec(string(yamlBytes))
 	if err != nil { fail(err) }
-	updatedYAML, err := yaml.Marshal(&yamlSpec)
-	if err != nil { fail(err) }
-	if err := os.WriteFile(yamlPath, updatedYAML, 0644); err != nil { fail(err) }
+	if err := os.WriteFile(yamlPath, []byte(updatedYAML), 0644); err != nil { fail(err) }
 
 	docBytes, err := os.ReadFile(goPath)
 	if err != nil { fail(err) }
@@ -104,81 +98,75 @@ func serverSelectorAlternatives() []any {
 	}
 }
 
-func mappingValue(node *yaml.Node, key string) *yaml.Node {
-	if node == nil || node.Kind != yaml.MappingNode { return nil }
-	for i:=0; i+1<len(node.Content); i+=2 { if node.Content[i].Value == key { return node.Content[i+1] } }
-	return nil
-}
+func indentation(line string) int { return len(line)-len(strings.TrimLeft(line," ")) }
 
-func setMappingValue(node *yaml.Node, key string, value *yaml.Node) {
-	if node.Kind != yaml.MappingNode { return }
-	for i:=0; i+1<len(node.Content); i+=2 {
-		if node.Content[i].Value == key { node.Content[i+1] = value; return }
-	}
-	node.Content = append(node.Content, &yaml.Node{Kind:yaml.ScalarNode,Tag:"!!str",Value:key}, value)
-}
-
-func removeMappingValue(node *yaml.Node, key string) {
-	if node == nil || node.Kind != yaml.MappingNode { return }
-	for i:=0; i+1<len(node.Content); i+=2 {
-		if node.Content[i].Value == key { node.Content = append(node.Content[:i], node.Content[i+2:]...); return }
-	}
-}
-
-func parseYAMLNode(source string) *yaml.Node {
-	var document yaml.Node
-	if err:=yaml.Unmarshal([]byte(source),&document);err!=nil{panic(err)}
-	return document.Content[0]
-}
-
-func mutateYAMLSpec(document *yaml.Node) (int,error) {
-	if document.Kind != yaml.DocumentNode || len(document.Content)==0 { return 0,fmt.Errorf("swagger.yaml has no document root") }
-	root:=document.Content[0]
-	definitions:=mappingValue(root,"definitions")
-	if definitions==nil{return 0,fmt.Errorf("swagger.yaml has no definitions")}
+func mutateYAMLSpec(source string) (string,int,error) {
+	lines:=strings.Split(source,"\n")
 	count:=0
-	for i:=0;i+1<len(definitions.Content);i+=2{
-		name:=definitions.Content[i].Value
-		schema:=definitions.Content[i+1]
-		if !strings.HasSuffix(name,"Request")||mappingValue(schema,"type")==nil||mappingValue(schema,"type").Value!="object"||mappingValue(schema,"properties")==nil||mappingValue(schema,"additionalProperties")!=nil{continue}
-		setMappingValue(schema,"additionalProperties",&yaml.Node{Kind:yaml.ScalarNode,Tag:"!!bool",Value:"false"})
-		count++
+	for i:=0;i<len(lines);i++ {
+		if indentation(lines[i])!=2 || !strings.HasSuffix(strings.TrimSpace(lines[i]),":") { continue }
+		name:=strings.TrimSuffix(strings.TrimSpace(lines[i]),":")
+		if !strings.HasSuffix(name,"Request") { continue }
+		end:=i+1
+		for end<len(lines) && !(indentation(lines[end])==2 && strings.HasSuffix(strings.TrimSpace(lines[end]),":")) { end++ }
+		typeIndex,hasProperties,hasAdditional:=-1,false,false
+		for j:=i+1;j<end;j++ {
+			if indentation(lines[j])!=4 { continue }
+			trimmed:=strings.TrimSpace(lines[j])
+			if trimmed=="type: object" { typeIndex=j }
+			if trimmed=="properties:" { hasProperties=true }
+			if strings.HasPrefix(trimmed,"additionalProperties:") { hasAdditional=true }
+		}
+		if typeIndex>=0 && hasProperties && !hasAdditional {
+			lines=append(lines[:typeIndex+1],append([]string{"    additionalProperties: false"},lines[typeIndex+1:]...)...)
+			count++
+			i++
+		}
 	}
-	request:=mappingValue(definitions,"router.PermissionsInvalidateRequest")
-	if request==nil{return 0,fmt.Errorf("router.PermissionsInvalidateRequest schema not found")}
-	properties:=mappingValue(request,"properties")
-	servers:=mappingValue(properties,"servers")
-	if servers==nil{return 0,fmt.Errorf("PermissionsInvalidateRequest.servers schema not found")}
-	removeMappingValue(servers,"type")
-	setMappingValue(servers,"description",&yaml.Node{Kind:yaml.ScalarNode,Tag:"!!str",Value:selectorDescription})
-	extension:=parseYAMLNode(`x-anyOf:
-  - type: string
-    enum: ["all", "*"]
-  - type: array
-    items:
-      type: string
-      format: uuid
-  - type: object
-    properties:
-      type:
-        type: string
-        enum: [all]
-    required: [type]
-    additionalProperties: false
-  - type: object
-    properties:
-      type:
-        type: string
-        enum: [uuids]
-      uuids:
-        type: array
-        items:
-          type: string
-          format: uuid
-    required: [type, uuids]
-    additionalProperties: false`)
-	for i:=0;i+1<len(extension.Content);i+=2{setMappingValue(servers,extension.Content[i].Value,extension.Content[i+1])}
-	return count,nil
+	start:=-1
+	for i,line:=range lines {
+		if indentation(line)==2 && strings.TrimSpace(line)=="router.PermissionsInvalidateRequest:" { start=i;break }
+	}
+	if start<0{return "",0,fmt.Errorf("router.PermissionsInvalidateRequest schema not found in swagger.yaml")}
+	end:=start+1
+	for end<len(lines) && !(indentation(lines[end])==2 && strings.HasSuffix(strings.TrimSpace(lines[end]),":")) { end++ }
+	serversStart:=-1
+	for i:=start+1;i<end;i++ { if indentation(lines[i])==6 && strings.TrimSpace(lines[i])=="servers:" { serversStart=i;break } }
+	if serversStart<0{return "",0,fmt.Errorf("PermissionsInvalidateRequest.servers schema not found in swagger.yaml")}
+	serversEnd:=serversStart+1
+	for serversEnd<end && indentation(lines[serversEnd])>6 { serversEnd++ }
+	block:=[]string{
+		"      servers:",
+		"        description: '"+strings.ReplaceAll(selectorDescription,"'","''")+"'",
+		"        x-anyOf:",
+		"          - type: string",
+		"            enum: [all, '*']",
+		"          - type: array",
+		"            items:",
+		"              type: string",
+		"              format: uuid",
+		"          - type: object",
+		"            properties:",
+		"              type:",
+		"                type: string",
+		"                enum: [all]",
+		"            required: [type]",
+		"            additionalProperties: false",
+		"          - type: object",
+		"            properties:",
+		"              type:",
+		"                type: string",
+		"                enum: [uuids]",
+		"              uuids:",
+		"                type: array",
+		"                items:",
+		"                  type: string",
+		"                  format: uuid",
+		"            required: [type, uuids]",
+		"            additionalProperties: false",
+	}
+	lines=append(lines[:serversStart],append(block,lines[serversEnd:]...)...)
+	return strings.Join(lines,"\n"),count,nil
 }
 
 func mutateDocTemplate(source string) (string,error) {
@@ -208,11 +196,7 @@ func mutateDocTemplate(source string) (string,error) {
 	mutateJSONSpec(spec)
 	updated,err:=json.MarshalIndent(spec,"","    ")
 	if err!=nil{return "",err}
-	for _,p:=range placeholders{
-		replacement:=p.expression
-		if p.sentinel=="__SWAG_SCHEMES__"{replacement=p.expression}
-		updated=bytes.ReplaceAll(updated,[]byte("\""+p.sentinel+"\""),[]byte(replacement))
-	}
+	for _,p:=range placeholders{updated=bytes.ReplaceAll(updated,[]byte("\""+p.sentinel+"\""),[]byte(p.expression))}
 	quoted:=strconv.Quote(string(updated))
 	return source[:contentStart]+quoted+source[contentEnd+1:],nil
 }
