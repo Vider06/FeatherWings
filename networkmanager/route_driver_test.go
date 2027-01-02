@@ -33,6 +33,19 @@ func TestIPv6ManagedRoutesRejectKernelNormalizedZeroMetric(t *testing.T) {
 	if err := validateManagedRoute(base); err != nil { t.Fatalf("IPv4 metric zero should remain valid: %v", err) }
 }
 
+func TestIPRouteApplyRepairsMissingManagedRouteBaseline(t *testing.T) {
+	if runtime.GOOS != "linux" { t.Skip("iproute2 driver mutation tests are Linux-only") }
+	runner := newFakeIPCommandRunner()
+	driver := NewIPRouteDriver(runner)
+	previous := Contract{ManagedRoutes: []ManagedRoute{{ID:"rebooted-route",Destination:"10.80.0.0/16",Device:"lo",Table:10080,Metric:10}}}
+	plan, err := driver.Plan(context.Background(), previous, previous)
+	if err != nil { t.Fatal(err) }
+	if len(plan.Changes) != 0 { t.Fatalf("expected a no-op plan: %#v", plan.Changes) }
+	if err := driver.Preflight(context.Background(), plan); err != nil { t.Fatalf("missing route should be repairable: %v", err) }
+	if _, err := driver.Apply(context.Background(), plan); err != nil { t.Fatalf("apply should restore the missing route: %v", err) }
+	if err := driver.HealthCheck(context.Background(), previous); err != nil { t.Fatalf("restored route failed health check: %v", err) }
+}
+
 func TestRouteStateSubsetAllowsMissingManagedRoutesButRejectsDrift(t *testing.T) {
 	expected:=routeStateFromContract(Contract{ManagedRoutes:[]ManagedRoute{{ID:"mesh",Destination:"10.80.0.0/16",Device:"lo",Table:10080,Metric:10}}})
 	if !routeStateIsSubset(routeDriverState{},expected){t.Fatal("missing managed route should be repairable")}

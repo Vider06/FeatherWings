@@ -99,6 +99,14 @@ func (d *DockerNetworkDriver) Apply(ctx context.Context,plan DriverPlan)(Rollbac
 	return RollbackToken(token),nil
 }
 
+func (d *DockerNetworkDriver) RepairRecoveryPlan(ctx context.Context, previous Contract, plan DriverPlan) error {
+	payload, err := decodeDockerNetworkPlan(plan)
+	if err != nil { return err }
+	if len(plan.Changes) == 0 { return nil }
+	if d == nil || d.api == nil { return fmt.Errorf("Docker Engine API client is unavailable during recovery repair") }
+	return d.rollbackIndependent(ctx, dockerNetworkRollbackToken{Previous: payload.Previous, Desired: payload.Desired})
+}
+
 func (d *DockerNetworkDriver) HealthCheck(ctx context.Context,desired Contract)error{
 	if d==nil||d.api==nil{
 		return fmt.Errorf("Docker Engine API client is unavailable; managed Docker resource health cannot be verified")

@@ -433,7 +433,6 @@ func correlateLiveAddressIDs(live ipLinkDriverState,previous,desired ipLinkDrive
 }
 
 func validateManagedLinkDownRouteDependencies(previous, desired Contract) error {
-	previousLinks := managedLinkMap(previous.ManagedLinks)
 	desiredLinks := managedLinkMap(desired.ManagedLinks)
 	for _, old := range previous.ManagedLinks {
 		next, remains := desiredLinks[old.ID]
