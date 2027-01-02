@@ -326,8 +326,12 @@ func managedRuleFromInventory(family int,r ipRuleRecord,rawInventory ...map[stri
 	if table<managedRouteTableMin||table>managedRouteTableMax{return ManagedRule{},fmt.Errorf("reserved rule priority %d points outside FeatherWings routing tables",priority)}
 	if r.Not { return ManagedRule{}, fmt.Errorf("reserved rule priority %d uses unsupported inverted selector", priority) }
 	if len(rawInventory) > 0 {
-		if _, inverted := rawInventory[0]["not"]; inverted {
-			return ManagedRule{}, fmt.Errorf("reserved rule priority %d uses an inverted selector", priority)
+		if rawNot, present := rawInventory[0]["not"]; present {
+			var inverted bool
+			if err := json.Unmarshal(rawNot, &inverted); err != nil {
+				return ManagedRule{}, fmt.Errorf("decode reserved rule priority %d inversion marker: %w", priority, err)
+			}
+			if inverted { return ManagedRule{}, fmt.Errorf("reserved rule priority %d uses an inverted selector", priority) }
 		}
 	}
 	mark:=parseJSONUint(r.FwMark)

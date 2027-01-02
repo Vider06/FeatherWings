@@ -74,6 +74,14 @@ func TestRouteStateSubsetAllowsMissingManagedRoutesButRejectsDrift(t *testing.T)
 	if routeStateIsSubset(unexpected,expected){t.Fatal("unexpected route must not be adopted as the managed baseline")}
 }
 
+func TestManagedRuleInventoryAcceptsNullInversionMarker(t *testing.T) {
+	record:=ipRuleRecord{Priority:json.RawMessage("10080"),Table:json.RawMessage("10080")}
+	raw:=map[string]json.RawMessage{"priority":json.RawMessage("10080"),"table":json.RawMessage("10080"),"not":json.RawMessage("null")}
+	if _,err:=managedRuleFromInventory(4,record,raw);err!=nil{t.Fatalf("iproute2's null not marker means no inversion: %v",err)}
+	raw["not"]=json.RawMessage("true")
+	if _,err:=managedRuleFromInventory(4,record,raw);err==nil{t.Fatal("true inversion marker must remain rejected")}
+}
+
 func TestManagedRuleValidationAndRemovalApproval(t *testing.T) {
 	previous:=Contract{ManagedRules:[]ManagedRule{{
 		ID:"mesh-source",Family:4,Priority:10080,Source:"10.80.0.0/16",Table:10080,
